@@ -792,7 +792,14 @@ std::string GameUI::combatPreview(const Unit& u, int tx, int ty) {
         if (F > 0) take = std::min(100, (int)(30 * std::pow(F / self, 1.25)));
         if (const Unit* f = g.interceptorFor(u.owner, tx, ty)) extra = " - a " + g_units[f->type].name + " will intercept!";
     }
-    char buf[260];
+    if (const City* c = g.cityAt(tx, ty); c && c->walls > 0) {  // standing walls take the blow
+        deal = std::max(1, (int)(deal * Game::wallDamageMult(d)));
+        if (!ranged) take = std::min(100, take * 5 / 2);
+        target = "the walls of " + target + " (" + std::to_string(c->walls) + " left)";
+        if (!ranged) extra += " - storming standing walls: heavy losses, and the city cannot fall until they are breached";
+        else if (d.cls != UnitClass::Siege && !d.air() && !d.naval()) extra += " - archers barely scratch walls: bring siege engines";
+    }
+    char buf[320];
     std::snprintf(buf, sizeof buf, "Attack %s: strength %.1f vs %.1f - deal ~%d, take ~%d%s", target.c_str(), A / 10, D / 10, deal, take, extra.c_str());
     return buf;
 }
@@ -1336,7 +1343,8 @@ void GameUI::renderCity() {
     cv->fillPolyGrad(wash, 4, civColor(c.owner), 120, civColor(c.owner), 0, px, py, px, py + 90);
     cv->text(px + 16, py + 14, (c.capital ? "* " : "") + c.name, 26, C_TEXT, AL_LEFT, true);
     cv->text(px + 16, py + 46, "Population " + std::to_string(c.pop) + (c.capital ? "  -  Capital" : "") + "    Defence " +
-             std::to_string(g.cityStrength(c) / 10) + "    HP " + std::to_string(c.hp) + "/" + std::to_string(g.cityMaxHP(c)), 13, C_DIM);
+             std::to_string(g.cityStrength(c) / 10) + "    HP " + std::to_string(c.hp) + "/" + std::to_string(g.cityMaxHP(c)) +
+             (g.wallMax(c) > 0 ? "    Walls " + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) : std::string()), 13, C_DIM);
     button(pw - 40, py + 12, 28, 28, "X", true, [this] { overlay = OV_NONE; }, "Close (Esc)");
     // prev/next city
     std::vector<int> mine;
@@ -2330,6 +2338,10 @@ void GameUI::renderHelp() {
         "TRANSPORTS  Canoes and War Galleys carry 1 land unit, Caravels 2, Frigates 1 and Salvaged Freighters (Steam Power) 4. Move a land unit "
         "onto your ship's tile to board it (or press K in a harbour city); it sails with the ship and lands by moving onto an adjacent land tile. "
         "Units aboard cannot fight, and if the ship sinks they are lost.\n"
+        "WALLS AND SIEGES  A city's Palisade (100), Stone Walls (+150) and Bastion (+200) give it walls. While they stand, the city itself "
+        "cannot be hurt or taken: siege engines, warships and bombers break walls at full strength, archers at a third, and foot and horse "
+        "soldiers barely scratch them - and storming standing walls costs them dearly. Once breached, attacks strike the city's HP, and a "
+        "melee unit takes it at 0. Walls are only rebuilt after a few turns without attack. The city banner shows walls (grey) above HP.\n"
         "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
         "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
         "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "

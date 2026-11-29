@@ -88,7 +88,7 @@ void Game::aiNaval(Unit& uref) {
         for (auto& ci : cities) {
             if (!ci.alive || !atWar(c, ci.owner) || !canAttack(U(), ci.x, ci.y)) continue;
             double A = unitStrength(U(), true, d.ranged(), U().x, U().y) * (d.ranged() ? 1.0 : 1.5);
-            bool capture = !d.ranged() && combatDamage(A, cityStrength(ci)) >= ci.hp && ci.owner != CIV_FERAL;
+            bool capture = !d.ranged() && ci.walls <= 0 && combatDamage(A, cityStrength(ci)) >= ci.hp && ci.owner != CIV_FERAL;
             double v = d.ranged() ? 120 : capture ? 400 : 0;
             if (v > bv) { bv = v; bx = ci.x; by = ci.y; }
         }

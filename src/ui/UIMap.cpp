@@ -347,6 +347,11 @@ void GameUI::drawCityBanner(const City& c, int sx, int sy) {
         bar(bx, yb + 3, bw, 3, std::min(1.0, (double)c.food / g.growthThreshold(c.pop)), rgb(110, 200, 90));
         yb += 6;
     }
+    int wm = g.wallMax(c);
+    if (wm > 0 && c.walls < wm) {  // walls, above the city's own health
+        bar(bx, yb, bw, 4, (double)c.walls / wm, rgb(170, 176, 190));
+        yb += 4;
+    }
     int mh = g.cityMaxHP(c);
     if (c.hp < mh) bar(bx, yb, bw, 4, (double)c.hp / mh, c.hp * 3 < mh ? rgb(220, 60, 50) : rgb(90, 200, 90));
 }

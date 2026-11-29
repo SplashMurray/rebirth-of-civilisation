@@ -107,6 +107,8 @@ void GameUI::drawCityOnMap(const City& c, int sx, int sy) {
     // walls ring the city
     bool walls = false;
     for (size_t b = 0; b < g_buildings.size(); b++) if (c.has[b] && g_buildings[b].defense >= 4 && !g_buildings[b].wonder) walls = true;
+    int wmax = g.wallMax(c);
+    bool breached = walls && c.walls <= 0, battered = walls && c.walls * 2 < wmax;
     int wxy[12];
     hexCorners(sx, sy + u / 14, u * 78 / 100, wxy);
     for (int k = 0; k < 6; k++) wxy[k * 2 + 1] = sy + u / 14 + (wxy[k * 2 + 1] - sy - u / 14) * 8 / 10;  // flattened to sit on the ground
@@ -119,6 +121,13 @@ void GameUI::drawCityOnMap(const City& c, int sx, int sy) {
             bool isFront = wxy[a * 2 + 1] + wxy[b * 2 + 1] > 2 * (sy + u / 14);
             if (isFront != front) continue;
             int x1 = wxy[a * 2], y1 = wxy[a * 2 + 1], x2 = wxy[b * 2], y2 = wxy[b * 2 + 1];
+            if (breached || (battered && (k + c.id) % 3 == 0)) {  // a breach: only rubble is left of this stretch
+                for (int i = 0; i < 5; i++) {
+                    int px = x1 + (x2 - x1) * (2 * i + 1) / 10, py = y1 + (y2 - y1) * (2 * i + 1) / 10;
+                    cv->fillEllipseA(px, py - wt / 3, wt * 2 / 3 + 1, wt / 3 + 1, e < 3 ? rgb(96, 66, 40) : rgb(140, 132, 118), 230);
+                }
+                continue;
+            }
             if (e < 3) {  // a palisade of stakes
                 int nst = std::max(3, u / 6);
                 for (int i = 0; i <= nst; i++) {

@@ -350,6 +350,7 @@ void Game::processCity(City& city) {
                 } else {
                     const BuildingDef& bd = g_buildings[city.buildId];
                     city.has[city.buildId] = 1;
+                    if (isWall(city.buildId)) city.walls = std::min(wallMax(city), city.walls + g_buildings[city.buildId].hp * 2);  // new walls stand at once
                     done = true;
                     if (bd.wonder) {
                         wonderCity[city.buildId] = city.id;
@@ -414,10 +415,14 @@ void Game::processCity(City& city) {
             city.borderCulture = need2;  // nothing to claim
         }
     }
-    // heal
+    // heal: slowly while under attack; walls are only rebuilt once the attacks stop for a while
     int maxhp = cityMaxHP(city);
-    int heal = 15 + policyPct(c, PolicyEffect::CityDefense) / 5;
+    bool besieged = turn - city.lastHit <= 1;
+    int heal = besieged ? 5 : 15 + policyPct(c, PolicyEffect::CityDefense) / 5;
     city.hp = std::min(maxhp, city.hp + heal);
+    int wm = wallMax(city);
+    if (city.walls > wm) city.walls = wm;
+    else if (city.walls < wm && turn - city.lastHit > dur(3)) city.walls = std::min(wm, city.walls + std::max(10, wm / 8));
 }
 
 void Game::processUnitsEndOfTurn(int c) {

@@ -388,7 +388,7 @@ void Game::aiCity(City& city) {
         return;
     }
 
-    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0, scouts = 0, planes = 0, fighters = 0;
+    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0, scouts = 0, planes = 0, fighters = 0, siege = 0;
     for (auto& u : units) {
         if (!u.alive || u.owner != c) continue;
         const UnitDef& d = g_units[u.type];
@@ -397,7 +397,7 @@ void Game::aiCity(City& city) {
         else if (d.naval()) ships++;
         else if (d.air()) { planes++; if (d.interceptor) fighters++; }
         else if (d.cls == UnitClass::Recon) scouts++;
-        else if (d.landMilitary()) mil++;
+        else if (d.landMilitary()) { mil++; if (d.cls == UnitClass::Siege) siege++; }
     }
     for (auto& oc : cities)
         if (oc.alive && oc.owner == c && oc.id != city.id && oc.buildKind == BK_UNIT) {
@@ -407,7 +407,7 @@ void Game::aiCity(City& city) {
             else if (d.naval()) ships++;
             else if (d.air()) { planes++; if (d.interceptor) fighters++; }
             else if (d.cls == UnitClass::Recon) scouts++;
-            else if (d.landMilitary()) mil++;
+            else if (d.landMilitary()) { mil++; if (d.cls == UnitClass::Siege) siege++; }
         }
     bool atWarAny = false;
     for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) if (cv.war[o] && civs[o].alive) atWarAny = true;
@@ -427,6 +427,10 @@ void Game::aiCity(City& city) {
     if (canBuild(city, BK_BUILDING, ID.bRebirth)) { kind = BK_BUILDING; id = ID.bRebirth; }
     else if (blocked) {}  // straight to the buildings below
     else if (threat > 0 && !garrison) { kind = BK_UNIT; id = bestMilitary(false); }
+    else if (atWarAny && siege < std::min(sk >= 2 ? 4 : 2, 1 + mil / (sk >= 2 ? 6 : 10)) && aiBestSiege(c) >= 0 && mil >= 3) {
+        kind = BK_UNIT;  // siege engines to break walls
+        id = aiBestSiege(c);
+    }
     else if (mil < milWant) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }
     else if (scouts < aiScoutWant(c) && canBuild(city, BK_UNIT, uniqueFor(c, ID.uScout))) { kind = BK_UNIT; id = uniqueFor(c, ID.uScout); }  // someone to look around
     else if (workers < workWant && city.pop >= 2) { kind = BK_UNIT; id = uniqueFor(c, ID.uGatherer); }
@@ -844,7 +848,9 @@ void Game::aiUnit(Unit& uref) {
             if (s > bs) { bs = s; bx = ci.x; by = ci.y; }
         }
         if (bx >= 0) {
-            if (canAttack(U(), bx, by)) {
+            const City* wc = cityAt(bx, by);
+            if (wc && wc->walls > 0 && !d.ranged() && skillOf(c) >= 1 && dist(U().x, U().y, bx, by) <= 1) { U().order = ORD_FORTIFY; return; }  // wait for a breach
+            if (canAttack(U(), bx, by) && !(wc && wc->walls > 0 && !d.ranged() && skillOf(c) >= 1)) {
                 double A = unitStrength(U(), true, d.ranged(), U().x, U().y);
                 double D;
                 if (const City* tc = cityAt(bx, by)) D = cityStrength(*tc) * (tc->hp > 60 ? 1.0 : 0.5);
@@ -853,6 +859,14 @@ void Game::aiUnit(Unit& uref) {
                     D = m ? unitStrength(*m, false, false, bx, by) : 1;
                 }
                 if (A >= D * (skillOf(c) == 0 ? 0.5 : 0.75) || U().hp > 80) { attack(U(), bx, by); return; }
+            } else if (wc && wc->walls > 0 && !d.ranged() && skillOf(c) >= 1) {  // close in, but stop short of the walls
+                std::vector<Pt> p = findPath(U(), bx, by, true);
+                if (p.size() >= 3) {
+                    U().order = ORD_GOTO; U().gx = p[p.size() - 2].x; U().gy = p[p.size() - 2].y;
+                    continueGoto(U());
+                    if (U().alive && U().order == ORD_GOTO) U().order = ORD_NONE;
+                }
+                return;
             } else if (!d.ranged() || dist(U().x, U().y, bx, by) > d.range) {
                 orderMoveOrAttack(U(), bx, by);
                 return;
@@ -922,6 +936,22 @@ void Game::aiPlanWar(int c) {
         for (auto& m : cities) if (m.alive && m.owner == c) d = std::min(d, dist(m.x, m.y, ci.x, ci.y));
         if (d > 14) continue;
         double s = d * 3 + cityStrength(ci) / 10.0 * ci.hp / std::max(1, cityMaxHP(ci)) - (old.target == ci.id ? 15 : 0);
+        s += ci.walls / (aiBestSiege(c) >= 0 ? 40.0 : 8.0);  // walls are a job for siege engines: without them, look elsewhere
+        {  // a city we cannot march to needs ships: much harder
+            const City* from = nullptr;
+            for (auto& m : cities)
+                if (m.alive && m.owner == c && (!from || dist(m.x, m.y, ci.x, ci.y) < dist(from->x, from->y, ci.x, ci.y))) from = &m;
+            Unit probe;
+            probe.type = ID.uWarband;
+            probe.owner = c;
+            probe.x = from->x; probe.y = from->y;
+            if (findPath(probe, ci.x, ci.y, true).empty()) s += 60;
+            int ways = 0;  // a city with almost no land around it can hardly be stormed
+            Pt nb[6];
+            int nn = neighbors(ci.x, ci.y, nb);
+            for (int k = 0; k < nn; k++) if (!isWater(nb[k].x, nb[k].y) && !at(nb[k].x, nb[k].y).mountain) ways++;
+            if (ways < 2) s += 30;
+        }
         if (s < bs) { bs = s; best = ci.id; }
     }
     if (best < 0) { aiPlans[c] = P; return; }
@@ -938,11 +968,30 @@ void Game::aiPlanWar(int c) {
     std::vector<Pt> path = findPath(probe, T.x, T.y, true);
     if (path.size() >= 4) { P.rx = path[path.size() - 4].x; P.ry = path[path.size() - 4].y; }
     for (auto& u : units) {
-        if (!u.alive || u.owner != c || !g_units[u.type].landMilitary() || g_units[u.type].cls == UnitClass::Recon || u.hp < 50) continue;
-        if (dist(u.x, u.y, P.rx, P.ry) <= 2 || dist(u.x, u.y, T.x, T.y) <= 3) P.army++;
+        if (!u.alive || u.owner != c || u.hp < 50) continue;
+        const UnitDef& ud = g_units[u.type];
+        bool breaker = ud.cls == UnitClass::Siege || (ud.air() && !ud.interceptor && dist(u.x, u.y, T.x, T.y) <= ud.range) ||
+                       (ud.naval() && ud.ranged() && dist(u.x, u.y, T.x, T.y) <= 4);
+        if (ud.air() || ud.naval()) { if (breaker) P.siege++; continue; }
+        if (!ud.landMilitary() || ud.cls == UnitClass::Recon) continue;
+        if (dist(u.x, u.y, P.rx, P.ry) <= 3 || dist(u.x, u.y, T.x, T.y) <= 3) {
+            P.army++;
+            if (breaker) P.siege++;
+        }
     }
     P.need = 3 + T.pop / 3 + (skillOf(c) >= 3 ? 0 : 1);
-    P.assault = old.target == best && old.assault ? P.army >= std::max(2, P.need - 2) : P.army >= P.need;
+    // walls: bring siege engines (or bombers, or warships), if we can build any
+    P.siegeNeed = T.walls > 0 ? std::min(3, 1 + T.walls / 200) : 0;
+    if (P.siegeNeed > 0 && aiBestSiege(c) < 0) {  // no siege engines yet: archers will have to wear the walls down
+        P.siege = 0;
+        for (auto& u : units)
+            if (u.alive && u.owner == c && g_units[u.type].landMilitary() && g_units[u.type].ranged() && u.hp >= 50 &&
+                (dist(u.x, u.y, P.rx, P.ry) <= 3 || dist(u.x, u.y, T.x, T.y) <= 3))
+                P.siege++;
+        P.siegeNeed = std::min(4, 2 + T.walls / 100);
+    }
+    bool ready = P.army >= P.need && P.siege >= P.siegeNeed;
+    P.assault = old.target == best && old.assault ? P.army >= std::max(2, P.need - 2) : ready;
     aiPlans[c] = P;
 }
 
@@ -970,6 +1019,10 @@ bool Game::aiArmyUnit(Unit& uref) {
             if (!d.ranged() && !kill && o.second >= U().hp - 10) continue;  // would die or nearly
             if (v > bv) { bv = v; bx = e.x; by = e.y; }
         }
+        // siege engines save their shots for the target's walls when they can reach them
+        bool wallsFirst = d.cls == UnitClass::Siege && c < (int)aiPlans.size() && aiPlans[c].target >= 0 && aiPlans[c].assault &&
+                          canAttack(U(), cities[aiPlans[c].target].x, cities[aiPlans[c].target].y);
+        if (wallsFirst) { attack(U(), cities[aiPlans[c].target].x, cities[aiPlans[c].target].y); return true; }
         if (bx >= 0 && (bv > 0 || d.ranged())) { attack(U(), bx, by); return true; }
         if (d.ranged())
             for (auto& ci : cities)
@@ -1009,32 +1062,46 @@ bool Game::aiArmyUnit(Unit& uref) {
         if (findPath(probe, T.x, T.y, true).empty()) return aiFerry(U(), T.x, T.y);
     }
     if (!P.assault) {
-        if (dist(U().x, U().y, P.rx, P.ry) > 1) {
-            U().order = ORD_GOTO; U().gx = P.rx; U().gy = P.ry;
-            continueGoto(U());
-            if (U().alive && U().order == ORD_GOTO) U().order = ORD_NONE;
-        } else {
-            U().order = ORD_FORTIFY;  // wait for the rest of the army
-        }
+        if (!aiMoveNear(U(), P.rx, P.ry, 0, 2) && U().alive) U().order = ORD_FORTIFY;  // gathered: wait for the rest of the army
         return true;
     }
-    // assault
+    // assault: each unit to its own place - melee beside the city, siege and archers within range
     int want = d.ranged() ? d.range : 1;
     if (dT > want) {
-        std::vector<Pt> p = findPath(U(), T.x, T.y, true);
-        if (p.size() < 2) return false;
-        int k = std::max(0, (int)p.size() - 1 - want);
-        U().order = ORD_GOTO; U().gx = p[k].x; U().gy = p[k].y;
-        continueGoto(U());
-        if (U().alive && U().order == ORD_GOTO) U().order = ORD_NONE;
+        int bx = U().x, by = U().y;
+        bool going = aiMoveNear(U(), T.x, T.y, d.ranged() ? want : 1, want);  // archers and engines stand back, at their full range
+        if (!U().alive) return true;
+        if (!going || (U().x == bx && U().y == by)) {
+            // no way through: the defenders around the city are in the way - fight through them
+            Unit* e = nullptr;
+            for (auto& o : units)
+                if (o.alive && atWar(c, o.owner) && g_units[o.type].military() && !g_units[o.type].air() && !g_units[o.type].naval() &&
+                    dist(o.x, o.y, T.x, T.y) <= 4 && (!e || dist(o.x, o.y, U().x, U().y) < dist(e->x, e->y, U().x, U().y)))
+                    e = &o;
+            if (e) {
+                int ex = e->x, ey = e->y;
+                if (canAttack(U(), ex, ey)) {
+                    auto o = odds(*e);
+                    if (d.ranged() || o.second < U().hp - 25 || o.first >= e->hp) { attack(U(), ex, ey); return true; }
+                    U().order = ORD_FORTIFY;
+                    return true;
+                }
+                if (U().moves > 0 && !aiMoveNear(U(), ex, ey, 1, d.ranged() ? want : 1) && U().alive && U().order != ORD_GOTO)
+                    aiMoveNear(U(), T.x, T.y, want + 1, want + 3);
+                return true;
+            }
+            if (!going) aiMoveNear(U(), T.x, T.y, want + 1, want + 3);  // every place is taken: wait close by for one to free up
+            return true;
+        }
     }
     if (!U().alive || U().moves <= 0 || !canAttack(U(), T.x, T.y)) return true;
-    if (d.ranged()) { attack(U(), T.x, T.y); return true; }
-    double A = unitStrength(U(), true, false, U().x, U().y) * (d.cls == UnitClass::Siege ? 3.0 : 1.5);
+    if (d.ranged()) { attack(U(), T.x, T.y); return true; }  // siege engines and archers pound the walls, then the city
+    if (T.walls > 0) { U().order = ORD_FORTIFY; return true; }  // wait for the breach: storming standing walls is suicide
+    double A = unitStrength(U(), true, false, U().x, U().y) * 1.5;
     int taken = combatDamage(cityStrength(T), A);
     int dealt = combatDamage(A, cityStrength(T));
     bool capture = dealt >= T.hp;
-    if (capture || (U().hp - taken >= (sk >= 3 ? 30 : 20) && T.hp < cityMaxHP(T) * 3 / 4)) attack(U(), T.x, T.y);
+    if (capture || U().hp - taken >= (sk >= 3 ? 30 : 25)) attack(U(), T.x, T.y);
     else U().order = ORD_FORTIFY;
     return true;
 }
@@ -1062,4 +1129,66 @@ const std::vector<uint8_t>& Game::aiRoadWant(int c) const {
         if (r.owner == c && !r.sea)
             for (int ti : r.path) w[ti] = 1;
     return w;
+}
+
+int Game::aiBestSiege(int c) const {
+    int best = -1;
+    for (int u : availableUnits(c)) {
+        const UnitDef& d = g_units[u];
+        if (d.cls != UnitClass::Siege) continue;
+        if (best < 0 || d.rstr > g_units[best].rstr) best = u;
+    }
+    return best;
+}
+
+// Head for the nearest free tile (no other unit there or bound there) between minD and maxD tiles of (tx, ty).
+bool Game::aiMoveNear(Unit& uref, int tx, int ty, int minD, int maxD) {
+    int uid = uref.id;
+    auto U = [&]() -> Unit& { return units[uid]; };
+    int c = U().owner;
+    int d0 = dist(U().x, U().y, tx, ty);
+    if (d0 >= minD && d0 <= maxD) return false;
+    // a place another of our units is heading for is taken - if that unit is nearer to it than we are
+    std::vector<uint8_t> claimed(W * H, 0);
+    for (auto& o : units)
+        if (o.alive && o.id != uid && o.owner == c && o.order == ORD_GOTO && inMap(o.gx, o.gy) &&
+            dist(o.x, o.y, o.gx, o.gy) <= dist(U().x, U().y, o.gx, o.gy))
+            claimed[idx(o.gx, o.gy)] = 1;
+    // breadth-first over the tiles this unit can walk, nearest first
+    std::vector<int> steps(W * H, -1);
+    std::vector<int> q;
+    q.push_back(idx(U().x, U().y));
+    steps[q[0]] = 0;
+    std::vector<int> cands;  // free places in the band, nearest first
+    for (size_t h = 0; h < q.size() && cands.size() < 8; h++) {
+        int cur = q[h], cx = cur % W, cy = cur / W;
+        if (steps[cur] >= 30) continue;
+        Pt nb[6];
+        int n = neighbors(cx, cy, nb);
+        for (int k = 0; k < n; k++) {
+            int ni = idx(nb[k].x, nb[k].y);
+            if (steps[ni] >= 0) continue;
+            if (moveCost(U(), cx, cy, nb[k].x, nb[k].y) < 0 || isWater(nb[k].x, nb[k].y)) continue;
+            if (cityAt(nb[k].x, nb[k].y) && cityAt(nb[k].x, nb[k].y)->owner != c) continue;
+            steps[ni] = steps[cur] + 1;
+            bool free = canEnter(U(), nb[k].x, nb[k].y) && !claimed[ni];
+            int dd = dist(nb[k].x, nb[k].y, tx, ty);
+            if (free && dd >= minD && dd <= maxD) cands.push_back(ni);
+            bool foe = false;  // walking through our own units is fine; through the enemy's, not
+            forUnitsAt(nb[k].x, nb[k].y, [&](const Unit& o) { if (o.owner != c) foe = true; });
+            if (!foe) q.push_back(ni);
+        }
+    }
+    int goal = -1;
+    for (int ci : cands) {  // the first one there is really a way to
+        Unit probe = U();
+        if (!findPath(probe, ci % W, ci / W).empty()) { goal = ci; break; }
+    }
+    if (goal < 0) return false;
+    U().order = ORD_GOTO;
+    U().gx = goal % W;
+    U().gy = goal / W;
+    continueGoto(U());
+    if (U().alive && U().order == ORD_GOTO && U().x == U().gx && U().y == U().gy) U().order = ORD_NONE;
+    return true;
 }

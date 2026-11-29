@@ -146,6 +146,8 @@ struct City {
     int rule = RULE_FREE, ruleUntil = 0;  // occupied, enslaved or purged, until this turn
     int conqueredFrom = -1;               // who held it before its last conquest
     int capturedPop = 0;                  // its size when taken
+    int walls = 0;                        // wall hit points left (see wallMax); city HP can only be hurt once they are down
+    int lastHit = -100;                   // the last turn it was attacked
     int fate = FATE_ASK;                  // the fate chosen for its people
     bool fateOpen = false;                // the conqueror may still choose
 };
@@ -386,6 +388,7 @@ struct CombatResult {
     bool happened = false;
     int dmgToDef = 0, dmgToAtt = 0;
     bool defenderDied = false, attackerDied = false, cityCaptured = false;
+    bool hitWalls = false;  // the blow fell on a city's walls
 };
 
 struct Pt { int x, y; };
@@ -540,6 +543,9 @@ public:
     int growthThreshold(int pop) const;
     int cityStrength(const City& city) const;
     int cityMaxHP(const City& city) const;
+    int wallMax(const City& city) const;          // walls: Palisade 100, Stone Walls 150, Bastion 200 (they stack)
+    static bool isWall(int b);
+    static double wallDamageMult(const UnitDef& d);  // how well a unit breaks walls
     bool canFoundAt(int c, int x, int y, std::string* why = nullptr) const;
     City* cityAt(int x, int y);
     const City* cityAt(int x, int y) const;
@@ -924,7 +930,9 @@ public:
     bool aiOnRebirthPath(int t) const;
     int aiChoosePolicy(int c);
     // Hard/Expert war planning (recomputed every turn, not saved)
-    struct AIPlan { int target = -1; int rx = -1, ry = -1; bool assault = false; int army = 0, need = 0; };
+    struct AIPlan { int target = -1; int rx = -1, ry = -1; bool assault = false; int army = 0, need = 0, siege = 0, siegeNeed = 0; };
+    int aiBestSiege(int c) const;
+    bool aiMoveNear(Unit& u, int tx, int ty, int minD, int maxD);  // to a free tile in that band around (tx, ty); false if already there  // the best unit this people can build for breaking walls (-1: none)
     std::vector<AIPlan> aiPlans;
     void aiPlanWar(int c);
     bool aiArmyUnit(Unit& u);   // Hard/Expert: act as part of the army; true if the unit acted

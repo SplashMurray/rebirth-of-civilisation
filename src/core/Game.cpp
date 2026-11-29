@@ -792,15 +792,35 @@ int Game::cityStrength(const City& city) const {
     int bestUnit = 0;
     for (int u : availableUnits(city.owner)) bestUnit = std::max(bestUnit, g_units[u].str);
     int def = 0;
-    for (size_t b = 0; b < g_buildings.size(); b++) if (city.has[b]) def += g_buildings[b].defense;
+    for (size_t b = 0; b < g_buildings.size(); b++)
+        if (city.has[b]) def += isWall((int)b) && city.walls <= 0 ? g_buildings[b].defense / 2 : g_buildings[b].defense;  // breached walls guard less
     int s = 60 + city.pop * 8 + def * 10 + bestUnit * 4;
     return applyPct(s, policyPct(city.owner, PolicyEffect::CityDefense));
 }
 
 int Game::cityMaxHP(const City& city) const {
     int hp = 200;
-    for (size_t b = 0; b < g_buildings.size(); b++) if (city.has[b]) hp += g_buildings[b].hp;
+    for (size_t b = 0; b < g_buildings.size(); b++) if (city.has[b] && !isWall((int)b)) hp += g_buildings[b].hp;
     return hp;
+}
+
+// ------------------------------------------------------------ walls
+// A walled city must have its walls broken before the city itself can be hurt: siege engines, warships and
+// bombers break them; archers barely, foot and horse hardly at all - and they pay dearly for trying.
+bool Game::isWall(int b) { return b >= 0 && b < (int)g_buildings.size() && g_buildings[b].defense >= 4 && !g_buildings[b].wonder; }
+
+int Game::wallMax(const City& city) const {
+    int w = 0;
+    for (size_t b = 0; b < g_buildings.size(); b++) if (city.has[b] && isWall((int)b)) w += g_buildings[b].hp * 2;
+    return w;
+}
+
+double Game::wallDamageMult(const UnitDef& d) {
+    if (d.cls == UnitClass::Siege) return 1.0;
+    if (d.air()) return d.interceptor ? 0.4 : 1.0;
+    if (d.naval() && d.ranged()) return 0.9;
+    if (d.ranged()) return 0.3;
+    return 0.15;  // melee, mounted, armour, melee ships
 }
 
 bool Game::canFoundAt(int c, int x, int y, std::string* why) const {
@@ -1026,6 +1046,7 @@ void Game::captureCity(City& city, int newOwner) {
         city.has[ID.bPalace] = 0;
         city.capital = false;
         city.hp = cityMaxHP(city) / 4;
+        city.walls = 0;  // in ruins: the new owner must rebuild them
         for (auto& t : tiles) if (t.city == city.id) t.owner = (int8_t)newOwner;
         notify(old, city.name + " has been captured by the " + civs[newOwner].name + "!", city.x, city.y);
         if (civs[newOwner].capital < 0) {
@@ -1477,10 +1498,16 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
         A *= d.cls == UnitClass::Siege ? 3.0 : d.air() ? (d.interceptor ? 1.0 : 2.4) : 1.5;  // cities are built to be besieged
         A *= cityAttackMult(u);
         double D = cityStrength(*city);
-        res.dmgToDef = combatDamage(A, D);
-        city->hp -= res.dmgToDef;
+        city->lastHit = turn;
+        bool walled = city->walls > 0;
+        res.dmgToDef = walled ? std::max(1, (int)(combatDamage(A, D) * wallDamageMult(d))) : combatDamage(A, D);
+        if (walled) {
+            city->walls = std::max(0, city->walls - res.dmgToDef);
+            res.hitWalls = true;
+        } else city->hp -= res.dmgToDef;
         if (!ranged) {
             res.dmgToAtt = combatDamage(D, A);
+            if (walled) res.dmgToAtt = std::min(100, res.dmgToAtt * 5 / 2);  // storming standing walls is murderous
             u.hp -= res.dmgToAtt;
         } else if (d.air()) {  // flak
             double F = flakStrength(u.owner, tx, ty);
@@ -1495,7 +1522,8 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
         }
         if (!res.attackerDied) gainXP(u, ranged ? 3 : 4, false);
         int cityOwner = city->owner;
-        std::string tail = " attacked " + city->name + " (-" + std::to_string(res.dmgToDef) + " HP)";
+        std::string tail = res.hitWalls ? " attacked the walls of " + city->name + " (-" + std::to_string(res.dmgToDef) + (city->walls <= 0 ? ", breached!)" : ")")
+                                        : " attacked " + city->name + " (-" + std::to_string(res.dmgToDef) + " HP)";
         if (res.attackerDied) tail += " and was destroyed";
         if (city->hp <= 0) {
             if (!ranged && !res.attackerDied && u.owner != CIV_FERAL) {
