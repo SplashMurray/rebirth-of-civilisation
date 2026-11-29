@@ -312,10 +312,11 @@ void Game::processCity(City& city) {
             if (repairWait(city) > 0) {
                 city.prod = std::min(city.prod, 60 + 20 * era(c));  // masons can't work under fire: production waits, as when idle
             } else {
-                int wm = wallMax(city), cost = repairCost(city);
-                int use = std::min({city.prod, std::max(1, city.yields.prod), cost});  // one turn's work at a time; anything banked waits for the next build
-                int missing = wm - city.walls;
-                city.walls = use >= cost ? wm : std::min(wm, city.walls + std::max(1, missing * use / std::max(1, cost)));
+                // one turn's work at a time (anything banked waits for the next build), and no more than the masons can raise
+                int wm = wallMax(city), avail = std::min(city.prod, std::max(1, city.yields.prod));
+                int pts = repairPerTurn(city, avail);
+                int use = std::min(avail, (int)(((long long)pts * wallRebuildCost(city) + wm - 1) / std::max(1, wm)));
+                city.walls = std::min(wm, city.walls + pts);
                 city.prod -= use;
                 if (city.walls >= wm) {
                     notify(c, city.name + " has fully rebuilt its walls (" + std::to_string(wm) + ").", city.x, city.y);

@@ -815,14 +815,38 @@ int Game::wallMax(const City& city) const {
     return w;
 }
 
+// Wall repair, balanced on Civilization VI's Repair Outer Defenses: it may begin only after 3 full turns without
+// the city being hit, and mending walls from rubble costs three quarters of what the wall buildings cost to build.
+// Unlike Civ VI the walls rise a little each turn, but masons can raise at most an eighth of them in a turn, so
+// even a rich city needs 8 turns to rebuild fallen walls.
 int Game::repairWait(const City& city) const {
-    return std::max(0, city.lastHit + dur(2) + 1 - turn);
+    return std::max(0, city.lastHit + dur(3) + 1 - turn);
+}
+
+int Game::wallRebuildCost(const City& city) const {
+    int cost = 0;
+    for (size_t b = 0; b < g_buildings.size(); b++)
+        if (city.has[b] && isWall((int)b)) cost += g_buildings[b].cost;
+    return std::max(1, sc(cost * 3 / 4));
+}
+
+int Game::repairCap(const City& city) const {
+    return std::max(1, wallMax(city) * 100 / (8 * std::max(1, speedPct)));  // an eighth a turn at normal speed
 }
 
 int Game::repairCost(const City& city) const {
-    // production still needed to mend the walls fully: a fifth of a production point for each wall point lost
-    int missing = std::max(0, wallMax(city) - city.walls);
-    return missing > 0 ? std::max(1, sc((missing + 4) / 5)) : 0;
+    // production still needed to mend the walls fully: the lost share of the rebuild cost
+    int wm = wallMax(city), missing = std::max(0, wm - city.walls);
+    if (missing <= 0 || wm <= 0) return 0;
+    return std::max(1, (int)(((long long)wallRebuildCost(city) * missing + wm - 1) / wm));
+}
+
+int Game::repairPerTurn(const City& city, int prod) const {
+    int wm = wallMax(city), missing = std::max(0, wm - city.walls);
+    if (missing <= 0) return 0;
+    int full = wallRebuildCost(city);
+    int pts = (int)((long long)std::max(0, prod) * wm / full);
+    return std::clamp(pts, 1, std::min(missing, repairCap(city)));
 }
 
 std::string Game::buildName(int kind, int id) const {
@@ -834,9 +858,9 @@ std::string Game::buildName(int kind, int id) const {
 
 const char* Game::projectDesc(int id) {
     (void)id;
-    return "Mend the city's broken walls. Each turn, the city's production goes straight into the walls (about 5 wall points per production), "
+    return "Mend the city's broken walls. Each turn, the city's production goes straight into the walls (more production, faster repairs), "
            "so they grow stronger every turn until fully rebuilt. Walls are never mended on their own. The work cannot be started while "
-           "the city is under attack, and pauses if the city is hit again, until it goes a few turns without being hit (2 at normal speed).";
+           "the city is under attack, and pauses if the city is hit again, until it goes a few turns without being hit (3 at normal speed). Mending fallen walls costs three quarters of what they cost to build, and at most an eighth of the walls can be raised in a turn.";
 }
 
 double Game::wallDamageMult(const UnitDef& d) {
@@ -1032,7 +1056,10 @@ void Game::setProduction(City& city, int kind, int id) {
 int Game::turnsToBuild(const City& city) const {
     if (city.buildKind == BK_NONE) return 0;
     int p = std::max(1, city.yields.prod);
-    if (city.buildKind == BK_PROJECT) return std::max(1, repairWait(city) + (repairCost(city) + p - 1) / p);  // one turn's work at a time
+    if (city.buildKind == BK_PROJECT) {  // one turn's work at a time
+        int missing = std::max(0, wallMax(city) - city.walls), per = std::max(1, repairPerTurn(city, p));
+        return std::max(1, repairWait(city) + (missing + per - 1) / per);
+    }
     int left = cityBuildCost(city, city.buildKind, city.buildId) - city.prod;
     return std::max(1, (left + p - 1) / p);
 }

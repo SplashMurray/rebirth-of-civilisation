@@ -1471,7 +1471,7 @@ void GameUI::renderCity() {
         int cost = g.cityBuildCost(c, c.buildKind, c.buildId);
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
         if (c.buildKind == BK_PROJECT) {  // repairs land every turn: show the walls themselves
-            int wm = std::max(1, g.wallMax(c)), per = std::min(wm - c.walls, std::max(0, c.yields.prod) * (wm - c.walls) / std::max(1, cost));
+            int wm = std::max(1, g.wallMax(c)), per = g.repairPerTurn(c, c.yields.prod);
             bool paused = g.repairWait(c) > 0;
             cv->text(px + 20, y + 26, "Walls " + std::to_string(c.walls) + "/" + std::to_string(wm) + "  -  " +
                          (paused ? "paused: under attack" : "+" + std::to_string(std::max(1, per)) + " a turn, whole in " + std::to_string(g.turnsToBuild(c)) + " turns"),
@@ -1575,7 +1575,7 @@ void GameUI::renderCity() {
         Color kc = r.kind == BK_PROJECT ? rgb(170, 160, 140) : r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
         cv->fillRect(px + 10, ry, 4, rh - 2, kc);
         int cost = g.cityBuildCost(c, r.kind, r.id);
-        int turns = r.kind == BK_PROJECT ? std::max(1, (cost + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod))
+        int turns = r.kind == BK_PROJECT ? g.repairWait(c) + (g.wallMax(c) - c.walls + std::max(1, g.repairPerTurn(c, c.yields.prod)) - 1) / std::max(1, g.repairPerTurn(c, c.yields.prod))
                                          : std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
         cv->text(px + 22, ry + 7, r.name, 13, ok ? C_TEXT : C_DIM, AL_LEFT, true);
         bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
@@ -2358,7 +2358,7 @@ void GameUI::renderHelp() {
         "WALLS AND SIEGES  A city's Palisade (100), Stone Walls (+150) and Bastion (+200) give it walls. While they stand, the city itself "
         "cannot be hurt or taken: siege engines, warships and bombers break walls at full strength, archers at a third, and foot and horse "
         "soldiers barely scratch them - and storming standing walls costs them dearly. Once breached, attacks strike the city's HP, and a "
-        "melee unit takes it at 0. Broken walls stay broken until the city works on the Repair Walls project: like healing, each turn's production goes straight into the walls until they are whole. It cannot be started while the city is under attack (it must go a few turns without being hit), pauses if the city is hit again, and cannot be bought. The city banner shows walls (grey) above HP.\n"
+        "melee unit takes it at 0. Broken walls stay broken until the city works on the Repair Walls project: like healing, each turn's production goes straight into the walls until they are whole - but rebuilding fallen walls costs three quarters of their building cost, and at most an eighth of them rises in a turn. It cannot be started while the city is under attack (it must go 3 turns without being hit, at normal speed), pauses if the city is hit again, and cannot be bought. The city banner shows walls (grey) above HP.\n"
         "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
         "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
         "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "
