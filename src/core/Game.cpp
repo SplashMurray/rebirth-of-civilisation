@@ -815,6 +815,24 @@ int Game::wallMax(const City& city) const {
     return w;
 }
 
+int Game::repairCost(const City& city) const {
+    // mending walls: a fifth of a production point for each wall point lost, and a little to start
+    return std::max(sc(15), sc(10 + std::max(0, wallMax(city) - city.walls) / 5));
+}
+
+std::string Game::buildName(int kind, int id) const {
+    if (kind == BK_UNIT && id >= 0 && id < (int)g_units.size()) return g_units[id].name;
+    if (kind == BK_BUILDING && id >= 0 && id < (int)g_buildings.size()) return g_buildings[id].name;
+    if (kind == BK_PROJECT) return "Repair Walls";
+    return "";
+}
+
+const char* Game::projectDesc(int id) {
+    (void)id;
+    return "Rebuild the city's broken walls to full strength. Walls are never mended on their own, and the work cannot be finished "
+           "while the city is under attack (hit in the last 2 turns).";
+}
+
 double Game::wallDamageMult(const UnitDef& d) {
     if (d.cls == UnitClass::Siege) return 1.0;
     if (d.air()) return d.interceptor ? 0.4 : 1.0;
@@ -930,6 +948,7 @@ std::vector<int> Game::availableBuildings(const City& city) const {
 
 bool Game::canBuild(const City& city, int kind, int id) const {
     int c = city.owner;
+    if (kind == BK_PROJECT) return id == PRJ_REPAIR_WALLS && city.walls < wallMax(city);  // walls to mend
     if (kind == BK_UNIT) {
         if (id < 0 || id >= (int)g_units.size()) return false;
         if (!unitBelongs(*this, c, id) || !hasTech(c, g_units[id].techId) || g_units[id].cls == UnitClass::Band) return false;
@@ -970,6 +989,7 @@ int Game::buildCost(int c, int kind, int id) const {
         if (d.cls == UnitClass::Settler) pct -= policyPct(c, PolicyEffect::SettlerCost);
         return std::max(5, sc(applyPct(d.cost, pct)));
     }
+    if (kind == BK_PROJECT) return sc(40);  // the general figure; a city's own repair costs repairCost(city)
     if (kind == BK_BUILDING)
         return g_buildings[id].special == BSpecial::Victory ? researchCost(g_buildings[id].cost) : sc(g_buildings[id].cost);
     return 0;
@@ -978,7 +998,8 @@ int Game::buildCost(int c, int kind, int id) const {
 int Game::buyCost(const City& city) const {
     if (city.buildKind == BK_NONE) return 0;
     if (city.buildKind == BK_BUILDING && g_buildings[city.buildId].wonder) return 0;
-    int remaining = std::max(0, buildCost(city.owner, city.buildKind, city.buildId) - city.prod);
+    if (city.buildKind == BK_PROJECT) return 0;  // walls are mended by the city's own hands
+    int remaining = std::max(0, cityBuildCost(city, city.buildKind, city.buildId) - city.prod);
     if (remaining == 0) return 0;
     return remaining * 2 + (city.buildKind == BK_BUILDING ? 20 : 10);
 }
@@ -988,7 +1009,7 @@ bool Game::buy(City& city) {
     Civ& cv = civs[city.owner];
     if (cost <= 0 || !hasGold(city.owner) || cv.gold < cost) return false;
     cv.gold -= cost;
-    city.prod = buildCost(city.owner, city.buildKind, city.buildId);
+    city.prod = cityBuildCost(city, city.buildKind, city.buildId);
     return true;
 }
 
@@ -1000,7 +1021,7 @@ void Game::setProduction(City& city, int kind, int id) {
 
 int Game::turnsToBuild(const City& city) const {
     if (city.buildKind == BK_NONE) return 0;
-    int left = buildCost(city.owner, city.buildKind, city.buildId) - city.prod;
+    int left = cityBuildCost(city, city.buildKind, city.buildId) - city.prod;
     int p = std::max(1, city.yields.prod);
     return std::max(1, (left + p - 1) / p);
 }

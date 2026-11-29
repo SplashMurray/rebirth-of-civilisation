@@ -308,7 +308,7 @@ void Game::processCity(City& city) {
                 city.buildId = -1;
             }
         } else {
-            int cost = buildCost(c, city.buildKind, city.buildId);
+            int cost = cityBuildCost(city, city.buildKind, city.buildId);
             if (city.prod >= cost) {
                 bool done = false;
                 if (city.buildKind == BK_UNIT && g_units[city.buildId].cls == UnitClass::Nuke) {
@@ -346,6 +346,14 @@ void Game::processCity(City& city) {
                         done = true;
                     } else {
                         city.prod = cost;  // blocked: wait, but don't stockpile
+                    }
+                } else if (city.buildKind == BK_PROJECT) {
+                    if (turn - city.lastHit <= dur(2)) {
+                        city.prod = cost;  // masons can't work under fire: the repair waits for a lull
+                    } else {
+                        city.walls = wallMax(city);
+                        notify(c, city.name + " has rebuilt its walls (" + std::to_string(city.walls) + ").", city.x, city.y);
+                        done = true;
                     }
                 } else {
                     const BuildingDef& bd = g_buildings[city.buildId];
@@ -415,14 +423,14 @@ void Game::processCity(City& city) {
             city.borderCulture = need2;  // nothing to claim
         }
     }
-    // heal: slowly while under attack; walls are only rebuilt once the attacks stop for a while
+    // heal: slowly while under attack; walls are rebuilt only by the Repair Walls project
     int maxhp = cityMaxHP(city);
     bool besieged = turn - city.lastHit <= 1;
     int heal = besieged ? 5 : 15 + policyPct(c, PolicyEffect::CityDefense) / 5;
     city.hp = std::min(maxhp, city.hp + heal);
     int wm = wallMax(city);
     if (city.walls > wm) city.walls = wm;
-    else if (city.walls < wm && turn - city.lastHit > dur(3)) city.walls = std::min(wm, city.walls + std::max(10, wm / 8));
+    // broken walls stay broken until the city takes on the Repair Walls project
 }
 
 void Game::processUnitsEndOfTurn(int c) {

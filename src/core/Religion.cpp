@@ -224,7 +224,7 @@ bool Game::buyWithFaith(City& city) {
     Civ& cv = civs[city.owner];
     if (cost <= 0 || cv.faith < cost) return false;
     cv.faith -= cost;
-    city.prod = buildCost(city.owner, city.buildKind, city.buildId);
+    city.prod = cityBuildCost(city, city.buildKind, city.buildId);
     return true;
 }
 

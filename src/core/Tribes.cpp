@@ -352,7 +352,13 @@ void Game::aiMinorTurn(int c) {
     }
     int want = std::min(6, 2 + era(c) / 3 + (threat ? 2 : 0));
     bool building = home.buildKind != BK_NONE && canBuild(home, home.buildKind, home.buildId);
-    if (!building || (mil < want && home.buildKind == BK_BUILDING && threat)) {
+    // broken walls are mended once the attacks stop, before any new building
+    bool mend = canBuild(home, BK_PROJECT, PRJ_REPAIR_WALLS) && turn - home.lastHit > dur(2) && (mil >= want || !threat) &&
+                home.buildKind != BK_PROJECT && home.buildKind != BK_UNIT;
+    if (mend) {
+        home.buildKind = BK_PROJECT;
+        home.buildId = PRJ_REPAIR_WALLS;
+    } else if (!building || (mil < want && home.buildKind == BK_BUILDING && threat)) {
         int kind = BK_NONE, id = -1;
         if (mil < want) {
             for (int u : availableUnits(c)) {

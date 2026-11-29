@@ -108,7 +108,8 @@ struct PromotionDef {
 extern std::vector<PromotionDef> g_promotions;
 inline bool hasPromo(const Unit& u, int p) { return (u.promos >> p) & 1u; }
 
-enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2 };
+enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2, BK_PROJECT = 3 };
+enum ProjectId { PRJ_REPAIR_WALLS = 0 };  // city projects: work that makes nothing new
 
 // The fate a conqueror chooses for a city's people (Conquest.cpp), and how the city is ruled afterwards
 enum CityFate { FATE_ASK = -1, FATE_OCCUPY = 0, FATE_ENSLAVE, FATE_GENOCIDE, FATE_LIBERATE };
@@ -543,7 +544,11 @@ public:
     int growthThreshold(int pop) const;
     int cityStrength(const City& city) const;
     int cityMaxHP(const City& city) const;
-    int wallMax(const City& city) const;          // walls: Palisade 100, Stone Walls 150, Bastion 200 (they stack)
+    int wallMax(const City& city) const;
+    std::string buildName(int kind, int id) const;
+    int repairCost(const City& city) const;  // Repair Walls in this city
+    int cityBuildCost(const City& city, int kind, int id) const { return kind == BK_PROJECT ? repairCost(city) : buildCost(city.owner, kind, id); }  // a unit's, building's or project's name
+    static const char* projectDesc(int id);          // walls: Palisade 100, Stone Walls 150, Bastion 200 (they stack)
     static bool isWall(int b);
     static double wallDamageMult(const UnitDef& d);  // how well a unit breaks walls
     bool canFoundAt(int c, int x, int y, std::string* why = nullptr) const;

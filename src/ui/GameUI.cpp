@@ -1467,8 +1467,8 @@ void GameUI::renderCity() {
     // current production
     cv->fillRect(px + 10, y, pw - 20, 64, rgb(32, 38, 50));
     if (c.buildKind != BK_NONE) {
-        std::string nm = c.buildKind == BK_UNIT ? g_units[c.buildId].name : g_buildings[c.buildId].name;
-        int cost = g.buildCost(c.owner, c.buildKind, c.buildId);
+        std::string nm = g.buildName(c.buildKind, c.buildId);
+        int cost = g.cityBuildCost(c, c.buildKind, c.buildId);
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
         cv->text(px + 20, y + 26, std::to_string(std::min(c.prod, cost)) + "/" + std::to_string(cost) + "  -  " + std::to_string(g.turnsToBuild(c)) + " turns", 13, C_DIM);
         bar(px + 20, y + 46, pw - 160, 8, (double)c.prod / cost, C_PROD);
@@ -1503,6 +1503,9 @@ void GameUI::renderCity() {
     // production list
     struct Row { int kind, id; std::string name, info, tip; };
     std::vector<Row> rows;
+    if (g.canBuild(c, BK_PROJECT, PRJ_REPAIR_WALLS))
+        rows.push_back({BK_PROJECT, PRJ_REPAIR_WALLS, "Repair Walls (" + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) + ")", "",
+                        std::string("Repair Walls: ") + Game::projectDesc(PRJ_REPAIR_WALLS)});
     for (int u : g.availableUnits(g.player)) {
         if (!g.canBuild(c, BK_UNIT, u) && g_units[u].cls != UnitClass::Settler) continue;
         const UnitDef& d = g_units[u];
@@ -1538,7 +1541,7 @@ void GameUI::renderCity() {
         rows.push_back({BK_BUILDING, b, bd.name + (bd.wonder ? " (Wonder)" : ""), "", bd.name + ": " + eff});
     }
     int listTop = y, listH = ph - (y - py) - 110;
-    cv->text(px + 16, y - 2, "Units, buildings and wonders", 12, C_DIM);
+    cv->text(px + 16, y - 2, "Projects, units, buildings and wonders", 12, C_DIM);
     listTop += 16;
     listH -= 16;
     int rh = 30;
@@ -1556,12 +1559,12 @@ void GameUI::renderCity() {
         bool hv = over(px + 10, ry, pw - 20, rh - 2) && mouseY >= listTop && mouseY < listTop + listH;
         Color bg = cur ? rgb(80, 66, 30) : hv ? rgb(48, 58, 76) : (i % 2 ? rgb(30, 36, 46) : rgb(34, 40, 52));
         cv->fillRect(px + 10, ry, pw - 20, rh - 2, bg);
-        Color kc = r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
+        Color kc = r.kind == BK_PROJECT ? rgb(170, 160, 140) : r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
         cv->fillRect(px + 10, ry, 4, rh - 2, kc);
-        int cost = g.buildCost(c.owner, r.kind, r.id);
+        int cost = g.cityBuildCost(c, r.kind, r.id);
         int turns = std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
         cv->text(px + 22, ry + 7, r.name, 13, ok ? C_TEXT : C_DIM, AL_LEFT, true);
-        bool needLocked = (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
+        bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
         if (needLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "needs " + needsText(r.kind == BK_UNIT ? g_units[r.id].needs : g_buildings[r.id].needs), 11, rgb(220, 130, 100));
         cv->text(pw - 20, ry + 7, std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
         if (ry >= listTop && ry + rh <= listTop + listH + 2) {
@@ -2341,7 +2344,7 @@ void GameUI::renderHelp() {
         "WALLS AND SIEGES  A city's Palisade (100), Stone Walls (+150) and Bastion (+200) give it walls. While they stand, the city itself "
         "cannot be hurt or taken: siege engines, warships and bombers break walls at full strength, archers at a third, and foot and horse "
         "soldiers barely scratch them - and storming standing walls costs them dearly. Once breached, attacks strike the city's HP, and a "
-        "melee unit takes it at 0. Walls are only rebuilt after a few turns without attack. The city banner shows walls (grey) above HP.\n"
+        "melee unit takes it at 0. Broken walls stay broken until the city builds the Repair Walls project (cost grows with the damage; it cannot finish while the city is under attack, and cannot be bought). The city banner shows walls (grey) above HP.\n"
         "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
         "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
         "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "

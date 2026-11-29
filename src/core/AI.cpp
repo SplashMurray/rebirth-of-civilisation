@@ -377,6 +377,19 @@ void Game::aiCity(City& city) {
             return;
         }
     }
+    // broken walls: mend them once the attacks stop (sooner in wartime), unless the city must first raise a defender
+    {
+        int wm = wallMax(city);
+        bool warNow = false;
+        for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) if (cv.war[o] && civs[o].alive) warNow = true;
+        if (wm > 0 && city.walls < wm && city.buildKind != BK_PROJECT && !onWonder && turn - city.lastHit > dur(2) && (garrison || threat == 0) &&
+            !(keep && city.buildKind == BK_UNIT && threat > 0) &&
+            (city.walls * 10 < wm * 7 || ((warNow || threat > 0) && city.walls * 10 < wm * 9 + 1))) {
+            city.buildKind = BK_PROJECT;
+            city.buildId = PRJ_REPAIR_WALLS;
+            return;
+        }
+    }
     if (keep) {
         if (sk > 0 && threat > 0 && hasGold(c) && buyCost(city) > 0 && cv.gold >= buyCost(city)) buy(city);
         else if (sk >= 2 && hasGold(c) && buyCost(city) > 0 && cv.gold >= buyCost(city) * 13 / 10 &&

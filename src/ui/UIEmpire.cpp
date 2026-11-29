@@ -152,13 +152,13 @@ void GameUI::renderEmpire() {
                         cv->text(x, y, "Nothing - choose!", 13, rgb(255, 190, 110), AL_LEFT, true);
                         break;
                     }
-                    std::string nm = c.buildKind == BK_UNIT ? g_units[c.buildId].name : g_buildings[c.buildId].name;
+                    std::string nm = g.buildName(c.buildKind, c.buildId);
                     std::string tl = std::to_string(g.turnsToBuild(c));
                     int tw = cv->textWidth(tl, 13);
                     while (nm.size() > 3 && cv->textWidth(nm, 13) > bw - tw - 26) nm = nm.substr(0, nm.size() - 3) + "..";
                     cv->text(x, y, nm, 13, C_TEXT);
                     cv->text(x + bw - 14, y, tl, 13, C_DIM, AL_RIGHT);
-                    int cost = std::max(1, g.buildCost(c.owner, c.buildKind, c.buildId));
+                    int cost = std::max(1, g.cityBuildCost(c, c.buildKind, c.buildId));
                     cv->fillRect(x, y + 17, bw - 14, 2, rgb(50, 56, 66));
                     cv->fillRect(x, y + 17, std::min(bw - 14, (bw - 14) * c.prod / cost), 2, C_PROD);
                     break;
