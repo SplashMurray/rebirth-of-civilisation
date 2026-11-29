@@ -382,7 +382,7 @@ void Game::aiCity(City& city) {
         int wm = wallMax(city);
         bool warNow = false;
         for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) if (cv.war[o] && civs[o].alive) warNow = true;
-        if (wm > 0 && city.walls < wm && city.buildKind != BK_PROJECT && !onWonder && turn - city.lastHit > dur(2) && (garrison || threat == 0) &&
+        if (wm > 0 && city.walls < wm && city.buildKind != BK_PROJECT && !onWonder && repairWait(city) == 0 && (garrison || threat == 0) &&
             !(keep && city.buildKind == BK_UNIT && threat > 0) &&
             (city.walls * 10 < wm * 7 || ((warNow || threat > 0) && city.walls * 10 < wm * 9 + 1))) {
             city.buildKind = BK_PROJECT;

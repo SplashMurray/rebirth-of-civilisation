@@ -815,6 +815,10 @@ int Game::wallMax(const City& city) const {
     return w;
 }
 
+int Game::repairWait(const City& city) const {
+    return std::max(0, city.lastHit + dur(2) + 1 - turn);
+}
+
 int Game::repairCost(const City& city) const {
     // mending walls: a fifth of a production point for each wall point lost, and a little to start
     return std::max(sc(15), sc(10 + std::max(0, wallMax(city) - city.walls) / 5));
@@ -830,7 +834,7 @@ std::string Game::buildName(int kind, int id) const {
 const char* Game::projectDesc(int id) {
     (void)id;
     return "Rebuild the city's broken walls to full strength. Walls are never mended on their own, and the work cannot be finished "
-           "while the city is under attack (hit in the last 2 turns).";
+           "while the city is under attack: it cannot be started, and work already begun pauses, until the city goes a few turns without being hit (2 at normal speed).";
 }
 
 double Game::wallDamageMult(const UnitDef& d) {
@@ -948,7 +952,11 @@ std::vector<int> Game::availableBuildings(const City& city) const {
 
 bool Game::canBuild(const City& city, int kind, int id) const {
     int c = city.owner;
-    if (kind == BK_PROJECT) return id == PRJ_REPAIR_WALLS && city.walls < wallMax(city);  // walls to mend
+    if (kind == BK_PROJECT) {
+        if (id != PRJ_REPAIR_WALLS || city.walls >= wallMax(city)) return false;  // nothing to mend
+        bool started = city.buildKind == BK_PROJECT && city.buildId == id;  // work already begun only pauses under fire
+        return started || repairWait(city) == 0;  // no masons on the walls while the city is under attack
+    }
     if (kind == BK_UNIT) {
         if (id < 0 || id >= (int)g_units.size()) return false;
         if (!unitBelongs(*this, c, id) || !hasTech(c, g_units[id].techId) || g_units[id].cls == UnitClass::Band) return false;

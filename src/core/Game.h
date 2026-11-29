@@ -547,6 +547,7 @@ public:
     int wallMax(const City& city) const;
     std::string buildName(int kind, int id) const;
     int repairCost(const City& city) const;  // Repair Walls in this city
+    int repairWait(const City& city) const;  // turns before a city hit recently may start (or finish) Repair Walls; 0 = now
     int cityBuildCost(const City& city, int kind, int id) const { return kind == BK_PROJECT ? repairCost(city) : buildCost(city.owner, kind, id); }  // a unit's, building's or project's name
     static const char* projectDesc(int id);          // walls: Palisade 100, Stone Walls 150, Bastion 200 (they stack)
     static bool isWall(int b);

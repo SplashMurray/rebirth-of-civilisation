@@ -1470,7 +1470,9 @@ void GameUI::renderCity() {
         std::string nm = g.buildName(c.buildKind, c.buildId);
         int cost = g.cityBuildCost(c, c.buildKind, c.buildId);
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
-        cv->text(px + 20, y + 26, std::to_string(std::min(c.prod, cost)) + "/" + std::to_string(cost) + "  -  " + std::to_string(g.turnsToBuild(c)) + " turns", 13, C_DIM);
+        bool paused = c.buildKind == BK_PROJECT && g.repairWait(c) > 0;
+        cv->text(px + 20, y + 26, std::to_string(std::min(c.prod, cost)) + "/" + std::to_string(cost) + "  -  " +
+                     (paused ? "paused: under attack" : std::to_string(g.turnsToBuild(c)) + " turns"), 13, paused ? rgb(220, 130, 100) : C_DIM);
         bar(px + 20, y + 46, pw - 160, 8, (double)c.prod / cost, C_PROD);
         int bc = g.buyCost(c), fc = g.faithBuyCost(c);
         bool zealHint = fc <= 0 && c.buildKind == BK_UNIT && g.civs[g.player].faithTotal > 0 && g_units[c.buildId].cls != UnitClass::Nuke &&
@@ -1503,9 +1505,13 @@ void GameUI::renderCity() {
     // production list
     struct Row { int kind, id; std::string name, info, tip; };
     std::vector<Row> rows;
-    if (g.canBuild(c, BK_PROJECT, PRJ_REPAIR_WALLS))
-        rows.push_back({BK_PROJECT, PRJ_REPAIR_WALLS, "Repair Walls (" + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) + ")", "",
-                        std::string("Repair Walls: ") + Game::projectDesc(PRJ_REPAIR_WALLS)});
+    if (c.walls < g.wallMax(c)) {
+        std::string tip = std::string("Repair Walls: ") + Game::projectDesc(PRJ_REPAIR_WALLS);
+        int wait = g.repairWait(c);
+        if (wait > 0 && !g.canBuild(c, BK_PROJECT, PRJ_REPAIR_WALLS))
+            tip += " Under attack: can be started in " + std::to_string(wait) + (wait == 1 ? " turn" : " turns") + " if the city is not hit again.";
+        rows.push_back({BK_PROJECT, PRJ_REPAIR_WALLS, "Repair Walls (" + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) + ")", "", tip});
+    }
     for (int u : g.availableUnits(g.player)) {
         if (!g.canBuild(c, BK_UNIT, u) && g_units[u].cls != UnitClass::Settler) continue;
         const UnitDef& d = g_units[u];
@@ -1572,7 +1578,7 @@ void GameUI::renderCity() {
             hot(px + 10, ry, pw - 20, rh - 2, ok ? std::function<void()>([this, kind, id] {
                 City& cc = game->cities[selCity];
                 game->setProduction(cc, kind, id);
-            }) : std::function<void()>(), r.tip + (ok || r.tip.find("Requires") != std::string::npos || r.tip.find("requires") != std::string::npos ? "" : " (city must be size 2)"));
+            }) : std::function<void()>(), r.tip + (ok || r.kind == BK_PROJECT || r.tip.find("Requires") != std::string::npos || r.tip.find("requires") != std::string::npos ? "" : " (city must be size 2)"));
         }
     }
     cv->unclip();
@@ -2344,7 +2350,7 @@ void GameUI::renderHelp() {
         "WALLS AND SIEGES  A city's Palisade (100), Stone Walls (+150) and Bastion (+200) give it walls. While they stand, the city itself "
         "cannot be hurt or taken: siege engines, warships and bombers break walls at full strength, archers at a third, and foot and horse "
         "soldiers barely scratch them - and storming standing walls costs them dearly. Once breached, attacks strike the city's HP, and a "
-        "melee unit takes it at 0. Broken walls stay broken until the city builds the Repair Walls project (cost grows with the damage; it cannot finish while the city is under attack, and cannot be bought). The city banner shows walls (grey) above HP.\n"
+        "melee unit takes it at 0. Broken walls stay broken until the city builds the Repair Walls project (cost grows with the damage; it cannot be started while the city is under attack (it must go a few turns without being hit), work already begun pauses if the city is hit again, and it cannot be bought). The city banner shows walls (grey) above HP.\n"
         "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
         "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
         "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "

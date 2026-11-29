@@ -348,7 +348,7 @@ void Game::processCity(City& city) {
                         city.prod = cost;  // blocked: wait, but don't stockpile
                     }
                 } else if (city.buildKind == BK_PROJECT) {
-                    if (turn - city.lastHit <= dur(2)) {
+                    if (repairWait(city) > 0) {
                         city.prod = cost;  // masons can't work under fire: the repair waits for a lull
                     } else {
                         city.walls = wallMax(city);
