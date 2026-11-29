@@ -62,6 +62,7 @@ void Game::declareWar(int a, int b) {
                           " of " + std::to_string(ABUSE_BAR) + ".");
     }
     bool friends = hasAgreement(AG_FRIENDSHIP, a, b) || hasAgreement(AG_DEFENSIVE, a, b);
+    if (a >= FIRST_PRIMATE_CIV && b >= FIRST_PRIMATE_CIV) addConduct(a, warConductCost(a, b) + (friends ? 10 : 0));  // judged before the war begins
     civs[a].war[b] = civs[b].war[a] = 1;
     statWars++;
     civs[a].warsDeclared++;
@@ -123,6 +124,8 @@ void Game::makePeace(int a, int b) {
     civs[a].war[b] = civs[b].war[a] = 0;
     civs[a].warSince[b] = civs[b].warSince[a] = turn;
     if (a >= FIRST_PRIMATE_CIV && b >= FIRST_PRIMATE_CIV) {
+        addConduct(a, -1);  // making peace
+        addConduct(b, -1);
         civs[a].peaceUntil[b] = civs[b].peaceUntil[a] = turn + dur(10);
         expelUnits(a, b);
         expelUnits(b, a);
@@ -222,6 +225,7 @@ void Game::endTurn() {
     else if (turn > PROLOGUE_TURNS) yearAF += yearsPerTurn();
     turn++;
     diplomacyTurn();
+    conquestTurn();
     for (int c = FIRST_PRIMATE_CIV - 1; c < (int)civs.size(); c++)
         if (civs[c].alive) beginTurn(c);
     updateAllVisibility();

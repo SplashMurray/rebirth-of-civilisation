@@ -110,6 +110,12 @@ inline bool hasPromo(const Unit& u, int p) { return (u.promos >> p) & 1u; }
 
 enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2 };
 
+// The fate a conqueror chooses for a city's people (Conquest.cpp), and how the city is ruled afterwards
+enum CityFate { FATE_ASK = -1, FATE_OCCUPY = 0, FATE_ENSLAVE, FATE_GENOCIDE, FATE_LIBERATE };
+enum CityRule { RULE_FREE = 0, RULE_OCCUPIED, RULE_ENSLAVED, RULE_PURGED };
+// Just causes for war
+enum CasusBelli { CB_NONE = 0, CB_RECLAIM, CB_LIBERATE, CB_DEFEND, CB_SANCTIONS, CB_RETALIATE };
+
 struct City {
     int id = 0;
     std::string name;
@@ -136,6 +142,12 @@ struct City {
     int religion = -1;      // the faith most of its people follow (see Religion.cpp)
     int sciRaw = 0;         // derived: science before the cost of zeal
     std::vector<int> pressure;  // per religion: how strongly it is pressing on this city
+    // conquest (Conquest.cpp)
+    int rule = RULE_FREE, ruleUntil = 0;  // occupied, enslaved or purged, until this turn
+    int conqueredFrom = -1;               // who held it before its last conquest
+    int capturedPop = 0;                  // its size when taken
+    int fate = FATE_ASK;                  // the fate chosen for its people
+    bool fateOpen = false;                // the conqueror may still choose
 };
 
 // City moods, from worst to best.
@@ -145,9 +157,9 @@ static const int CONTENT_BASE = 5;  // citizens content with nothing at all
 // Where a city's happiness and unhappiness come from.
 struct MoodParts {
     int luxuries = 0, buildings = 0, wonders = 0, naturals = 0, traditions = 0, festival = 0, faith = 0, council = 0;  // happiness
-    int crowding = 0, empire = 0, war = 0;                                                                            // unhappiness
+    int crowding = 0, empire = 0, war = 0, conquest = 0;                                                              // unhappiness
     int happy() const { return luxuries + buildings + wonders + naturals + traditions + festival + faith + council; }
-    int unhappy() const { return crowding + empire + war; }
+    int unhappy() const { return crowding + empire + war + conquest; }
 };
 
 // evolutionary pressure that lingers for a few turns after a disaster
@@ -208,6 +220,8 @@ struct Civ {
     std::vector<int> lastOffer;       // AI: last turn we proposed something to them
     std::vector<int> embargo;         // 1: we refuse all trade with them
     int dealsMade = 0, backstabs = 0;
+    int conduct = 0;                  // war conduct: above 0 a warmonger, below 0 a peacekeeper (-100..100, see Conquest.cpp)
+    int genocides = 0, lastGenocide = -10000;
     // minor tribes: the tribe's own state...
     bool minor = false;
     int tribe = -1;                   // index into g_tribes
@@ -341,12 +355,13 @@ struct Notification {
     int cat = NC_WORLD;
 };
 
-enum PopupKind { POP_INFO, POP_NUKE, POP_INTRO, POP_TECH, POP_RUIN, POP_WAR, POP_VICTORY, POP_DEFEAT, POP_WONDER, POP_EVOLUTION, POP_DISASTER, POP_SETTLE, POP_DEAL, POP_NATURAL, POP_GREAT };
+enum PopupKind { POP_INFO, POP_NUKE, POP_INTRO, POP_TECH, POP_RUIN, POP_WAR, POP_VICTORY, POP_DEFEAT, POP_WONDER, POP_EVOLUTION, POP_DISASTER, POP_SETTLE, POP_DEAL, POP_NATURAL, POP_GREAT, POP_CAPTURE };
 struct Popup {
     int kind = POP_INFO;
     std::string title, body;
     int x = -1, y = -1;
     int deal = -1;  // POP_DEAL: index into Game::offers
+    int city = -1;  // POP_CAPTURE: the conquered city
 };
 
 struct GameSettings {
@@ -657,6 +672,18 @@ public:
     bool canEmbark(int c, int x, int y) const;
     bool isCoastal(int x, int y) const;  // next to water
     void aiNaval(Unit& u);
+    // just wars, war conduct and conquered cities (Conquest.cpp)
+    static const char* casusBelliName(int cb);
+    int casusBelli(int a, int b, std::string* why = nullptr) const;
+    int warConductCost(int a, int b) const;
+    void addConduct(int c, int v);
+    std::string conductName(int c) const;
+    bool canLiberate(const City& city) const;
+    static const char* fateName(int fate);
+    bool chooseCityFate(City& city, int fate);
+    void transferCity(City& city, int to);
+    int aiCityFate(const City& city) const;
+    void conquestTurn();
     // aircraft (Air.cpp)
     static const int AIR_CAP = 4;  // aircraft one city can base
     int airUnitsAt(int x, int y, int c, int exclude = -1) const;

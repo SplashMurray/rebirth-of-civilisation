@@ -1383,6 +1383,21 @@ void GameUI::renderCity() {
         hot(px + 12, y - 6, mw + 34, 18, nullptr, moodTip(c));
         y += 18;
     }
+    if (c.rule != RULE_FREE) {  // the aftermath of conquest
+        int left = std::max(0, c.ruleUntil - g.turn);
+        std::string rs = c.rule == RULE_OCCUPIED ? "Occupied: -30% Prod, +1 unhappy" :
+                         c.rule == RULE_ENSLAVED ? "Enslaved: +20% Prod, -25% Sci/Cult, +" + std::to_string(3 + c.pop / 5) + " unhappy" :
+                                                   "Its people were massacred";
+        rs += " (" + std::to_string(left) + "t)";
+        std::string tip = c.rule == RULE_ENSLAVED ? "While its slaves are unhappy they may rise up and go back to their old masters (or turn on the city). "
+                                                    "Military units in or next to the city make an uprising much less likely: with three, about a quarter as likely as with one."
+                                                    " Enslaved: +20% Production, -25% Science and Culture."
+                        : c.rule == RULE_OCCUPIED ? "Its people resent your rule for now, and work sullenly. In time they will accept it."
+                                                  : "Few are left to resist you. The world remembers what was done here.";
+        cv->text(px + 38, y - 4, rs, 13, c.rule == RULE_ENSLAVED ? rgb(240, 130, 100) : rgb(220, 180, 120), AL_LEFT, true);
+        hot(px + 12, y - 6, cv->textWidth(rs, 13, true) + 34, 18, nullptr, tip);
+        y += 18;
+    }
     {  // its faith
         std::string rs;
         std::string tip = "Religions spread on their own from city to city (within 10 tiles, stronger from holy cities and those with Temples and "
@@ -1766,7 +1781,19 @@ void GameUI::renderDiplomacy() {
     }
     cv->text(dx, y, "Score " + std::to_string(g.score(c)) + "   Cities " + std::to_string(g.numCities(c)) + "   Military " + std::to_string(g.militaryPower(c)) +
              "   Era: " + ERA_NAMES[g.era(c)], 13, C_TEXT);
-    y += 24;
+    y += 20;
+    {  // war conduct: theirs, and yours
+        auto cc = [](int v) { return v >= 10 ? rgb(240, 130, 100) : v <= -10 ? rgb(130, 210, 140) : C_DIM; };
+        std::string t1 = "Their conduct: " + g.conductName(c), t2 = "Yours: " + g.conductName(p);
+        cv->text(dx, y, t1, 12, cc(o.conduct), AL_LEFT, true);
+        cv->text(dx + dw / 2, y, t2, 12, cc(g.civs[p].conduct), AL_LEFT, true);
+        hot(dx, y - 2, dw, 16, nullptr,
+            "War conduct runs from -100 (peacekeeper) to +100 (warmonger), and every people's opinion of you follows it. Wars with a just cause "
+            "(reclaiming your cities, liberating others', defending a friend, enforcing sanctions) count for peace; wars without one, and harsh "
+            "treatment of conquered peoples, count for war. Taking back your own cities and liberating others' are the surest way to be seen "
+            "as a peacekeeper. It drifts back towards zero over time.");
+        y += 22;
+    }
     if (!o.alive) return;
     // opinion
     std::vector<std::pair<std::string, int>> why;
@@ -1839,12 +1866,19 @@ void GameUI::renderDiplomacy() {
         bool ok = g.canDeclareWar(p, c, &whyNot);
         bool friendsNow = g.hasAgreement(AG_FRIENDSHIP, p, c) || g.hasAgreement(AG_DEFENSIVE, p, c);
         std::string label = warArm == c ? "Betray them?" : "Declare War";
+        std::string cbWhy;
+        int cb = g.casusBelli(p, c, &cbWhy);
+        int cost = g.warConductCost(p, c) + (friendsNow ? 10 : 0);
+        std::string cbTip = std::string(Game::casusBelliName(cb)) + ": " + cbWhy + " War conduct " + (cost >= 0 ? "+" : "") + std::to_string(cost) +
+                            (cost > 0 ? " (towards warmonger)." : cost < 0 ? " (towards peacekeeper)." : ".");
         button(bx, by, 150, 38, label, ok, [this, c, friendsNow] {
             if (friendsNow && warArm != c) { warArm = c; return; }
             warArm = -1;
             game->declareWar(game->player, c);
-        }, ok ? (friendsNow ? "You are sworn friends: declaring war is a betrayal that everyone will remember. Click again to confirm." : "") : whyNot,
+        }, ok ? (friendsNow ? "You are sworn friends: declaring war is a betrayal that everyone will remember. Click again to confirm.\n" + cbTip : cbTip) : whyNot,
                rgb(120, 46, 40), 15);
+        if (ok) cv->text(bx + 75, by - 16, cb == CB_NONE ? "No just cause" : std::string("Just cause: ") + Game::casusBelliName(cb), 11,
+                         cb == CB_NONE ? rgb(230, 140, 110) : rgb(140, 220, 150), AL_CENTER, true);
     }
     bx += 160;
     bx += 140;
@@ -2296,6 +2330,17 @@ void GameUI::renderHelp() {
         "TRANSPORTS  Canoes and War Galleys carry 1 land unit, Caravels 2, Frigates 1 and Salvaged Freighters (Steam Power) 4. Move a land unit "
         "onto your ship's tile to board it (or press K in a harbour city); it sails with the ship and lands by moving onto an adjacent land tile. "
         "Units aboard cannot fight, and if the ship sinks they are lost.\n"
+        "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
+        "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
+        "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "
+        "Council sanctions, or has gravely wronged you (retaliation) - the Declare War button shows which, if any. Wars without a just cause "
+        "push you towards warmonger (+12, more for betraying a friend); reclaiming, liberating and defending count for peace. Taking back your own "
+        "cities (-8) and handing others' back to them (-15) make you a peacekeeper. The score drifts back towards zero over time.\n"
+        "CONQUERED CITIES  When you take a city, choose its people's fate. Occupy: a third are lost; for 25 turns -30% Production and +1 "
+        "unhappy (conduct +4). Enslave: most are kept; for 40 turns +20% Production, -25% Science and Culture and +3 or more unhappy - and "
+        "while they are unhappy they may rise up and return to their old masters, far less often with military units in or beside the city "
+        "(conduct +12). Genocide: four in five are killed; no unrest follows, but the world never forgets (conduct +35, lasting hatred). "
+        "Liberate: a city first founded by another living people can be handed back to them. A city you founded is simply welcomed home.\n"
         "AIR WARFARE  Flight brings Salvaged Fighters and Salvaged Bombers; Jet Engines brings Jet Fighters and Jet Bombers (both need Oil). "
         "Aircraft are based in your cities, up to 4 in each, and fly one mission a turn: select one and click an enemy within its range to strike "
         "it, or one of your cities within twice its range to rebase there. Bombers hit hardest, above all against cities. Fighters strike more "
@@ -2444,6 +2489,10 @@ void GameUI::renderLog() {
 // ============================================================ popups & the Fall
 void GameUI::closePopup() {
     if (game && !game->popups.empty() && game->popups.front().kind == POP_DEAL) game->answerOffer(game->popups.front().deal, false);  // no answer = no
+    if (game && !game->popups.empty() && game->popups.front().kind == POP_CAPTURE) {  // no answer = occupy
+        int cid = game->popups.front().city;
+        if (cid >= 0 && cid < (int)game->cities.size()) game->cities[cid].fateOpen = false;
+    }
     if (game && !game->popups.empty()) game->popups.erase(game->popups.begin());
     if (game && !game->popups.empty()) {
         const Popup& p = game->popups.front();
@@ -2464,7 +2513,7 @@ void GameUI::renderPopup() {
     if (p.kind == POP_NUKE) ph = std::max(ph, 330);
     int px = (W - pw) / 2, py = std::max(TOP + 10, (H - ph) / 2);
     Color head = p.kind == POP_NUKE ? rgb(150, 50, 30) : p.kind == POP_WAR ? rgb(140, 40, 40) : p.kind == POP_VICTORY ? rgb(150, 120, 40) :
-                 p.kind == POP_DEFEAT ? rgb(80, 40, 40) : p.kind == POP_RUIN ? rgb(130, 84, 40) : p.kind == POP_TECH ? rgb(40, 80, 130) : p.kind == POP_EVOLUTION ? rgb(40, 110, 70) : p.kind == POP_DISASTER ? rgb(150, 70, 20) : p.kind == POP_SETTLE ? rgb(150, 112, 40) : p.kind == POP_DEAL ? rgb(60, 90, 120) : p.kind == POP_NATURAL ? rgb(40, 104, 96) : p.kind == POP_GREAT ? rgb(120, 92, 30) : rgb(56, 70, 92);
+                 p.kind == POP_DEFEAT ? rgb(80, 40, 40) : p.kind == POP_RUIN ? rgb(130, 84, 40) : p.kind == POP_TECH ? rgb(40, 80, 130) : p.kind == POP_EVOLUTION ? rgb(40, 110, 70) : p.kind == POP_DISASTER ? rgb(150, 70, 20) : p.kind == POP_SETTLE ? rgb(150, 112, 40) : p.kind == POP_DEAL ? rgb(60, 90, 120) : p.kind == POP_NATURAL ? rgb(40, 104, 96) : p.kind == POP_GREAT ? rgb(120, 92, 30) : p.kind == POP_CAPTURE ? rgb(120, 60, 40) : rgb(56, 70, 92);
     cv->fillRectA(0, TOP, W, H - TOP, rgb(0, 0, 0), 70);  // dim the world behind
     for (int k = 4; k >= 1; k--) cv->fillRoundRectGrad(px - k * 2 + 3, py - k * 2 + 6, pw + k * 4, ph + k * 4, 10 + k * 2, rgb(0, 0, 0), rgb(0, 0, 0), 30);
     cv->fillRoundRectGrad(px, py, pw, ph, 10, rgb(36, 41, 52), rgb(16, 19, 25));
@@ -2500,6 +2549,42 @@ void GameUI::renderPopup() {
         }
         button(px + pw - 380, py + ph - 52, 170, 38, "Continue Playing", true, [this] { closePopup(); }, "", rgb(50, 90, 60), 15);
         button(px + pw - 200, py + ph - 52, 180, 38, "Main Menu", true, [this] { closePopup(); screen = SCR_TITLE; }, "", C_PANEL2, 15);
+        return;
+    }
+    if (p.kind == POP_CAPTURE) {
+        int cid = p.city;
+        const City* cp = cid >= 0 && cid < (int)g.cities.size() ? &g.cities[cid] : nullptr;
+        bool open = cp && cp->alive && cp->fateOpen && cp->owner == g.player;
+        bool lib = open && g.canLiberate(*cp);
+        int n = lib ? 4 : 3, bw = (pw - 40 - (n - 1) * 10) / n;
+        int pop0 = cp ? std::max(1, cp->capturedPop) : 1;
+        struct Choice { int fate; const char* label; std::string tip; Color col; };
+        std::vector<Choice> ch = {
+            {FATE_OCCUPY, "Occupy", "Keep " + std::to_string(std::max(1, pop0 - (pop0 + 2) / 3)) + " of " + std::to_string(pop0) +
+                                        " citizens. For 25 turns: -30% Production and +1 unhappy. War conduct +4.", rgb(70, 90, 120)},
+            {FATE_ENSLAVE, "Enslave", "Keep " + std::to_string(std::max(1, pop0 - (pop0 + 5) / 6)) + " of " + std::to_string(pop0) +
+                                          " as slaves. For 40 turns: +20% Production, -25% Science and Culture, +3 or more unhappy - and they may rise up "
+                                          "unless you keep a strong garrison. War conduct +12; their people and others resent it.", rgb(120, 80, 40)},
+            {FATE_GENOCIDE, "Genocide", "Kill all but " + std::to_string(std::max(1, pop0 / 5)) + " of " + std::to_string(pop0) +
+                                            ". No unrest follows, but every people who knows of it will hate you for generations, and your own people "
+                                            "are sickened. War conduct +35.", rgb(110, 30, 30)},
+        };
+        if (lib) {
+            int to = cp->origOwner;
+            ch.push_back({FATE_LIBERATE, "Liberate", "Return " + cp->name + " to " + (g.civs[to].minor ? g.tribeTitle(to) : "the " + g.civs[to].name) +
+                                                         ", who founded it. They will be grateful, and the world will see you as a peacekeeper. War conduct -15.",
+                          rgb(50, 110, 70)});
+        }
+        int bx2 = px + 20;
+        for (auto& c2 : ch) {
+            int f = c2.fate;
+            button(bx2, py + ph - 52, bw, 38, c2.label, open, [this, cid, f] {
+                Game& gg = *game;
+                if (cid >= 0 && cid < (int)gg.cities.size()) gg.chooseCityFate(gg.cities[cid], f);
+                closePopup();
+            }, c2.tip, c2.col, 15);
+            bx2 += bw + 10;
+        }
         return;
     }
     if (p.kind == POP_DEAL) {
@@ -3223,7 +3308,7 @@ std::string GameUI::moodTip(const City& c) const {
                     line("natural wonders in its lands", m.naturals) + line("traditions", m.traditions) +
                     line("festivals", m.festival) + line("its faith", m.faith) + line("chairing the World Council", m.council);
     s += "\nUnhappy " + std::to_string(m.unhappy()) + line("citizens beyond the first 5", m.crowding) + line("size of your empire", m.empire) +
-         line("war weariness", m.war);
+         line("war weariness", m.war) + line(c.rule == RULE_ENSLAVED ? "enslaved" : "occupied", m.conquest);
     s += "\nLuxuries: " + (lux.empty() ? std::string("none - find them, settle near them or trade for them") : lux) + ".";
     s += "\nA city grows only while it has at least 1 happiness to spare. 3 or more to spare (size 3+): celebrating, +10% Food and "
          "Gold. Below 0: unhappy, no growth. 3 or more short: unrest, no growth and -25% Production, Science, Culture and Gold.";

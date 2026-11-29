@@ -162,7 +162,10 @@ int Game::opinion(int c, int o, std::vector<std::pair<std::string, int>>* why) c
             add("Denounced by our friends", -8);
             break;
         }
-    if (ov.warsDeclared > 0) add("Warmonger", -std::min(15, ov.warsDeclared * 3) * (pd && pd->name == "Gorilla" ? 2 : 1));
+    // war conduct: warmongers are feared and resented, peacekeepers respected (Gorillas despise warmongers; Bonobos love peace)
+    if (ov.conduct >= 5) add("Warmonger", -std::min(30, ov.conduct / 3) * (pd && pd->name == "Gorilla" ? 3 : 2) / 2);
+    else if (ov.conduct <= -5) add("Peacekeeper", std::min(15, -ov.conduct / 4) * (pd && pd->name == "Bonobo" ? 3 : 2) / 2);
+    if (ov.genocides > 0 && turn - ov.lastGenocide < dur(150)) add("Committed genocide", -25);
     if (ov.nukesLaunched > 0) add("Uses nuclear weapons", -20);
     if (ov.backstabs > 0) add("Betrayed a friend", -15);
     if (pd && (pd->name == "Japanese Macaque" || pd->name == "Baboon")) {

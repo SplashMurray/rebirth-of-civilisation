@@ -36,6 +36,8 @@ MoodParts Game::moodParts(const City& city) const {
     m.crowding = std::max(0, city.pop - CONTENT_BASE);
     m.empire = std::max(0, (numCities(c) - 1) / 4);
     m.war = std::min(4, civs[c].weariness / 25);
+    if (city.rule == RULE_OCCUPIED) m.conquest = 1;
+    if (city.rule == RULE_ENSLAVED) m.conquest = 3 + city.pop / 5;
     return m;
 }
 

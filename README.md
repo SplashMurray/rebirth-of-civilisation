@@ -58,6 +58,7 @@ Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beli
 * Over 30 unit types, from Warbands and Stone Throwers to Salvaged Rifles, Rebuilt Tanks and Exo-Primates.
 * Experience and promotions for veteran units, and unit upgrades as your technology advances.
 * Navies from dugout canoes to salvaged battleships, with transports and river gunboats.
+* Just wars and a war conduct score from warmonger to peacekeeper; conquered peoples can be occupied, enslaved, wiped out or liberated.
 * Air power from Flight: fighters that intercept enemy raids, bombers that strike from their bases, and later jets.
 * Feral packs and rogue war machines roaming the wastelands.
 * Nuclear weapons - once again.

@@ -769,6 +769,8 @@ void Game::computeCity(City& city) {
     int mood = isMajor(c) ? moodOf(city) : MOOD_CONTENT;
     if (mood == MOOD_CELEBRATING) { pct.food += 10; pct.gold += 10; }
     if (mood == MOOD_UNREST) { pct.prod -= 25; pct.sci -= 25; pct.cult -= 25; pct.gold -= 25; }
+    if (city.rule == RULE_OCCUPIED) pct.prod -= 30;                                     // an occupied city works sullenly
+    if (city.rule == RULE_ENSLAVED) { pct.prod += 20; pct.sci -= 25; pct.cult -= 25; }  // forced labour, and no thought for anything else
     total.food = applyPct(total.food, pct.food);
     total.prod = applyPct(total.prod, pct.prod);
     // zeal: a devout people resists ideas that contradict the faith (see Religion.cpp)
@@ -1003,6 +1005,7 @@ void Game::captureCity(City& city, int newOwner) {
         notify(old, city.name + " has been razed to the ground!", city.x, city.y);
         notify(newOwner, "You razed " + city.name + ".", city.x, city.y);
         statRazes++;
+        if (isMajor(old) && isMajor(newOwner) && city.origOwner != newOwner) addConduct(newOwner, 8);
         civs[newOwner].citiesCaptured++;
         if (old >= 0) civs[old].citiesLost++;
         city.alive = false;
@@ -1013,6 +1016,7 @@ void Game::captureCity(City& city, int newOwner) {
         civs[newOwner].citiesCaptured++;
         if (old >= 0) civs[old].citiesLost++;
         if (old >= FIRST_PRIMATE_CIV && newOwner >= FIRST_PRIMATE_CIV) civs[old].grievance[newOwner] += 20;
+        int prePop = city.pop;
         city.owner = newOwner;
         city.pop = std::max(1, city.pop - (city.pop + 2) / 3);
         city.food = 0;
@@ -1024,12 +1028,45 @@ void Game::captureCity(City& city, int newOwner) {
         city.hp = cityMaxHP(city) / 4;
         for (auto& t : tiles) if (t.city == city.id) t.owner = (int8_t)newOwner;
         notify(old, city.name + " has been captured by the " + civs[newOwner].name + "!", city.x, city.y);
-        notify(newOwner, "You captured " + city.name + "!", city.x, city.y);
         if (civs[newOwner].capital < 0) {
             city.capital = true;
             city.has[ID.bPalace] = 1;
             civs[newOwner].capital = city.id;
         }
+        // the fate of its people (Conquest.cpp)
+        city.conqueredFrom = old;
+        city.capturedPop = prePop;
+        city.rule = RULE_FREE;
+        city.ruleUntil = 0;
+        city.fate = FATE_ASK;
+        city.fateOpen = false;
+        if (city.origOwner == newOwner) {  // taken back by the people who founded it
+            city.pop = std::max(1, prePop - prePop / 6);
+            if (isMajor(old)) addConduct(newOwner, -8);
+            city.fate = FATE_OCCUPY;
+            notify(newOwner, "You took back " + city.name + ". Its people welcome you home.", city.x, city.y);
+        } else if (isMajor(newOwner)) {
+            chooseCityFate(city, FATE_OCCUPY);  // the default
+            if (human(newOwner)) {
+                notify(newOwner, "You captured " + city.name + "!", city.x, city.y);
+                city.fateOpen = true;
+                Popup p;
+                p.kind = POP_CAPTURE;
+                p.city = city.id;
+                p.x = city.x; p.y = city.y;
+                p.title = city.name + " Has Fallen";
+                p.body = "Your army holds " + city.name + " (size " + std::to_string(prePop) + " before the fighting). What will become of its people?\n"
+                         "Occupy: rule them as they are - they resent it for a while and work less.\n"
+                         "Enslave: keep most of them and work them hard - but they will hate you and may rise up.\n"
+                         "Genocide: kill most of them - no one is left to resist, and no one will ever forget." +
+                         std::string(canLiberate(city) ? "\nLiberate: give the city back to the people who founded it." : "");
+                deliverPopup(newOwner, p);
+            } else {
+                int f = aiCityFate(city);
+                if (f != FATE_OCCUPY) { city.fateOpen = true; chooseCityFate(city, f); }
+                notify(newOwner, "You captured " + city.name + "!", city.x, city.y);
+            }
+        } else notify(newOwner, "You captured " + city.name + "!", city.x, city.y);
     }
     if (civs[old].capital == city.id) {
         civs[old].capital = -1;

@@ -211,6 +211,14 @@ void Game::aiDiplomacy(int c) {
         bool sworn = hasAgreement(AG_FRIENDSHIP, c, o) || hasAgreement(AG_DEFENSIVE, c, o);
         if (sworn) chance *= (pd && pd->loyalty <= 2) ? 0.05 : 0.0;
         else chance *= op <= -30 ? 2.0 : op < -8 ? 1.3 : op < 12 ? 1.0 : op < 30 ? 0.3 : 0.08;
+        // a just cause makes a war likelier - above all to take back our own cities; the peaceable want one
+        int cb = casusBelli(c, o);
+        if (cb == CB_RECLAIM) chance *= 2.5;
+        else if (cb != CB_NONE) chance *= 1.5;
+        else {
+            if (aggr <= 4) chance *= 0.4;
+            if (sk >= 2 && cv.conduct > 40) chance *= 0.6;  // already feared: think twice
+        }
         // never pick a fight that would bring a defensive pact down on us from a stronger partner
         if (sk >= 1)
             for (auto& ag : agreements)
