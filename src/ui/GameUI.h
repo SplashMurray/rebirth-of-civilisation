@@ -67,6 +67,15 @@ public:
     std::vector<std::string> achBanners;  // waiting to be shown
     int achBannerMs = 0;
 
+    // ---- city strikes
+    int strikeCity = -1;               // a city choosing its target
+    std::vector<int> strikeSkipped;    // cities told to hold fire this turn
+    int strikeSkipTurn = -1;
+    void beginStrike(int cityId);
+    void cancelStrike();
+    int cityReadyToStrike() const;     // a city of ours with a target and no orders yet, or -1
+    void renderStrikeTargeting();
+
     // ---- nuclear weapons
     bool nukeMode = false;          // choosing a target
     int nukeArmX = -1, nukeArmY = -1;  // target picked, waiting for confirmation

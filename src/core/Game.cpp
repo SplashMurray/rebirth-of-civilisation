@@ -1843,7 +1843,7 @@ NoteCat classifyNote(const std::string& text) {
     auto has = [&](const char* w) { return text.find(w) != std::string::npos; };
     for (const char* w : {"trade route", "Trade route", "caravan", "Caravan", "Trade Mission", "embargo"})
         if (has(w)) return NC_TRADE;
-    for (const char* w : {"attacked", "bombarded", "dealt ", "rallied", "radiation"})
+    for (const char* w : {"attacked", "bombarded", " struck ", "dealt ", "rallied", "radiation"})
         if (has(w)) return NC_COMBAT;
     for (const char* w : {"declared war", "Peace", "peace", "You have met", "allies", "allied", "influence", "signed", "Deal ", "deal with", "pact",
                           "agreement", "open-borders", "Open borders", "has ended", "You gave", "friendship", "denounce",

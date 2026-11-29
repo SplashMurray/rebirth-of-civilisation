@@ -5,7 +5,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 32;
+const int SAVE_VERSION = 33;
 
 struct Archive {
     bool writing;
@@ -162,7 +162,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(c.has); a.io(c.borderCulture); a.io(c.claims); a.io(c.hp); a.io(c.alive); a.io(c.founded);
         ioYields(a, c.yields); a.io(c.foodSurplus); a.io(c.worked); a.io(c.droughtTurns); a.io(c.happy); a.io(c.unhappy); a.io(c.moodWas); ioYields(a, c.greatBonus);
         a.io(c.religion); a.io(c.pressure);
-        a.io(c.rule); a.io(c.ruleUntil); a.io(c.conqueredFrom); a.io(c.capturedPop); a.io(c.fate); a.io(c.fateOpen); a.io(c.walls); a.io(c.lastHit);
+        a.io(c.rule); a.io(c.ruleUntil); a.io(c.conqueredFrom); a.io(c.capturedPop); a.io(c.fate); a.io(c.fateOpen); a.io(c.walls); a.io(c.lastHit); a.io(c.strikeTurn);
     }
     long long nrel = (long long)g.religions.size();
     a.num(nrel);

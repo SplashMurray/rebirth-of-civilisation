@@ -149,6 +149,7 @@ struct City {
     int capturedPop = 0;                  // its size when taken
     int walls = 0;                        // wall hit points left (see wallMax); city HP can only be hurt once they are down
     int lastHit = -100;                   // the last turn it was attacked
+    int strikeTurn = -1;                  // the last turn its archers on the walls fired
     int fate = FATE_ASK;                  // the fate chosen for its people
     bool fateOpen = false;                // the conqueror may still choose
 };
@@ -701,6 +702,7 @@ public:
     void conquestTurn();
     // aircraft (Air.cpp)
     static const int AIR_CAP = 4;  // aircraft one city can base
+    static const int CITY_STRIKE_RANGE = 2;
     int airUnitsAt(int x, int y, int c, int exclude = -1) const;
     int rebaseRange(const Unit& u) const;
     bool canRebase(const Unit& u, int x, int y, std::string* why = nullptr) const;
@@ -910,7 +912,15 @@ public:
     void decayFallout();
     void triggerNuclearWar();
     void humanNews();
-    void cityBombard(City& city);
+    // City strikes: a city with standing walls may fire once a turn at an enemy within CITY_STRIKE_RANGE.
+    // Humans choose the target; the AI picks one with aiCityStrike.
+    bool canCityStrike(const City& city, std::string* why = nullptr) const;
+    bool cityStrikeTarget(const City& city, int tx, int ty, std::string* why = nullptr) const;  // a valid target there?
+    Unit* cityStrikeVictim(const City& city, int tx, int ty);  // which unit on that tile the shot would hit
+    int cityStrikeDamage(const City& city, const Unit& target) const;
+    bool cityHasStrikeTarget(const City& city) const;
+    bool cityStrike(City& city, int tx, int ty);
+    void aiCityStrike(City& city);
     void checkElimination();
     void checkVictory();
     void declareWar(int a, int b);

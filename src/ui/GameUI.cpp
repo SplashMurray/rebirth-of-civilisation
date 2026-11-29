@@ -212,7 +212,7 @@ bool GameUI::tick(int ms) {
             if (achBanners.size() != before) redraw = true;
         }
     }
-    if (screen == SCR_GAME && (nukeMode || nukeArmX >= 0)) redraw = true;
+    if (screen == SCR_GAME && (nukeMode || nukeArmX >= 0 || strikeCity >= 0)) redraw = true;
     if (screen == SCR_GAME && selUnit >= 0 && overlay == OV_NONE) redraw = true;  // pulsing selection
     if (screen == SCR_GAME && (!glides.empty() || !fxs.empty())) redraw = true;  // units moving, combat effects
     if (screen == SCR_GAME && animOn && hs >= 16 && overlay != OV_TECH && animMs / 66 != (animMs - ms) / 66) redraw = true;  // water, ~15 fps
@@ -509,6 +509,7 @@ void GameUI::renderGame() {
     if (blastT >= 0) { renderBlast(); return; }
     renderAdvisorTip();
     renderTutorial();
+    if (strikeCity >= 0) renderStrikeTargeting();
     if (nukeMode || nukeArmX >= 0) renderNukeTargeting();
     if (!g.popups.empty()) renderPopup();
 }
@@ -1289,6 +1290,7 @@ std::string GameUI::endTurnPrompt(int& action) const {
     for (auto& c : g.cities)
         if (c.alive && c.owner == g.player && c.buildKind == BK_NONE) { action = 3; return "Choose Production"; }
     if (nextUnitNeedingOrders(-1) >= 0) { action = 4; return "Unit Needs Orders"; }
+    if (cityReadyToStrike() >= 0) { action = 6; return "City Can Strike"; }
     return "Next Turn";
 }
 
@@ -1305,6 +1307,7 @@ void GameUI::endTurnButton() {
                 if (c.alive && c.owner == g.player && c.buildKind == BK_NONE) { openCity(c.id); break; }
             break;
         case 4: selectUnit(nextUnitNeedingOrders(selUnit), true); break;
+        case 6: beginStrike(cityReadyToStrike()); break;
         default: endTurnNow(); break;
     }
 }
@@ -2359,6 +2362,9 @@ void GameUI::renderHelp() {
         "cannot be hurt or taken: siege engines, warships and bombers break walls at full strength, archers at a third, and foot and horse "
         "soldiers barely scratch them - and storming standing walls costs them dearly. Once breached, attacks strike the city's HP, and a "
         "melee unit takes it at 0. Broken walls stay broken until the city works on the Repair Walls project: like healing, each turn's production goes straight into the walls until they are whole - but rebuilding fallen walls costs three quarters of their building cost, and at most an eighth of them rises in a turn. It cannot be started while the city is under attack (it must go 3 turns without being hit, at normal speed), pauses if the city is hit again, and cannot be bought. The city banner shows walls (grey) above HP.\n"
+        "CITY STRIKES  A city with standing walls can strike once a turn at an enemy soldier within 2 tiles that it can see. A red target "
+        "appears above the banner (and the end-turn button reads City Can Strike): click it, then the enemy. Esc or right-click holds fire. "
+        "A city without walls, or with its walls breached, cannot strike.\n"
         "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
         "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
         "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "
@@ -2735,6 +2741,17 @@ void GameUI::unitCommand(char cmd) {
 
 void GameUI::clickMap(int tx, int ty) {
     Game& g = *game;
+    if (strikeCity >= 0) {
+        City& sc = g.cities[strikeCity];
+        std::string why;
+        if (g.cityStrikeTarget(sc, tx, ty, &why)) {
+            g.cityStrike(sc, tx, ty);
+            g.updateVisibility(g.player);
+            strikeCity = -1;
+        } else if (tx == sc.x && ty == sc.y) cancelStrike();
+        else { toast = why; toastMs = 2200; }
+        return;
+    }
     if (nukeMode) {
         std::string why;
         if (g.canNukeAt(g.player, tx, ty, &why)) { nukeArmX = tx; nukeArmY = ty; nukeMode = false; }
@@ -2777,6 +2794,7 @@ void GameUI::clickMap(int tx, int ty) {
 
 void GameUI::rightClickMap(int tx, int ty) {
     Game& g = *game;
+    if (strikeCity >= 0) { cancelStrike(); return; }
     Unit* u = sel();
     if (!u || u->owner != g.player) return;
     g.orderMoveOrAttack(*u, tx, ty);
@@ -2795,6 +2813,7 @@ void GameUI::endTurnNow() {
     int next = hotseat ? g.nextHuman(g.player) : -1;
     if (next >= 0) {
         g.switchPlayer(next);
+        strikeCity = -1;
         moveMode = false;
         disbandArm = -1;
         nukeMode = false;
@@ -2813,6 +2832,7 @@ void GameUI::endTurnNow() {
     disbandArm = -1;
     nukeMode = false;
     nukeArmX = nukeArmY = -1;
+    strikeCity = -1;
     for (auto& b : g.blasts)
         if (g.civs[g.player].explored[g.idx(b.x, b.y)]) { startBlast(b.x, b.y); break; }
     g.blasts.clear();
@@ -3054,6 +3074,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
     if (ctrl && k == 'L') { loadGame(); return; }
     if (k == KEY_ESC) {
         if (moveMode) moveMode = false;
+        else if (strikeCity >= 0) cancelStrike();
         else if (nukeMode || nukeArmX >= 0) { nukeMode = false; nukeArmX = nukeArmY = -1; }
         else if (overlay != OV_NONE) overlay = OV_NONE;
         else overlay = OV_MENU;
@@ -3233,6 +3254,66 @@ void GameUI::startBlast(int x, int y) {
     blastX = x;
     blastY = y;
     centerOn(x, y);
+}
+
+// ============================================================ city strikes
+void GameUI::beginStrike(int cityId) {
+    Game& g = *game;
+    if (cityId < 0 || cityId >= (int)g.cities.size() || g.cities[cityId].owner != g.player || !g.canCityStrike(g.cities[cityId])) return;
+    strikeCity = cityId;
+    selUnit = -1;
+    moveMode = false;
+    overlay = OV_NONE;
+    centerOn(g.cities[cityId].x, g.cities[cityId].y);
+}
+
+void GameUI::cancelStrike() {  // hold fire: the end-turn button stops asking about this city until next turn
+    if (strikeCity < 0) return;
+    if (strikeSkipTurn != game->turn) { strikeSkipped.clear(); strikeSkipTurn = game->turn; }
+    strikeSkipped.push_back(strikeCity);
+    strikeCity = -1;
+}
+
+int GameUI::cityReadyToStrike() const {
+    const Game& g = *game;
+    for (auto& c : g.cities) {
+        if (!c.alive || c.owner != g.player) continue;
+        if (strikeSkipTurn == g.turn && std::find(strikeSkipped.begin(), strikeSkipped.end(), c.id) != strikeSkipped.end()) continue;
+        if (g.cityHasStrikeTarget(c)) return c.id;
+    }
+    return -1;
+}
+
+void GameUI::renderStrikeTargeting() {
+    Game& g = *game;
+    if (strikeCity >= (int)g.cities.size() || !g.canCityStrike(g.cities[strikeCity]) || g.cities[strikeCity].owner != g.player) { strikeCity = -1; return; }
+    City& c = g.cities[strikeCity];
+    for (auto& p : g.ring(c.x, c.y, Game::CITY_STRIKE_RANGE)) {
+        if (p.x == c.x && p.y == c.y) continue;
+        int sx, sy, xy[12];
+        tileCenter(p.x, p.y, sx, sy);
+        hexCorners(sx, sy, hs - 2, xy);
+        bool tgt = g.cityStrikeTarget(c, p.x, p.y);
+        bool hv = p.x == hoverX && p.y == hoverY;
+        cv->fillPolyA(xy, 6, tgt ? rgb(230, 50, 40) : rgb(255, 230, 160), tgt ? (hv ? 130 : 80) : 28);
+        if (tgt) cv->polylineA(xy, 6, rgb(255, 120, 100), 2, 220, true);
+    }
+    std::string msg = "Choose a target for " + c.name + "'s strike  (Esc or right-click: hold fire)";
+    int tw = cv->textWidth(msg, 16, true) + 40;
+    cv->fillRectA((W - tw) / 2, TOP + 10, tw, 34, rgb(60, 20, 14), 230);
+    cv->text(W / 2, TOP + 18, msg, 16, rgb(255, 225, 200), AL_CENTER, true);
+    if (g.inMap(hoverX, hoverY) && !(hoverX == c.x && hoverY == c.y)) {
+        std::string why, line;
+        if (g.cityStrikeTarget(c, hoverX, hoverY, &why)) {
+            Unit* u = g.cityStrikeVictim(c, hoverX, hoverY);
+            int d = g.cityStrikeDamage(c, *u);
+            line = "Strike the " + g.civs[u->owner].adjective + " " + g_units[u->type].name + ": about -" + std::to_string(d) + " (it has " + std::to_string(u->hp) + ")" +
+                   (d >= u->hp ? " - likely destroyed" : "");
+        } else line = why;
+        int lw = cv->textWidth(line, 13, true) + 16;
+        cv->fillRectA(mouseX + 10, mouseY + 8, lw, 24, rgb(20, 14, 12), 220);
+        cv->text(mouseX + 18, mouseY + 13, line, 13, rgb(255, 210, 190), AL_LEFT, true);
+    }
 }
 
 void GameUI::renderNukeTargeting() {

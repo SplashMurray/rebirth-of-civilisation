@@ -355,6 +355,21 @@ void GameUI::drawCityBanner(const City& c, int sx, int sy) {
     }
     int mh = g.cityMaxHP(c);
     if (c.hp < mh) bar(bx, yb, bw, 4, (double)c.hp / mh, c.hp * 3 < mh ? rgb(220, 60, 50) : rgb(90, 200, 90));
+    // a city of ours that can strike: a target button above the banner
+    if (c.owner == g.player && overlay == OV_NONE && g.cityHasStrikeTarget(c)) {
+        int r = std::max(8, sz / 2 + 4), cx = sx, cy = by - r - 4;
+        bool armed = strikeCity == c.id;
+        double pulse = armed ? 1.0 : 0.5 + 0.5 * std::sin(animMs / 260.0);
+        cv->fillCircleA(cx, cy, r + 3, rgb(255, 90, 60), (int)(60 + 90 * pulse));
+        cv->fillCircle(cx, cy, r, armed ? rgb(200, 40, 30) : rgb(120, 30, 24));
+        cv->circle(cx, cy, r, rgb(255, 210, 190), 1);
+        cv->circle(cx, cy, r * 5 / 9, rgb(255, 235, 220), std::max(1, r / 6));
+        cv->line(cx - r + 2, cy, cx + r - 2, cy, rgb(255, 235, 220), 1);
+        cv->line(cx, cy - r + 2, cx, cy + r - 2, rgb(255, 235, 220), 1);
+        int id = c.id;
+        hot(cx - r - 2, cy - r - 2, 2 * r + 4, 2 * r + 4, [this, id] { if (strikeCity == id) cancelStrike(); else beginStrike(id); },
+            c.name + " can strike an enemy within 2 tiles from its walls. Click to choose a target.");
+    }
 }
 
 void GameUI::drawUnitIcon(int type, int cx, int cy, int s, Color ic, Color accent) {

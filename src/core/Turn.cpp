@@ -1,3 +1,4 @@
+#include <cmath>
 // Rebirth of Civilisation - turn processing, the Fall, diplomacy, ferals and victory
 // SPDX-License-Identifier: MIT
 #include "Game.h"
@@ -266,6 +267,8 @@ void Game::processCiv(int c) {
     cv.zealPenalty = zealToPenalty(cv.zeal);
     if (cv.minor) {  // tribes neither evolve nor suffer the disasters of the great powers
         processUnitsEndOfTurn(c);
+        for (auto& ci : cities)
+            if (ci.alive && ci.owner == c) aiCityStrike(ci);
         return;
     }
     greatTurn(c, sci, cult, cv.goldPerTurn, prod);
@@ -273,7 +276,7 @@ void Game::processCiv(int c) {
     processEvolution(c);
     processUnitsEndOfTurn(c);
     for (auto& ci : cities)
-        if (ci.alive && ci.owner == c) cityBombard(ci);
+        if (ci.alive && ci.owner == c && !civs[c].player) aiCityStrike(ci);  // human players aim their own strikes
 }
 
 void Game::processCity(City& city) {
@@ -492,27 +495,102 @@ void Game::processUnitsEndOfTurn(int c) {
     }
 }
 
-void Game::cityBombard(City& city) {
-    Unit* target = nullptr;
-    for (auto& u : units) {
-        if (!u.alive || !atWar(city.owner, u.owner) || dist(u.x, u.y, city.x, city.y) > 2) continue;
-        if (!target || u.hp < target->hp) target = &u;
-    }
-    if (!target) return;
+// City strikes (as in Civilization VI): archers on standing walls fire once a turn at an enemy unit within
+// CITY_STRIKE_RANGE that the city can see. Breached walls (or none) mean no strike. Humans aim; the AI picks.
+bool Game::canCityStrike(const City& city, std::string* why) const {
+    auto fail = [&](const char* w) { if (why) *why = w; return false; };
+    if (!city.alive) return fail("");
+    if (wallMax(city) <= 0) return fail("Only a city with walls can strike");
+    if (city.walls <= 0) return fail("The walls are breached: no one can fire from them");
+    if (city.strikeTurn == turn) return fail("The city has already struck this turn");
+    return true;
+}
+
+Unit* Game::cityStrikeVictim(const City& city, int tx, int ty) {
+    if (!inMap(tx, ty) || cityAt(tx, ty)) return nullptr;  // a city's own aircraft are out of reach
+    Unit* best = nullptr;
+    for (auto& u : units)
+        if (u.alive && u.x == tx && u.y == ty && atWar(city.owner, u.owner) && g_units[u.type].military() && !g_units[u.type].air())
+            if (!best || u.hp < best->hp) best = &u;
+    return best;
+}
+
+bool Game::cityStrikeTarget(const City& city, int tx, int ty, std::string* why) const {
+    auto fail = [&](const char* w) { if (why) *why = w; return false; };
+    if (!canCityStrike(city, why)) return false;
+    if (!inMap(tx, ty) || dist(city.x, city.y, tx, ty) > CITY_STRIKE_RANGE) return fail("Out of range (2 tiles)");
+    if (!civs[city.owner].visible[idx(tx, ty)]) return fail("The city cannot see there");
+    if (!const_cast<Game*>(this)->cityStrikeVictim(city, tx, ty)) return fail("No enemy soldiers there");
+    return true;
+}
+
+bool Game::cityHasStrikeTarget(const City& city) const {
+    if (!canCityStrike(city)) return false;
+    for (auto& u : units)  // (drawn every frame for each banner, so a single pass over the units)
+        if (u.alive && dist(u.x, u.y, city.x, city.y) <= CITY_STRIKE_RANGE && atWar(city.owner, u.owner) && g_units[u.type].military() &&
+            !g_units[u.type].air() && civs[city.owner].visible[idx(u.x, u.y)] && !cityAt(u.x, u.y))
+            return true;
+    return false;
+}
+
+// the typical damage (each shot varies by -20%..+20%)
+int Game::cityStrikeDamage(const City& city, const Unit& target) const {
     double A = cityStrength(city) * 0.7;
-    double D = unitStrength(*target, false, false, target->x, target->y);
-    int dmg = combatDamage(A, D);
+    double D = std::max(1, unitStrength(target, false, false, target.x, target.y));
+    return std::clamp((int)(30.0 * std::pow(A / D, 1.25)), 1, 100);
+}
+
+bool Game::cityStrike(City& city, int tx, int ty) {
+    if (!cityStrikeTarget(city, tx, ty)) return false;
+    Unit* target = cityStrikeVictim(city, tx, ty);
+    int dmg = combatDamage(cityStrength(city) * 0.7, unitStrength(*target, false, false, target->x, target->y));
+    city.strikeTurn = turn;
     target->hp -= dmg;
+    meet(city.owner, target->owner);
     civs[city.owner].battles++;
     civs[target->owner].battles++;
-    int victim = target->owner, tx = target->x, ty = target->y;
+    // the look of the shot: the best archers (or guns) the city's people can field
+    int shooter = -1;
+    for (int t : availableUnits(city.owner))
+        if (g_units[t].landMilitary() && g_units[t].ranged() && g_units[t].cls != UnitClass::Siege && (shooter < 0 || g_units[t].rstr > g_units[shooter].rstr)) shooter = t;
+    if (shooter < 0) for (size_t t = 0; t < g_units.size(); t++) if (g_units[t].landMilitary() && g_units[t].ranged()) { shooter = (int)t; break; }
+    CombatFx fx;
+    fx.attacker = -1;
+    fx.atkType = std::max(0, shooter);
+    fx.atkOwner = city.owner;
+    fx.ax = city.x; fx.ay = city.y; fx.tx = tx; fx.ty = ty;
+    fx.ranged = true;
+    fx.seq = ++combatSeq;
+    fx.dmgDef = dmg;
+    fx.defDied = target->hp <= 0;
+    if (combatFx.size() >= 64) combatFx.erase(combatFx.begin());
+    combatFx.push_back(fx);
+    int victim = target->owner;
     std::string tail = g_units[target->type].name + " (-" + std::to_string(dmg) + ")";
     if (target->hp <= 0) {
         tail += ", destroying it";
         killUnit(*target);
     }
-    notify(city.owner, city.name + " bombarded " + civs[victim].adjective + " " + tail, tx, ty);
-    notify(victim, city.name + " bombarded your " + tail, tx, ty);
+    notify(city.owner, city.name + " struck the " + civs[victim].adjective + " " + tail, tx, ty);
+    notify(victim, city.name + " struck your " + tail, tx, ty);
+    return true;
+}
+
+// The AI fires at what it can kill, then at the siege engines battering its walls, then at whatever it hurts most.
+void Game::aiCityStrike(City& city) {
+    if (!canCityStrike(city)) return;
+    int bx = -1, by = -1;
+    double bs = -1;
+    for (auto& p : ring(city.x, city.y, CITY_STRIKE_RANGE)) {
+        if (!cityStrikeTarget(city, p.x, p.y)) continue;
+        Unit* u = cityStrikeVictim(city, p.x, p.y);
+        int dmg = cityStrikeDamage(city, *u);
+        const UnitDef& d = g_units[u->type];
+        double s = std::min(dmg, u->hp) + (dmg >= u->hp ? 100 : 0) + (d.cls == UnitClass::Siege ? 40 : 0) + (d.ranged() ? 15 : 0) +
+                   (dist(city.x, city.y, p.x, p.y) == 1 ? 10 : 0);
+        if (s > bs) { bs = s; bx = p.x; by = p.y; }
+    }
+    if (bx >= 0) cityStrike(city, bx, by);
 }
 
 // ------------------------------------------------------------ the last days of humanity
