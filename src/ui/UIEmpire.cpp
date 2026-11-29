@@ -160,7 +160,8 @@ void GameUI::renderEmpire() {
                     cv->text(x + bw - 14, y, tl, 13, C_DIM, AL_RIGHT);
                     int cost = std::max(1, g.cityBuildCost(c, c.buildKind, c.buildId));
                     cv->fillRect(x, y + 17, bw - 14, 2, rgb(50, 56, 66));
-                    cv->fillRect(x, y + 17, std::min(bw - 14, (bw - 14) * c.prod / cost), 2, C_PROD);
+                    int done = c.buildKind == BK_PROJECT ? (bw - 14) * c.walls / std::max(1, g.wallMax(c)) : (bw - 14) * c.prod / cost;  // repairs: the walls themselves
+                    cv->fillRect(x, y + 17, std::min(bw - 14, done), 2, C_PROD);
                     break;
                 }
                 case K_SCI: cv->text(x, y, std::to_string(c.yields.sci), 13, C_SCI); break;

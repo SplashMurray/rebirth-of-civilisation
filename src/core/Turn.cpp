@@ -307,6 +307,23 @@ void Game::processCity(City& city) {
                 city.buildKind = BK_NONE;
                 city.buildId = -1;
             }
+        } else if (city.buildKind == BK_PROJECT) {
+            // Repair Walls works like healing: each turn's production goes straight into the walls
+            if (repairWait(city) > 0) {
+                city.prod = std::min(city.prod, 60 + 20 * era(c));  // masons can't work under fire: production waits, as when idle
+            } else {
+                int wm = wallMax(city), cost = repairCost(city);
+                int use = std::min({city.prod, std::max(1, city.yields.prod), cost});  // one turn's work at a time; anything banked waits for the next build
+                int missing = wm - city.walls;
+                city.walls = use >= cost ? wm : std::min(wm, city.walls + std::max(1, missing * use / std::max(1, cost)));
+                city.prod -= use;
+                if (city.walls >= wm) {
+                    notify(c, city.name + " has fully rebuilt its walls (" + std::to_string(wm) + ").", city.x, city.y);
+                    city.prod = std::min(city.prod, 60 + 20 * era(c));
+                    city.buildKind = BK_NONE;
+                    city.buildId = -1;
+                }
+            }
         } else {
             int cost = cityBuildCost(city, city.buildKind, city.buildId);
             if (city.prod >= cost) {
@@ -346,14 +363,6 @@ void Game::processCity(City& city) {
                         done = true;
                     } else {
                         city.prod = cost;  // blocked: wait, but don't stockpile
-                    }
-                } else if (city.buildKind == BK_PROJECT) {
-                    if (repairWait(city) > 0) {
-                        city.prod = cost;  // masons can't work under fire: the repair waits for a lull
-                    } else {
-                        city.walls = wallMax(city);
-                        notify(c, city.name + " has rebuilt its walls (" + std::to_string(city.walls) + ").", city.x, city.y);
-                        done = true;
                     }
                 } else {
                     const BuildingDef& bd = g_buildings[city.buildId];

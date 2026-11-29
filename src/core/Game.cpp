@@ -820,8 +820,9 @@ int Game::repairWait(const City& city) const {
 }
 
 int Game::repairCost(const City& city) const {
-    // mending walls: a fifth of a production point for each wall point lost, and a little to start
-    return std::max(sc(15), sc(10 + std::max(0, wallMax(city) - city.walls) / 5));
+    // production still needed to mend the walls fully: a fifth of a production point for each wall point lost
+    int missing = std::max(0, wallMax(city) - city.walls);
+    return missing > 0 ? std::max(1, sc((missing + 4) / 5)) : 0;
 }
 
 std::string Game::buildName(int kind, int id) const {
@@ -833,8 +834,9 @@ std::string Game::buildName(int kind, int id) const {
 
 const char* Game::projectDesc(int id) {
     (void)id;
-    return "Rebuild the city's broken walls to full strength. Walls are never mended on their own, and the work cannot be finished "
-           "while the city is under attack: it cannot be started, and work already begun pauses, until the city goes a few turns without being hit (2 at normal speed).";
+    return "Mend the city's broken walls. Each turn, the city's production goes straight into the walls (about 5 wall points per production), "
+           "so they grow stronger every turn until fully rebuilt. Walls are never mended on their own. The work cannot be started while "
+           "the city is under attack, and pauses if the city is hit again, until it goes a few turns without being hit (2 at normal speed).";
 }
 
 double Game::wallDamageMult(const UnitDef& d) {
@@ -1029,8 +1031,9 @@ void Game::setProduction(City& city, int kind, int id) {
 
 int Game::turnsToBuild(const City& city) const {
     if (city.buildKind == BK_NONE) return 0;
-    int left = cityBuildCost(city, city.buildKind, city.buildId) - city.prod;
     int p = std::max(1, city.yields.prod);
+    if (city.buildKind == BK_PROJECT) return std::max(1, repairWait(city) + (repairCost(city) + p - 1) / p);  // one turn's work at a time
+    int left = cityBuildCost(city, city.buildKind, city.buildId) - city.prod;
     return std::max(1, (left + p - 1) / p);
 }
 

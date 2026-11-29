@@ -342,7 +342,8 @@ void GameUI::drawCityBanner(const City& c, int sx, int sy) {
     if (c.owner == g.player && g.moodOf(c) != MOOD_CONTENT) drawMoodFace(bx + bw + sz / 2 + 6, by + bh / 2, sz / 2 + 1, g.moodOf(c));
     if (c.owner == g.player) {
         double pf = 0;
-        if (c.buildKind != BK_NONE) pf = (double)c.prod / std::max(1, g.cityBuildCost(c, c.buildKind, c.buildId));
+        if (c.buildKind == BK_PROJECT) pf = (double)c.walls / std::max(1, g.wallMax(c));
+        else if (c.buildKind != BK_NONE) pf = (double)c.prod / std::max(1, g.cityBuildCost(c, c.buildKind, c.buildId));
         bar(bx, yb, bw, 3, std::min(1.0, pf), rgb(230, 140, 60));
         bar(bx, yb + 3, bw, 3, std::min(1.0, (double)c.food / g.growthThreshold(c.pop)), rgb(110, 200, 90));
         yb += 6;

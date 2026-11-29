@@ -1470,10 +1470,17 @@ void GameUI::renderCity() {
         std::string nm = g.buildName(c.buildKind, c.buildId);
         int cost = g.cityBuildCost(c, c.buildKind, c.buildId);
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
-        bool paused = c.buildKind == BK_PROJECT && g.repairWait(c) > 0;
-        cv->text(px + 20, y + 26, std::to_string(std::min(c.prod, cost)) + "/" + std::to_string(cost) + "  -  " +
-                     (paused ? "paused: under attack" : std::to_string(g.turnsToBuild(c)) + " turns"), 13, paused ? rgb(220, 130, 100) : C_DIM);
-        bar(px + 20, y + 46, pw - 160, 8, (double)c.prod / cost, C_PROD);
+        if (c.buildKind == BK_PROJECT) {  // repairs land every turn: show the walls themselves
+            int wm = std::max(1, g.wallMax(c)), per = std::min(wm - c.walls, std::max(0, c.yields.prod) * (wm - c.walls) / std::max(1, cost));
+            bool paused = g.repairWait(c) > 0;
+            cv->text(px + 20, y + 26, "Walls " + std::to_string(c.walls) + "/" + std::to_string(wm) + "  -  " +
+                         (paused ? "paused: under attack" : "+" + std::to_string(std::max(1, per)) + " a turn, whole in " + std::to_string(g.turnsToBuild(c)) + " turns"),
+                     13, paused ? rgb(220, 130, 100) : C_DIM);
+            bar(px + 20, y + 46, pw - 160, 8, (double)c.walls / wm, rgb(170, 170, 160));
+        } else {
+            cv->text(px + 20, y + 26, std::to_string(std::min(c.prod, cost)) + "/" + std::to_string(cost) + "  -  " + std::to_string(g.turnsToBuild(c)) + " turns", 13, C_DIM);
+            bar(px + 20, y + 46, pw - 160, 8, (double)c.prod / cost, C_PROD);
+        }
         int bc = g.buyCost(c), fc = g.faithBuyCost(c);
         bool zealHint = fc <= 0 && c.buildKind == BK_UNIT && g.civs[g.player].faithTotal > 0 && g_units[c.buildId].cls != UnitClass::Nuke &&
                         g.civs[g.player].zeal < ZEAL_UNITS;
@@ -1568,7 +1575,8 @@ void GameUI::renderCity() {
         Color kc = r.kind == BK_PROJECT ? rgb(170, 160, 140) : r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
         cv->fillRect(px + 10, ry, 4, rh - 2, kc);
         int cost = g.cityBuildCost(c, r.kind, r.id);
-        int turns = std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
+        int turns = r.kind == BK_PROJECT ? std::max(1, (cost + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod))
+                                         : std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
         cv->text(px + 22, ry + 7, r.name, 13, ok ? C_TEXT : C_DIM, AL_LEFT, true);
         bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
         if (needLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "needs " + needsText(r.kind == BK_UNIT ? g_units[r.id].needs : g_buildings[r.id].needs), 11, rgb(220, 130, 100));
@@ -2350,7 +2358,7 @@ void GameUI::renderHelp() {
         "WALLS AND SIEGES  A city's Palisade (100), Stone Walls (+150) and Bastion (+200) give it walls. While they stand, the city itself "
         "cannot be hurt or taken: siege engines, warships and bombers break walls at full strength, archers at a third, and foot and horse "
         "soldiers barely scratch them - and storming standing walls costs them dearly. Once breached, attacks strike the city's HP, and a "
-        "melee unit takes it at 0. Broken walls stay broken until the city builds the Repair Walls project (cost grows with the damage; it cannot be started while the city is under attack (it must go a few turns without being hit), work already begun pauses if the city is hit again, and it cannot be bought). The city banner shows walls (grey) above HP.\n"
+        "melee unit takes it at 0. Broken walls stay broken until the city works on the Repair Walls project: like healing, each turn's production goes straight into the walls until they are whole. It cannot be started while the city is under attack (it must go a few turns without being hit), pauses if the city is hit again, and cannot be bought. The city banner shows walls (grey) above HP.\n"
         "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
         "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
         "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "
