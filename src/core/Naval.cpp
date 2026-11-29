@@ -27,7 +27,7 @@ int Game::aiShipWant(int c, bool warNow) const {
             if (u.alive && atWar(c, u.owner) && g_units[u.type].naval()) seaWar = true;
         if (seaWar) want += sk >= 2 ? coastal / 2 + 1 : coastal / 3 + 1;
     }
-    return want;
+    return want + aiExplorerShips(c);  // and a ship or two to chart the seas
 }
 
 int Game::aiBestShip(int c, bool wantRanged, bool riverOnly) const {
@@ -97,6 +97,25 @@ void Game::aiNaval(Unit& uref) {
     };
     if (strike()) return;
 
+    // exploring: the first ships (ocean-going ones first) chart unknown waters, at peace or at war
+    U().explorer = false;
+    {
+        int want = aiExplorerShips(c), rank = 0;
+        if (want > 0) {
+            for (auto& o : units) {
+                if (!o.alive || o.owner != c || o.id == uid || !g_units[o.type].naval()) continue;
+                if (aiFerryJob(o)) continue;
+                bool before = g_units[o.type].ocean != d.ocean ? g_units[o.type].ocean : o.id < uid;
+                if (before) rank++;
+            }
+            if (rank < want && U().hp >= 60) {
+                U().explorer = true;
+                if (aiExploreSea(U())) return;
+                U().explorer = false;
+            }
+        }
+    }
+
     // 2. wounded ships go home to repair
     if (U().hp < (sk == 0 ? 30 : 50)) {
         const City* home = nullptr;
@@ -161,25 +180,7 @@ void Game::aiNaval(Unit& uref) {
         }
     }
 
-    // 4. peacetime: one ship scouts unknown waters, the rest guard the home coast
-    bool scout = true;
-    for (auto& o : units)
-        if (o.alive && o.owner == c && o.id < uid && g_units[o.type].naval()) scout = false;
-    if (scout && sk >= 1) {
-        const Civ& cv = civs[c];
-        for (int r = 1; r <= 10; r++) {
-            int tries = 0;
-            for (auto& p : ring(U().x, U().y, r)) {
-                if (dist(p.x, p.y, U().x, U().y) != r || cv.explored[idx(p.x, p.y)] || !isWater(p.x, p.y)) continue;
-                if (at(p.x, p.y).terrain == T_OCEAN && !d.ocean) continue;
-                if (++tries > 4) break;
-                Unit probe = U();
-                if (findPath(probe, p.x, p.y).empty()) continue;
-                sail(p.x, p.y);
-                return;
-            }
-        }
-    }
+    // 4. peacetime: guard the home coast
     const City* home = nullptr;
     for (auto& ci : cities)
         if (ci.alive && ci.owner == c && portFor(ci) && (!home || dist(ci.x, ci.y, U().x, U().y) < dist(home->x, home->y, U().x, U().y)))

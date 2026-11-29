@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <array>
 
 static const int CIV_HUMANS = 0;   // humanity: alive until the Fall, never playable
 static const int CIV_FERAL = 1;    // feral packs and rogue machines (barbarians)
@@ -87,6 +88,7 @@ struct Unit {
     bool alive = true;
     int carrier = -1;   // id of the ship carrying this unit, or -1
     int ferryX = -1, ferryY = -1;  // AI: where a ferried unit (or its ship) is heading
+    bool explorer = false;         // AI: a ship sent to chart unknown waters (worked out each turn, not saved)
     int band = 0;       // Roaming Band: members
     int bandFood = 0;   // Roaming Band: food store towards the next member
     std::string name;   // Great Primates have names
@@ -439,7 +441,7 @@ public:
     // Bigger maps give each species more room and bigger empires, so (as in Civilization) research,
     // traditions and the Rebirth Project cost more on them. Derived from the map size, not saved.
     int mapCostPct() const { static const int P[] = {100, 130, 170}; return P[std::clamp(settings.mapSize, 0, 2)]; }
-    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 122 / 10000); }  // +22%: Great Primates (born and bought), happier cities and the World Council speed things up
+    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 126 / 10000); }  // +26%: Great Primates (born and bought), happier cities and the World Council speed things up
     int techCost(int t) const { return researchCost(g_techs[t].cost); }
     int traitCost(int t, int k) const { return sc(g_traits[t].cost[k]); }
     int statWars = 0, statCaptures = 0, statRazes = 0, statNukes = 0;  // diagnostics only (not saved)
@@ -654,6 +656,17 @@ public:
     bool canEmbark(int c, int x, int y) const;
     bool isCoastal(int x, int y) const;  // next to water
     void aiNaval(Unit& u);
+    // exploring (AIExplore.cpp)
+    int unknownAround(int c, int x, int y, int r) const;
+    bool aiExploreTarget(const Unit& u, int& tx, int& ty, int maxSteps) const;
+    int aiFrontier(int c, bool water) const;
+    mutable std::vector<std::array<int, 3>> aiFrontierCache;  // per civ: turn, unknown land, unknown water within reach
+    bool aiMetEveryone(int c) const;
+    int aiScoutWant(int c) const;
+    int aiExplorerShips(int c) const;
+    bool aiScout(Unit& u);
+    bool aiExploreSea(Unit& u);
+    double aiSeafaringValue(int c, int t) const;
     // ---- Great Primates (Great.cpp)
     int cassandraTurn = -1;  // when the blue box fell (-1: not yet)
     int cassandraPlan = -1;  // the turn it is due to fall, decided at the start (-1: not in this game)

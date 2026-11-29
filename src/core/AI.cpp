@@ -81,6 +81,7 @@ double Game::aiTechValue(int c, int t) const {
     if ((t == ID.tForaging || t == ID.tCooking) && nc == 0) v += 25;  // feeds the bands
     if (t == ID.tCurrency) v += 20;
     if (t == ID.tLaw) v += 15;
+    v += aiSeafaringValue(c, t);
     // in the later eras, everything on the road to Rebirth matters most
     if (era(c) >= 6 && aiOnRebirthPath(t)) v *= skillOf(c) >= 3 ? 1.4 : 1.2;
     if (t == ID.tRebirth) v *= 4;
@@ -141,6 +142,7 @@ void Game::aiResearch(int c) {
         if ((int)t == ID.tRebirth) s *= 0.3;
         if ((int)t == ID.tCultivation && numCities(c) == 0) s *= 0.2;  // the road to settling down
         if ((int)t == ID.tForaging && numCities(c) == 0) s *= 0.6;
+        if (aiSeafaringValue(c, (int)t) > 0) s *= 0.65;  // boats to see what lies across the water
         bool mil = false;
         for (auto& u : g_units) if (u.techId == (int)t && u.military() && u.primate != -2) mil = true;
         if (mil && war) s *= 0.7;
@@ -372,14 +374,15 @@ void Game::aiCity(City& city) {
         return;
     }
 
-    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0;
+    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0, scouts = 0;
     for (auto& u : units) {
         if (!u.alive || u.owner != c) continue;
         const UnitDef& d = g_units[u.type];
         if (d.cls == UnitClass::Worker) workers++;
         else if (d.cls == UnitClass::Settler) settlers++;
         else if (d.naval()) ships++;
-        else if (d.landMilitary() && d.cls != UnitClass::Recon) mil++;
+        else if (d.cls == UnitClass::Recon) scouts++;
+        else if (d.landMilitary()) mil++;
     }
     for (auto& oc : cities)
         if (oc.alive && oc.owner == c && oc.id != city.id && oc.buildKind == BK_UNIT) {
@@ -387,6 +390,7 @@ void Game::aiCity(City& city) {
             if (d.cls == UnitClass::Settler) settlers++;
             else if (d.cls == UnitClass::Worker) workers++;
             else if (d.naval()) ships++;
+            else if (d.cls == UnitClass::Recon) scouts++;
             else if (d.landMilitary()) mil++;
         }
     bool atWarAny = false;
@@ -408,6 +412,7 @@ void Game::aiCity(City& city) {
     else if (blocked) {}  // straight to the buildings below
     else if (threat > 0 && !garrison) { kind = BK_UNIT; id = bestMilitary(false); }
     else if (mil < milWant) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }
+    else if (scouts < aiScoutWant(c) && canBuild(city, BK_UNIT, uniqueFor(c, ID.uScout))) { kind = BK_UNIT; id = uniqueFor(c, ID.uScout); }  // someone to look around
     else if (workers < workWant && city.pop >= 2) { kind = BK_UNIT; id = uniqueFor(c, ID.uGatherer); }
     else if (city.pop >= 3 && canBuild(city, BK_UNIT, uniqueFor(c, ID.uCaravan)) && rng.chance(sk == 0 ? 0.35 : sk == 1 ? 0.55 : 0.75)) {
         kind = BK_UNIT;  // a caravan for a free trade route
@@ -713,28 +718,12 @@ void Game::aiUnit(Unit& uref) {
         return;
     }
 
-    // ---------------- scouts explore
+    // ---------------- scouts explore (AIExplore.cpp)
     if (d.cls == UnitClass::Recon) {
-        if (U().order == ORD_GOTO) {
-            continueGoto(U());
-            if (U().moves == 0) return;
-        }
-        const Civ& cv = civs[c];
-        int bestD = 99, tx = -1, ty = -1;
-        for (auto& p : ring(U().x, U().y, 14)) {
-            if (cv.explored[idx(p.x, p.y)] || isWater(p.x, p.y)) continue;
-            int dd = dist(U().x, U().y, p.x, p.y);
-            if (dd < bestD && dd > 1) {
-                bestD = dd; tx = p.x; ty = p.y;
-            }
-        }
-        if (tx >= 0) {
-            // find a reachable explored tile near it
-            std::vector<Pt> p = findPath(U(), tx, ty);
-            if (!p.empty()) { U().order = ORD_GOTO; U().gx = tx; U().gy = ty; continueGoto(U()); return; }
-        }
-        // nothing left: random walk
-        Pt nb[6];
+        if (aiScout(U())) return;
+        if (!U().alive) return;
+        if (numCities(c) > 0) { killUnit(U()); return; }  // nothing left to find on foot: stand the scout down
+        Pt nb[6];  // nomads with nothing left to see: wander
         int n = neighbors(U().x, U().y, nb);
         if (n > 0) {
             Pt q = nb[rng.range(n)];

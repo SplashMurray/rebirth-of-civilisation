@@ -37,7 +37,6 @@ const int NUM_RELIGION_NAMES = 10;
 
 static int techSymbols() { static int t = techIndex("Symbols"); return t; }
 static int techTheology() { static int t = techIndex("Theology"); return t; }
-static int bShrine() { static int b = buildingIndex("Shrine"); return b; }
 static int bTemple() { static int b = buildingIndex("Temple"); return b; }
 static int bCathedral() { static int b = buildingIndex("Cathedral"); return b; }
 
