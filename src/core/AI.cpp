@@ -310,6 +310,7 @@ void Game::aiTurn(int c) {
     aiChairPowers(c);
     aiPacts(c);
     aiOffers(c);
+    aiAssessSieges(c);
     for (size_t i = 0; i < cities.size(); i++)
         if (cities[i].alive && cities[i].owner == c) aiCity(cities[i]);
     aiPatronage(c);
@@ -358,6 +359,31 @@ void Game::aiCity(City& city) {
     if (blocked) keep = false;
     if (keep && threat > 0 && !garrison && !(city.buildKind == BK_UNIT && g_units[city.buildId].landMilitary())) keep = false;
     int sk = skillOf(c);
+    // under siege: raise defenders - archers on standing walls, swords once they fall - and pay to have them now
+    if (const SiegeInfo* si = aiSiegeOf(city); si && sk >= 1 && si->enemy * 10 > si->own * 8) {
+        bool onMil = city.buildKind == BK_UNIT && g_units[city.buildId].landMilitary() && g_units[city.buildId].cls != UnitClass::Siege;
+        if (!onMil) {
+            int u = bestMilitary(city.walls > 0 || garrison);
+            if (u >= 0) setProduction(city, BK_UNIT, u);
+        }
+        if (city.buildKind == BK_UNIT && g_units[city.buildId].landMilitary()) {
+            // only worth buying if the recruit can get out of the gate
+            Unit probe;
+            probe.type = city.buildId;
+            probe.owner = c;
+            probe.id = -1;
+            bool room = canEnter(probe, city.x, city.y);
+            Pt nb[6];
+            int n = neighbors(city.x, city.y, nb);
+            for (int k = 0; k < n && !room; k++)
+                room = !isWater(nb[k].x, nb[k].y) && !at(nb[k].x, nb[k].y).mountain && canEnter(probe, nb[k].x, nb[k].y) && !isEnemyTarget(c, nb[k].x, nb[k].y);
+            if (room && city.prod < buildCost(c, BK_UNIT, city.buildId)) {
+                if (hasGold(c) && buyCost(city) > 0 && cv.gold >= buyCost(city)) buy(city);
+                else if (faithBuyCost(city) > 0 && cv.faith >= faithBuyCost(city)) buyWithFaith(city);
+            }
+            return;
+        }
+    }
     // an unhappy city (or a big one that cannot grow) turns to contentment, unless it is building a wonder
     bool sad = moodOf(city) < MOOD_CONTENT || (city.happy <= city.unhappy && city.pop >= 8 && sk >= 1);
     bool onWonder = city.buildKind == BK_BUILDING && (g_buildings[city.buildId].wonder || g_buildings[city.buildId].special == BSpecial::Victory);
@@ -786,20 +812,33 @@ void Game::aiUnit(Unit& uref) {
             if (o.alive && o.id < uid && o.owner == c && o.x == U().x && o.y == U().y && g_units[o.type].landMilitary()) isGarrison = false;
     }
     // ranged: shoot first
-    if (d.ranged()) {
+    if (d.ranged()) {  // the weakest in reach - but first whatever is battering our walls
         Unit* tgt = nullptr;
+        int tv = -1;
         for (auto& e : units)
-            if (e.alive && atWar(c, e.owner) && canAttack(U(), e.x, e.y) && (!tgt || e.hp < tgt->hp)) tgt = &e;
+            if (e.alive && atWar(c, e.owner) && canAttack(U(), e.x, e.y)) {
+                int v = 100 - e.hp + (skillOf(c) >= 1 ? aiThreatBonus(c, e) : 0);
+                if (v > tv) { tv = v; tgt = &e; }
+            }
         if (tgt) { attack(U(), tgt->x, tgt->y); return; }
         for (auto& ci : cities)
             if (ci.alive && canAttack(U(), ci.x, ci.y)) { attack(U(), ci.x, ci.y); return; }
     }
     if (isGarrison) {
-        // garrison only strikes adjacent weak enemies
+        // garrison only strikes adjacent weak enemies - and sallies out against the engines at the walls
+        int wm = wallMax(*here);
+        bool wallsHold = wm > 0 && here->walls * 10 >= wm * 4;
         for (auto& e : units)
             if (e.alive && atWar(c, e.owner) && dist(e.x, e.y, U().x, U().y) == 1 && canAttack(U(), e.x, e.y) && !d.ranged()) {
                 double A = unitStrength(U(), true, false, U().x, U().y), D = unitStrength(e, false, false, e.x, e.y);
                 if (A > D * 1.3) { attack(U(), e.x, e.y); return; }
+                const UnitDef& ed = g_units[e.type];
+                if (skillOf(c) >= 1 && (ed.cls == UnitClass::Siege || ed.ranged())) {
+                    int dealt = combatDamage(A, D), taken = combatDamage(D, A);
+                    // a kill leaves the city behind for a moment (the victor steps out): only while the walls still hold
+                    bool kill = dealt >= e.hp;
+                    if ((kill ? wallsHold : true) && taken < U().hp - 30 && (kill || dealt >= taken * 3 / 2)) { attack(U(), e.x, e.y); return; }
+                }
             }
         U().order = ORD_FORTIFY;
         return;
@@ -843,6 +882,8 @@ void Game::aiUnit(Unit& uref) {
     if (skillOf(c) >= 2) {
         if (aiArmyUnit(U())) return;
     } else {
+    if (skillOf(c) >= 1 && aiRelieveSiege(U())) return;
+    if (!U().alive) return;
     // attack nearby enemies
     {
         int bx = -1, by = -1, bs = -1;
@@ -1029,6 +1070,7 @@ bool Game::aiArmyUnit(Unit& uref) {
             bool kill = o.first >= e.hp;
             double v = kill ? 300 + o.first : o.first - o.second * 1.2;
             if (g_units[e.type].civilian()) v = 250;
+            v += aiThreatBonus(c, e);  // engines and archers at our own walls first
             if (!d.ranged() && !kill && o.second >= U().hp - 10) continue;  // would die or nearly
             if (v > bv) { bv = v; bx = e.x; by = e.y; }
         }
@@ -1041,7 +1083,14 @@ bool Game::aiArmyUnit(Unit& uref) {
             for (auto& ci : cities)
                 if (ci.alive && canAttack(U(), ci.x, ci.y)) { attack(U(), ci.x, ci.y); return true; }
     }
-    // 2. drive out intruders in our own lands
+    // 2. break sieges of our own cities - unless this unit is in the middle of storming one of theirs
+    {
+        bool storming = c < (int)aiPlans.size() && aiPlans[c].target >= 0 && aiPlans[c].assault &&
+                        dist(U().x, U().y, cities[aiPlans[c].target].x, cities[aiPlans[c].target].y) <= 4;
+        if (!storming && aiRelieveSiege(U())) return true;
+        if (!U().alive) return true;
+    }
+    // 3. drive out intruders in our own lands
     {
         int bx = -1, by = -1, bd = 99;
         for (auto& e : units) {
@@ -1064,7 +1113,7 @@ bool Game::aiArmyUnit(Unit& uref) {
             }
         }
     }
-    // 3. the war plan
+    // 4. the war plan
     if (c >= (int)aiPlans.size() || aiPlans[c].target < 0) return false;
     const AIPlan& P = aiPlans[c];
     const City& T = cities[P.target];
@@ -1204,4 +1253,101 @@ bool Game::aiMoveNear(Unit& uref, int tx, int ty, int minD, int maxD) {
     continueGoto(U());
     if (U().alive && U().order == ORD_GOTO && U().x == U().gx && U().y == U().gy) U().order = ORD_NONE;
     return true;
+}
+
+// ============================================================ defending against sieges
+// Each of civ c's cities: the enemy might camped within 3 tiles, with siege engines, archers and warships
+// that can reach the walls counting half again, against our own might within 2 tiles and the city's own.
+void Game::aiAssessSieges(int c) {
+    aiSiege.assign(cities.size(), SiegeInfo());
+    for (auto& ci : cities) {
+        if (!ci.alive || ci.owner != c) continue;
+        SiegeInfo& s = aiSiege[ci.id];
+        for (auto& u : units) {
+            if (!u.alive) continue;
+            const UnitDef& d = g_units[u.type];
+            if (!d.military() || d.air()) continue;
+            int dd = dist(u.x, u.y, ci.x, ci.y);
+            if (dd > 3) continue;
+            int pow = std::max(d.str, d.rstr) * std::max(10, u.hp) / 100;
+            if (atWar(c, u.owner)) {
+                bool reach = d.ranged() && dd <= d.range;
+                s.enemy += reach ? pow * 3 / 2 : pow;
+                if (reach) s.shooters++;
+            } else if (u.owner == c && dd <= 2 && d.landMilitary()) s.own += pow;
+        }
+        if (s.enemy > 0) s.own += (int)(cityStrength(ci) * (ci.walls > 0 ? 1.0 : 0.5) * ci.hp / std::max(1, cityMaxHP(ci)));
+    }
+}
+
+int Game::aiThreatBonus(int c, const Unit& e) const {
+    const UnitDef& d = g_units[e.type];
+    if (!d.military()) return 0;
+    int best = 0;
+    for (auto& ci : cities) {
+        if (!ci.alive || ci.owner != c) continue;
+        int dd = dist(e.x, e.y, ci.x, ci.y);
+        if (dd > 3) continue;
+        int v = d.cls == UnitClass::Siege ? 90 : d.ranged() && dd <= d.range ? 50 : dd <= 1 ? 30 : 10;
+        if (ci.walls <= 0 && dd <= 1 && !d.ranged()) v = 70;  // at the breach: the next blow takes the city
+        best = std::max(best, v);
+    }
+    return best;
+}
+
+// A unit near one of our besieged cities marches to break the siege: first at the engines and archers
+// pounding the walls, standing where it can strike them. Returns true if it moved (or struck).
+bool Game::aiRelieveSiege(Unit& uref) {
+    int uid = uref.id;
+    auto U = [&]() -> Unit& { return units[uid]; };
+    int c = U().owner;
+    const UnitDef& d = g_units[U().type];
+    if (U().moves <= 0 || !d.landMilitary() || U().hp < 45) return false;
+    if (const City* h = cityAt(U().x, U().y); h && h->owner == c) {  // the last soldier in a city stays in it
+        int n = 0;
+        for (auto& o : units) if (o.alive && o.owner == c && o.x == U().x && o.y == U().y && g_units[o.type].landMilitary()) n++;
+        if (n <= 1) return false;
+    }
+    // the city in the worst trouble within 8 tiles that still needs help
+    const City* worst = nullptr;
+    int wv = 0;
+    for (auto& ci : cities) {
+        const SiegeInfo* si = aiSiegeOf(ci);
+        if (!si || ci.owner != c) continue;
+        int dd = dist(ci.x, ci.y, U().x, U().y);
+        if (dd > 8 || si->enemy * 10 <= si->own * 6) continue;  // holding well enough without us
+        int v = si->enemy - si->own / 2 + si->shooters * 10 + (ci.walls <= 0 ? 40 : 0) - dd * 4;
+        if (v > wv) { wv = v; worst = &ci; }
+    }
+    if (!worst) return false;
+    // the besieger to go for: engines and archers first, the nearest of them
+    const Unit* tgt = nullptr;
+    int tv = -1000;
+    for (auto& e : units) {
+        if (!e.alive || !atWar(c, e.owner) || !g_units[e.type].military() || g_units[e.type].air() || g_units[e.type].naval()) continue;
+        if (dist(e.x, e.y, worst->x, worst->y) > 3) continue;
+        int v = aiThreatBonus(c, e) - dist(e.x, e.y, U().x, U().y) * 12 - e.hp / 4;
+        if (v > tv) { tv = v; tgt = &e; }
+    }
+    if (!tgt) return false;
+    int ex = tgt->x, ey = tgt->y;
+    if (canAttack(U(), ex, ey)) {
+        double A = unitStrength(U(), true, d.ranged(), U().x, U().y), D = unitStrength(*tgt, false, false, ex, ey);
+        int dealt = combatDamage(A, D), taken = d.ranged() ? 0 : combatDamage(D, A);
+        if (d.ranged() || dealt >= tgt->hp || taken < U().hp - 30) { attack(U(), ex, ey); return true; }
+    }
+    int bx = U().x, by = U().y;
+    bool going = aiMoveNear(U(), ex, ey, d.ranged() ? 2 : 1, d.ranged() ? d.range : 1);
+    if (!U().alive) return true;
+    if (going && U().moves > 0 && canAttack(U(), ex, ey)) {
+        // arrived with moves to spare: strike now
+        const Unit* t2 = nullptr;
+        for (auto& e : units) if (e.alive && e.x == ex && e.y == ey && atWar(c, e.owner) && g_units[e.type].military()) { t2 = &e; break; }
+        if (t2) {
+            double A = unitStrength(U(), true, d.ranged(), U().x, U().y), D = unitStrength(*t2, false, false, ex, ey);
+            int taken = d.ranged() ? 0 : combatDamage(D, A);
+            if (d.ranged() || taken < U().hp - 30) attack(U(), ex, ey);
+        }
+    }
+    return going || U().x != bx || U().y != by;
 }

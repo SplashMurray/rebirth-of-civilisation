@@ -953,6 +953,19 @@ public:
     int aiBestSiege(int c) const;
     bool aiMoveNear(Unit& u, int tx, int ty, int minD, int maxD);  // to a free tile in that band around (tx, ty); false if already there  // the best unit this people can build for breaking walls (-1: none)
     std::vector<AIPlan> aiPlans;
+    // Sieges of the AI's own cities, worked out at the start of its turn (not saved)
+    struct SiegeInfo {
+        int enemy = 0;     // enemy might within 3 tiles (archers and engines that reach the walls count extra)
+        int own = 0;       // our might within 2 tiles, the city's own included
+        int shooters = 0;  // enemy siege engines and archers in reach of the walls
+    };
+    std::vector<SiegeInfo> aiSiege;
+    void aiAssessSieges(int c);
+    const SiegeInfo* aiSiegeOf(const City& city) const {  // null unless enemies are at the gates
+        return city.id < (int)aiSiege.size() && aiSiege[city.id].enemy > 0 ? &aiSiege[city.id] : nullptr;
+    }
+    int aiThreatBonus(int c, const Unit& e) const;  // how much killing e would relieve our cities
+    bool aiRelieveSiege(Unit& u);
     void aiPlanWar(int c);
     bool aiArmyUnit(Unit& u);   // Hard/Expert: act as part of the army; true if the unit acted
 
