@@ -339,7 +339,7 @@ void Game::tradeTurn() {
             int x = ti % W, y = ti / W;
             bool water = r.sea;  // boats rob boats, also on rivers
             forUnitsAt(x, y, [&](const Unit& e) {
-                if (robber >= 0 || !g_units[e.type].military() || g_units[e.type].naval() != water || e.carrier >= 0) return;
+                if (robber >= 0 || !g_units[e.type].military() || g_units[e.type].air() || g_units[e.type].naval() != water || e.carrier >= 0) return;
                 if (atWar(r.owner, e.owner)) { robber = e.owner; rx = x; ry = y; }
             });
             if (robber >= 0) break;

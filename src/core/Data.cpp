@@ -265,8 +265,10 @@ void initData() {
         {"Motorised Warfare", 13, {"Combustion", "Ballistics"}, "The humans' tanks roll once more."},
         {"Nuclear Fission", 13, {"Radiology", "Electricity"}, "The power that ended the old world. Now it is yours."},
         {"Genetics", 14, {"Computing", "Radiology"}, "We understand what we are, and what we were."},
-        {"Rocketry", 14, {"Computing", "Combustion"}, "The sky is no longer the limit."},
+        {"Rocketry", 14, {"Computing", "Flight"}, "The sky is no longer the limit."},
         {"Rebirth", 15, {"Genetics", "Rocketry"}, "Civilisation reborn - wiser than the last."},
+        {"Flight", 12, {"Combustion", "Electricity"}, "The humans' flying machines, patched with canvas and wire, take to the air again."},
+        {"Jet Engines", 14, {"Flight", "Computing"}, "Faster than sound: the last of the humans' warplanes are made to fly."},
     };
     static const int ERA_BY_COL[] = {0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8};
     static const int COST_BY_COL[] = {25, 50, 90, 150, 420, 700, 900, 1300, 1800, 2450, 3300, 4200, 5200, 6300, 7500, 9400};
@@ -449,6 +451,17 @@ void initData() {
         {"Salvaged Destroyer", "Ds", 330, 58, 0, 0, 6, "Combustion", UC::Naval, "", -1, "A human destroyer raised from the harbour mud and made to sail again. Needs Oil."},
         {"Salvaged Battleship", "BB", 420, 50, 68, 3, 5, "Motorised Warfare", UC::Naval, "", -1,
          "The humans' greatest warship, restored. Its guns reach 3 tiles inland. Needs Oil."},
+        // aircraft: based in cities, strike within their range, rebase to another city
+        {"Salvaged Fighter", "Fi", 300, 45, 32, 5, 1, "Flight", UC::Air, "", -1,
+         "A rebuilt human fighter plane. Based in a city: strikes units within 5 tiles, and rises to meet enemy air strikes within its range. "
+         "Rebases to another of your cities within 10 tiles."},
+        {"Salvaged Bomber", "Bo", 360, 30, 58, 7, 1, "Flight", UC::Air, "", -1,
+         "A rebuilt human bomber. Based in a city: bombs units and cities within 7 tiles, but fighters and flak can bring it down. "
+         "Rebases to another of your cities within 14 tiles."},
+        {"Jet Fighter", "JF", 460, 75, 50, 7, 1, "Jet Engines", UC::Air, "", -1,
+         "A supersonic fighter. Strikes units within 7 tiles and intercepts enemy aircraft within its range. Needs Oil."},
+        {"Jet Bomber", "JB", 520, 48, 88, 10, 1, "Jet Engines", UC::Air, "", -1,
+         "A jet bomber with a long reach: bombs units and cities within 10 tiles. Needs Oil."},
         {"Exo-Primates", "EP", 520, 90, 0, 0, 3, "Genetics", UC::Melee, "", -1, "Soldiers in powered exoskeletons."},
         {"Caravan", "Cv", 50, 0, 0, 0, 2, "Currency", UC::Trader, "", -1,
          "Sets up a trade route from the city it stands in to another city - yours or another species' - for 30 turns (more at slower speeds), then comes home. "
@@ -543,6 +556,8 @@ void initData() {
     needU("River Gunboat", {R_COAL});
     needU("Salvaged Destroyer", {R_OIL});
     needU("Salvaged Battleship", {R_OIL});
+    for (const char* n : {"Jet Fighter", "Jet Bomber"}) needU(n, {R_OIL});  // the old propeller planes run on whatever will burn
+    for (const char* n : {"Salvaged Fighter", "Jet Fighter"}) g_units[unitIndex(n)].interceptor = true;
     for (const char* n : {"Caravel", "Frigate", "Salvaged Freighter", "Ironclad", "Salvaged Destroyer", "Salvaged Battleship"}) g_units[unitIndex(n)].ocean = true;
     // transport capacity
     for (const char* n : {"Dugout Canoe", "War Galley", "Archer Galley", "Ironclad", "River Gunboat"}) g_units[unitIndex(n)].river = true;
@@ -574,6 +589,8 @@ void initData() {
     upg("Ironclad", "Salvaged Destroyer");
     upg("Archer Galley", "Frigate");
     upg("Frigate", "Salvaged Battleship");
+    upg("Salvaged Fighter", "Jet Fighter");
+    upg("Salvaged Bomber", "Jet Bomber");
     for (auto& u : g_units) if (u.replacesId >= 0 && u.needs.empty()) u.needs = g_units[u.replacesId].needs;
     needB("Factory", {R_COAL});
     needB("Power Station", {R_COAL});
@@ -653,6 +670,7 @@ void initData() {
     ID.tCurrency = techIndex("Currency");
     ID.tRafts = techIndex("Rafts");
     ID.tNavigation = techIndex("Navigation");
+    ID.tFlight = techIndex("Flight");
     ID.tRadiology = techIndex("Radiology");
     ID.tSalvaging = techIndex("Salvaging");
     ID.tDeciphering = techIndex("Deciphering");

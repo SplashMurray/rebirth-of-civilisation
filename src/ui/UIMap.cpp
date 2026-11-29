@@ -398,6 +398,18 @@ void GameUI::drawUnitIcon(int type, int cx, int cy, int s, Color ic, Color accen
         return;
     }
     switch (d.cls) {
+        case UnitClass::Air:  // a plane seen from above: fuselage, wings, tailplane (swept back for jets)
+            if (d.techId == ID.tFlight) {
+                poly({-0.08, -0.85, 0.08, -0.85, 0.1, 0.8, -0.1, 0.8}, ic);
+                poly({-0.9, -0.3, 0.9, -0.3, 0.9, 0.0, -0.9, 0.0}, ic);
+                poly({-0.4, 0.6, 0.4, 0.6, 0.4, 0.78, -0.4, 0.78}, ic);
+                if (!d.interceptor) { circ(-0.5, -0.15, 0.12, accent); circ(0.5, -0.15, 0.12, accent); }  // engines
+            } else {
+                poly({0.0, -0.95, 0.1, -0.6, 0.1, 0.8, -0.1, 0.8, -0.1, -0.6}, ic);
+                poly({0.0, -0.4, 0.85, 0.25, 0.85, 0.4, 0.0, 0.15, -0.85, 0.4, -0.85, 0.25}, ic);
+                poly({0.0, 0.5, 0.4, 0.82, -0.4, 0.82}, ic);
+            }
+            break;
         case UnitClass::Naval:
             if (d.str >= 40 || (d.ocean && d.ranged() && d.rstr >= 40)) {  // steel ship: long hull, superstructure, guns
                 poly({-0.9, 0.2, 0.9, 0.2, 0.62, 0.6, -0.7, 0.6}, ic);
@@ -573,11 +585,49 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
     }
 }
 
+void GameUI::drawAirPreview(const Unit& u) {
+    Game& g = *game;
+    const UnitDef& d = g_units[u.type];
+    int hx[12], sx, sy;
+    // the edge of the strike range
+    for (auto& p : g.ring(u.x, u.y, d.range)) {
+        if (g.dist(u.x, u.y, p.x, p.y) != d.range) continue;
+        tileCenter(p.x, p.y, sx, sy);
+        hexCorners(sx, sy, hs - 2, hx);
+        cv->polylineA(hx, 6, rgb(255, 110, 80), 2, 110, true);
+    }
+    // bases it could fly to
+    if (u.moves > 0 && !u.attacked)
+        for (auto& ci : g.cities) {
+            if (!ci.alive || ci.owner != u.owner || !g.canRebase(u, ci.x, ci.y)) continue;
+            tileCenter(ci.x, ci.y, sx, sy);
+            cv->circle(sx, sy, hs * 7 / 10, rgb(120, 230, 140), 2);
+        }
+    if (!g.inMap(hoverX, hoverY) || !g.civs[g.player].explored[g.idx(hoverX, hoverY)] || (hoverX == u.x && hoverY == u.y)) return;
+    tileCenter(hoverX, hoverY, sx, sy);
+    int fs = std::max(10, hs / 3);
+    bool enemy = g.isEnemyTarget(u.owner, hoverX, hoverY) && g.civs[g.player].visible[g.idx(hoverX, hoverY)];
+    if (enemy) {
+        bool can = g.canAttack(u, hoverX, hoverY);
+        cv->circle(sx, sy, hs * 6 / 10, can ? rgb(255, 60, 40) : rgb(160, 60, 50), 3);
+        cv->text(sx, sy + hs / 2, can ? "STRIKE" : "OUT OF RANGE", fs, can ? rgb(255, 90, 70) : rgb(200, 120, 110), AL_CENTER, true);
+        return;
+    }
+    std::string why;
+    if (g.canRebase(u, hoverX, hoverY, &why)) {
+        cv->circle(sx, sy, hs * 6 / 10, rgb(120, 240, 150), 3);
+        cv->text(sx, sy + hs / 2, "REBASE", fs, rgb(140, 250, 160), AL_CENTER, true);
+    } else if (g.cityAt(hoverX, hoverY)) {
+        cv->text(sx, sy + hs / 2, why, std::max(10, hs / 4), rgb(255, 150, 130), AL_CENTER, true);
+    }
+}
+
 void GameUI::drawPathPreview() {
     Game& g = *game;
     Unit* u = sel();
     if (!u || u->owner != g.player || !g.inMap(hoverX, hoverY) || overlay != OV_NONE) return;
     if (!g.civs[g.player].explored[g.idx(hoverX, hoverY)]) return;
+    if (g_units[u->type].air()) { drawAirPreview(*u); return; }
     if (hoverX == u->x && hoverY == u->y) return;
     bool enemy = g.isEnemyTarget(u->owner, hoverX, hoverY) && g.civs[g.player].visible[g.idx(hoverX, hoverY)];
     int sx, sy;
@@ -897,7 +947,16 @@ void GameUI::renderMap() {
         bool shared = false;
         for (auto& o : g.units) if (o.alive && o.id != u.id && o.x == u.x && o.y == u.y && o.carrier < 0) shared = true;
         int rr = r;
-        if (g.cityAt(u.x, u.y) && u.carrier < 0) {  // a garrison stands at the gate, leaving the city in view
+        if (g_units[u.type].air()) {  // aircraft circle over their city, in a line along its upper side
+            int k = 0;
+            for (auto& o : g.units)
+                if (o.alive && o.id < u.id && o.x == u.x && o.y == u.y && g_units[o.type].air()) k++;
+            rr = r * 72 / 100;
+            sx += -hs * 62 / 100 + (k % 2) * hs * 16 / 100;  // a column down the city's left side
+            sy += -hs * 46 / 100 + k * hs * 33 / 100;
+            if (animOn) sy += (int)(std::sin(animMs / 420.0 + u.id) * hs / 30);
+        }
+        else if (g.cityAt(u.x, u.y) && u.carrier < 0) {  // a garrison stands at the gate, leaving the city in view
             sx += hs * 45 / 100 - (shared && civil ? hs * 85 / 100 : 0);
             sy += hs * 40 / 100;
             rr = r * 4 / 5;
@@ -907,7 +966,10 @@ void GameUI::renderMap() {
         else if (shared && naval) { sx += hs / 3; sy += hs / 4; rr = r * 4 / 5; }
         else if (shared) { sx += hs / 8; sy -= hs / 8; }
         else if (civil) rr = r * 7 / 8;
-        if (u.id == selUnit) {
+        if (u.id == selUnit && g_units[u.type].air()) {
+            double pulse = 0.5 + 0.5 * std::sin(animMs / 160.0);
+            cv->glowEllipse(sx, sy, rr + 10, rr + 6, rgb(255, 230, 120), 90 + (int)(80 * pulse));
+        } else if (u.id == selUnit) {
             double pulse = 0.5 + 0.5 * std::sin(animMs / 160.0);
             int fy = sy + rr * 8 / 10;  // a glowing ring on the ground at the unit's feet
             cv->glowEllipse(sx, fy, rr + 9, rr / 2 + 6, rgb(255, 230, 120), 90 + (int)(80 * pulse));

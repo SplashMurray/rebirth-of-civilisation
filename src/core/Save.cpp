@@ -5,7 +5,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 29;
+const int SAVE_VERSION = 30;
 
 struct Archive {
     bool writing;
@@ -151,7 +151,7 @@ void ioGame(Archive& a, Game& g) {
     for (auto& u : g.units) {
         a.io(u.id); a.io(u.type); a.io(u.owner); a.io(u.x); a.io(u.y); a.io(u.hp); a.io(u.moves);
         a.io(u.order); a.io(u.gx); a.io(u.gy); a.io(u.work); a.io(u.buildImp); a.io(u.fortTurns);
-        a.io(u.acted); a.io(u.attacked); a.io(u.alive); a.io(u.band); a.io(u.bandFood); a.io(u.name); a.io(u.rallyUntil); a.io(u.xp); a.io(u.promos); a.io(u.carrier); a.io(u.ferryX); a.io(u.ferryY); a.io(u.religion);
+        a.io(u.acted); a.io(u.attacked); a.io(u.alive); a.io(u.band); a.io(u.bandFood); a.io(u.name); a.io(u.rallyUntil); a.io(u.xp); a.io(u.promos); a.io(u.carrier); a.io(u.ferryX); a.io(u.ferryY); a.io(u.religion); a.io(u.interceptTurn);
     }
     long long ncity = (long long)g.cities.size();
     a.num(ncity);

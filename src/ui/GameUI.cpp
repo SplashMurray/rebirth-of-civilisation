@@ -783,10 +783,17 @@ std::string GameUI::combatPreview(const Unit& u, int tx, int ty) {
         D = g.unitStrength(*m, false, false, tx, ty);
         target = g_units[m->type].name;
     }
+    if (d.air() && g.cityAt(tx, ty)) A = A / 1.5 * (d.interceptor ? 1.0 : 2.4);
     int deal = std::min(100, (int)(30 * std::pow(A / D, 1.25)));
     int take = ranged ? 0 : std::min(100, (int)(30 * std::pow(D / A, 1.25)));
-    char buf[200];
-    std::snprintf(buf, sizeof buf, "Attack %s: strength %.1f vs %.1f - deal ~%d, take ~%d", target.c_str(), A / 10, D / 10, deal, take);
+    std::string extra;
+    if (d.air()) {
+        double F = g.flakStrength(u.owner, tx, ty), self = g.unitStrength(u, false, false, u.x, u.y);
+        if (F > 0) take = std::min(100, (int)(30 * std::pow(F / self, 1.25)));
+        if (const Unit* f = g.interceptorFor(u.owner, tx, ty)) extra = " - a " + g_units[f->type].name + " will intercept!";
+    }
+    char buf[260];
+    std::snprintf(buf, sizeof buf, "Attack %s: strength %.1f vs %.1f - deal ~%d, take ~%d%s", target.c_str(), A / 10, D / 10, deal, take, extra.c_str());
     return buf;
 }
 
@@ -1077,10 +1084,15 @@ void GameUI::renderUnitPanel() {
                 acts.push_back({"Select " + g_units[o.type].name, true, [this, oid] { selectUnit(oid, false); },
                                 "Select this unit aboard, then move it onto an adjacent land tile to land it"});
             }
-    if (d.military()) acts.push_back({"Fortify (F)", u.order != ORD_FORTIFY, [this] { unitCommand('F'); }, "+25% defence after one turn. Heals while resting."});
+    if (d.air())
+        acts.push_back({moveMode ? "Pick target..." : "Strike / Rebase (M)", u.moves > 0 && !u.attacked, [this] { moveMode = !moveMode; },
+                        "Click an enemy within " + std::to_string(d.range) + " tiles to strike it, or one of your cities within " +
+                            std::to_string(g.rebaseRange(u)) + " tiles to rebase there. Right-click also works." +
+                            (d.interceptor ? " While it waits, it intercepts enemy air strikes within its range." : "")});
+    if (d.military() && !d.air()) acts.push_back({"Fortify (F)", u.order != ORD_FORTIFY, [this] { unitCommand('F'); }, "+25% defence after one turn. Heals while resting."});
     acts.push_back({"Sleep (S)", u.order != ORD_SLEEP, [this] { unitCommand('S'); }, "Stay put until woken or an enemy appears"});
     if (u.order != ORD_NONE) acts.push_back({"Wake (W)", true, [this] { unitCommand('W'); }, "Cancel current orders"});
-    acts.push_back({moveMode ? "Pick target..." : "Move (M)", u.moves > 0, [this] { moveMode = !moveMode; }, "Then left-click a destination. Right-click also moves."});
+    if (!d.air()) acts.push_back({moveMode ? "Pick target..." : "Move (M)", u.moves > 0, [this] { moveMode = !moveMode; }, "Then left-click a destination. Right-click also moves."});
     acts.push_back({"Skip (Space)", true, [this] { unitCommand(' '); }, "Do nothing this turn"});
     bool loaded = d.naval() && g.cargoCount(u) > 0;
     acts.push_back({disbandArm == uid ? "Confirm?" : "Disband", !loaded, [this, uid] {
@@ -2284,6 +2296,12 @@ void GameUI::renderHelp() {
         "TRANSPORTS  Canoes and War Galleys carry 1 land unit, Caravels 2, Frigates 1 and Salvaged Freighters (Steam Power) 4. Move a land unit "
         "onto your ship's tile to board it (or press K in a harbour city); it sails with the ship and lands by moving onto an adjacent land tile. "
         "Units aboard cannot fight, and if the ship sinks they are lost.\n"
+        "AIR WARFARE  Flight brings Salvaged Fighters and Salvaged Bombers; Jet Engines brings Jet Fighters and Jet Bombers (both need Oil). "
+        "Aircraft are based in your cities, up to 4 in each, and fly one mission a turn: select one and click an enemy within its range to strike "
+        "it, or one of your cities within twice its range to rebase there. Bombers hit hardest, above all against cities. Fighters strike more "
+        "weakly but rise to meet enemy air strikes within their range - one interception each per turn - and bombers caught by them suffer badly. "
+        "Defended cities and modern troops and ships fire flak back at any aircraft that attacks them. Aircraft cannot be attacked on the ground, "
+        "but if their city falls they are lost with it.\n"
         "UPGRADES  Inside your own territory, a unit can be refitted (U) as the best unit of its line you can train - for example "
         "Warband > Spear Troop > Iron Blades > Rifles > Infantry. With Currency it costs gold; before that, the refit is done in one of your "
         "cities and paid for from that city's stored production. Upgraded units keep their health.\n"
@@ -2590,7 +2608,7 @@ void GameUI::unitCommand(char cmd) {
             else if (!g.boardShip(u)) return;
             break;
         case 'R': if (!g.raiseWarParty(u)) return; break;
-        case 'F': if (g_units[u.type].military()) { u.order = ORD_FORTIFY; } break;
+        case 'F': if (g_units[u.type].military() && !g_units[u.type].air()) { u.order = ORD_FORTIFY; } break;
         case 'S': u.order = ORD_SLEEP; break;
         case 'W': u.order = ORD_NONE; return;
         case ' ': u.order = ORD_SKIP; break;

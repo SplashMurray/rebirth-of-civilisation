@@ -67,6 +67,7 @@ void GameUI::combatSound(const CombatFx& c) {
     int hit = c.ranged ? 340 : 170;  // matches the animation
     Sfx shot, impact;
     if (d.primate == -2) { shot = Sfx::Beast; impact = Sfx::Death; }
+    else if (d.air()) { shot = d.interceptor ? Sfx::Musket : Sfx::Cannon; impact = d.interceptor ? Sfx::ShieldHit : Sfx::SiegeHit; }
     else if (d.cls == UnitClass::Siege) { shot = era >= 5 ? Sfx::Cannon : (d.name.find("Sling") != std::string::npos ? Sfx::Catapult : Sfx::Ballista); impact = Sfx::SiegeHit; }
     else if (d.naval()) { shot = d.ranged() ? (era >= 5 ? Sfx::Cannon : Sfx::Bow) : Sfx::ShieldHit; impact = d.ranged() ? (era >= 5 ? Sfx::SiegeHit : Sfx::ArrowHit) : Sfx::SwordHit; }
     else if (d.ranged()) {

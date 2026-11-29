@@ -881,7 +881,7 @@ bool Game::unitObsolete(int c, int u) const {
     if (d.civilian() || d.cls == UnitClass::Recon) return false;
     for (size_t v = 0; v < g_units.size(); v++) {
         const UnitDef& o = g_units[v];
-        if ((int)v == u || o.cls != d.cls) continue;
+        if ((int)v == u || o.cls != d.cls || o.interceptor != d.interceptor) continue;  // a bomber does not replace a fighter
         if (!unitBelongs(*this, c, (int)v) || !hasTech(c, o.techId) || !hasNeeds(c, o.needs)) continue;
         if (std::max(o.str, o.rstr) > std::max(d.str, d.rstr) && o.cost > d.cost) return true;
     }
@@ -1074,7 +1074,7 @@ Unit* Game::militaryAt(int x, int y) {
     Unit* any = nullptr;
     bool water = isWater(x, y);
     for (auto& u : units) {
-        if (!u.alive || u.x != x || u.y != y || !g_units[u.type].military()) continue;
+        if (!u.alive || u.x != x || u.y != y || !g_units[u.type].military() || g_units[u.type].air()) continue;  // aircraft never defend
         if (g_units[u.type].naval() == water) return &u;
         if (!any) any = &u;
     }
@@ -1101,6 +1101,7 @@ int Game::maxMoves(const Unit& u) const {
     if (inMap(u.x, u.y) && isWater(u.x, u.y) && !g_units[u.type].naval()) return (hasTech(u.owner, ID.tNavigation) ? 3 : 2) * MP;
     int m = g_units[u.type].moves;
     const PrimateDef* pd = primate(u.owner);
+    if (g_units[u.type].air()) return MP;  // one mission a turn
     if (pd && g_units[u.type].military()) m += pd->extraMoves;
     if (hasPromo(u, PR_SWIFT)) m++;
     return m * MP;
@@ -1115,6 +1116,7 @@ bool Game::canEmbark(int c, int x, int y) const {
 int Game::moveCost(const Unit& u, int fx, int fy, int tx, int ty) const {
     const Tile& t = at(tx, ty);
     const UnitDef& ud = g_units[u.type];
+    if (ud.air()) return -1;  // aircraft fly missions and rebase; they do not walk
     if (ud.naval()) {  // ships: water, into one of our own ports, or along a river
         if (!isWater(tx, ty)) {
             const City* ci = cityAt(tx, ty);
@@ -1168,6 +1170,11 @@ bool Game::canEnter(const Unit& u, int x, int y) const {
     if (const City* c = cityAt(x, y)) {
         if (c->owner != u.owner) return false;
     }
+    // aircraft: only at one of their own cities with room, and they never get in anyone else's way
+    if (g_units[u.type].air()) {
+        const City* c = cityAt(x, y);
+        return c && c->owner == u.owner && airUnitsAt(x, y, u.owner, u.id) < AIR_CAP;
+    }
     // one civilian, one land military unit and one ship may share a tile; units aboard a ship don't count;
     // Great Primates go where they like among their own people
     auto layer = [](const UnitDef& d) { return d.cls == UnitClass::Great ? 3 : d.civilian() ? 0 : d.naval() ? 2 : 1; };
@@ -1176,6 +1183,7 @@ bool Game::canEnter(const Unit& u, int x, int y) const {
     bool ok = true;
     forUnitsAt(x, y, [&](const Unit& o) {
         if (!ok || o.id == u.id) return;
+        if (g_units[o.type].air()) return;
         if (o.owner == u.owner && (o.carrier >= 0 || boarding)) return;
         if (o.owner != u.owner || (layer(g_units[o.type]) == mine && mine != 3)) ok = false;
     });
@@ -1328,6 +1336,14 @@ bool Game::canAttack(const Unit& u, int tx, int ty) const {
 bool Game::orderMoveOrAttack(Unit& u, int tx, int ty) {
     if (!inMap(tx, ty) || (tx == u.x && ty == u.y)) return false;
     const UnitDef& d = g_units[u.type];
+    if (d.air()) {  // aircraft: strike a target in range, or rebase to one of our cities
+        if (isEnemyTarget(u.owner, tx, ty)) {
+            if (!canAttack(u, tx, ty)) return false;
+            attack(u, tx, ty);
+            return true;
+        }
+        return rebase(u, tx, ty);
+    }
     if (isEnemyTarget(u.owner, tx, ty)) {
         if (!d.military()) return false;
         if (canAttack(u, tx, ty)) { attack(u, tx, ty); return true; }
@@ -1406,6 +1422,7 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
     if (!canAttack(u, tx, ty)) return res;
     const UnitDef& d = g_units[u.type];
     bool ranged = d.ranged();
+    if (d.air() && airIntercept(u, tx, ty, res)) return res;  // shot down on the way
     res.happened = true;
     civs[u.owner].battles++;
     if (const City* tc = cityAt(tx, ty)) civs[tc->owner].battles++;
@@ -1420,7 +1437,7 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
     if (city && atWar(u.owner, city->owner)) {
         meet(u.owner, city->owner);
         double A = unitStrength(u, true, ranged, u.x, u.y);
-        A *= d.cls == UnitClass::Siege ? 3.0 : 1.5;  // cities are built to be besieged
+        A *= d.cls == UnitClass::Siege ? 3.0 : d.air() ? (d.interceptor ? 1.0 : 2.4) : 1.5;  // cities are built to be besieged
         A *= cityAttackMult(u);
         double D = cityStrength(*city);
         res.dmgToDef = combatDamage(A, D);
@@ -1428,6 +1445,12 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
         if (!ranged) {
             res.dmgToAtt = combatDamage(D, A);
             u.hp -= res.dmgToAtt;
+        } else if (d.air()) {  // flak
+            double F = flakStrength(u.owner, tx, ty);
+            if (F > 0) {
+                res.dmgToAtt = combatDamage(F, unitStrength(u, false, false, u.x, u.y));
+                u.hp -= res.dmgToAtt;
+            }
         }
         if (u.hp <= 0) {
             if (city->hp <= 0) { u.hp = 1; }
@@ -1474,6 +1497,10 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
             }
         }
         if (!ranged && g_units[def->type].military()) res.dmgToAtt = combatDamage(D, A);
+        if (d.air()) {  // flak
+            double F = flakStrength(u.owner, tx, ty);
+            if (F > 0) res.dmgToAtt = combatDamage(F, unitStrength(u, false, false, u.x, u.y));
+        }
         def->hp -= res.dmgToDef;
         u.hp -= res.dmgToAtt;
         if (def->hp <= 0) res.defenderDied = true;

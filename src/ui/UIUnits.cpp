@@ -423,7 +423,7 @@ enum Art {
     A_PEACEKEEP, A_BEASTRIDER, A_RAIDER, A_IRONBLADE, A_ONSEN, A_SLING, A_CROSSBOW, A_STALKER, A_ARMOURED, A_SALVRIFLE, A_BOMBARD,
     A_RIFLEMEN, A_FIELDGUN, A_INFANTRY, A_TANK, A_NUKE, A_CANOE, A_GALLEY, A_ARCHGALLEY, A_CARAVEL, A_FRIGATE, A_FREIGHTER, A_IRONCLAD,
     A_GUNBOAT, A_DESTROYER, A_BATTLESHIP, A_EXO, A_CARAVAN, A_THINKER, A_ARTISAN, A_MERCHANT, A_STORYTELLER, A_WARLEADER, A_MISSIONARY,
-    A_HUMAN, A_DOGS, A_HOUNDS, A_MACHINES, A_GENERIC
+    A_HUMAN, A_DOGS, A_HOUNDS, A_MACHINES, A_FIGHTER, A_BOMBER, A_JETFIGHTER, A_JETBOMBER, A_GENERIC
 };
 
 int artOf(int type) {
@@ -441,7 +441,8 @@ int artOf(int type) {
             {"Ironclad", A_IRONCLAD}, {"River Gunboat", A_GUNBOAT}, {"Salvaged Destroyer", A_DESTROYER}, {"Salvaged Battleship", A_BATTLESHIP},
             {"Exo-Primates", A_EXO}, {"Caravan", A_CARAVAN}, {"Great Thinker", A_THINKER}, {"Great Artisan", A_ARTISAN},
             {"Great Merchant", A_MERCHANT}, {"Great Storyteller", A_STORYTELLER}, {"Great Warleader", A_WARLEADER}, {"Missionary", A_MISSIONARY},
-            {"The Last Human", A_HUMAN}, {"Feral Dogs", A_DOGS}, {"Mutant Hounds", A_HOUNDS}, {"Rogue Machines", A_MACHINES}};
+            {"The Last Human", A_HUMAN}, {"Feral Dogs", A_DOGS}, {"Mutant Hounds", A_HOUNDS}, {"Rogue Machines", A_MACHINES},
+            {"Salvaged Fighter", A_FIGHTER}, {"Salvaged Bomber", A_BOMBER}, {"Jet Fighter", A_JETFIGHTER}, {"Jet Bomber", A_JETBOMBER}};
         cache.assign(g_units.size(), A_GENERIC);
         for (size_t i = 0; i < g_units.size(); i++) {
             auto it = M.find(g_units[i].name);
@@ -465,7 +466,11 @@ void GameUI::drawUnitFigure(int type, int owner, int sx, int sy, int r, int stri
     int art = artOf(type);
     int era = d.techId >= 0 ? g_techs[d.techId].era : 0;
     bool feral = d.primate == -2 && d.cls != UnitClass::Great;
-    baseRing(p, feral ? rgb(120, 120, 120) : cc, d.naval());
+    if (d.air()) {  // in the air: a shadow far below, and a soft light behind so it stands out over the city
+        p.place(0, 0, 1);
+        p.cv->glowEllipse(p.X(0.1), p.Y(1.15), p.L(0.8), p.L(0.18), rgb(0, 0, 0), 90);
+        p.cv->glowEllipse(p.X(0), p.Y(-0.05), p.L(1.25), p.L(0.7), rgb(255, 250, 235), 130);
+    } else baseRing(p, feral ? rgb(120, 120, 120) : cc, d.naval());
     double st = stride * 0.08;
     Body b;
     b.cloth = cc;
@@ -909,6 +914,68 @@ void GameUI::drawUnitFigure(int type, int owner, int sx, int sy, int r, int stri
                 double half = art == A_GUNBOAT ? 0.66 : art == A_IRONCLAD ? 0.8 : 0.86;
                 p.stick(-half, 0.36, half - 0.04, 0.36, 0.04, cc, false);
             }
+            break;
+        }
+        // -------------------------------------------------- aircraft, seen from the side, flying right
+        case A_FIGHTER: {  // a patched biplane: two wings, struts, a spinning propeller, a primate in goggles
+            p.place(0, -0.05, 1);
+            Color body = rgb(150, 140, 96), wing = rgb(176, 164, 116);
+            p.poly({-0.95, -0.42, -0.78, -0.42, -0.6, -0.12, -0.9, -0.1}, body);                       // tail fin
+            p.poly({-0.92, -0.1, -0.5, -0.12, -0.5, -0.02, -0.94, 0.0}, wing);                         // tailplane
+            p.ell(-0.18, 0.12, 0.62, 0.11, wing, true, 0.6f);                                           // lower wing
+            p.poly({-0.9, -0.14, 0.5, -0.26, 0.74, -0.16, 0.76, 0.12, 0.5, 0.2, -0.9, 0.02}, body);    // fuselage
+            p.ell(-0.42, -0.02, 0.09, 0.09, cc, false);                                                 // roundel
+            p.dot(-0.42, -0.02, 0.04, rgb(240, 236, 220));
+            p.stick(-0.36, 0.12, -0.32, -0.42, 0.03, DARKWOOD, false);                                  // struts
+            p.stick(0.2, 0.1, 0.24, -0.42, 0.03, DARKWOOD, false);
+            p.ell(-0.06, -0.46, 0.66, 0.1, wing, true, 0.6f);                                           // upper wing
+            p.poly({-0.02, -0.5, 0.3, -0.5, 0.34, -0.46, -0.04, -0.46}, cc, false);                     // a stripe on the wing
+            // the pilot
+            p.ell(0.04, -0.28, 0.13, 0.13, sp.fur, true);
+            p.ell(0.12, -0.25, 0.07, 0.05, sp.face, false);
+            p.stick(-0.06, -0.33, 0.14, -0.34, 0.05, rgb(90, 70, 40), false);                           // goggles strap
+            p.dotOut(0.12, -0.33, 0.04, rgb(150, 200, 220));
+            // the propeller, a blur
+            p.ell(0.8, -0.03, 0.04, 0.06, BLACKMETAL, true);
+            double spin = animOn ? std::sin(animMs / 30.0) : 1.0;
+            p.cv->fillEllipseA(p.X(0.82), p.Y(-0.03), p.L(0.04), p.L(0.42 * std::fabs(spin) + 0.08), rgb(220, 220, 220), 120);
+            break;
+        }
+        case A_BOMBER: {  // a twin-engined bomber: glass nose, big wing, two propellers
+            p.place(0, -0.05, 1);
+            Color body = rgb(110, 122, 98), lightC = rgb(150, 160, 134);
+            p.poly({-1.0, -0.5, -0.82, -0.5, -0.66, -0.1, -0.98, -0.08}, body);                        // tail fin
+            p.poly({-0.98, -0.06, -0.62, -0.08, -0.6, 0.02, -1.0, 0.04}, lightC);                      // tailplane
+            p.poly({-0.98, -0.08, 0.6, -0.22, 0.86, -0.08, 0.86, 0.12, 0.6, 0.2, -0.98, 0.06}, body);  // fuselage
+            p.ell(0.78, 0.0, 0.12, 0.12, rgb(170, 210, 230), true, 0.5f);                              // glass nose
+            p.poly({-0.3, 0.02, 0.36, 0.02, 0.2, 0.18, -0.4, 0.18}, lightC);                           // the wing, seen edge-on
+            for (double ex : {-0.18, 0.22}) {                                                          // engines and propellers
+                p.ell(ex, 0.18, 0.12, 0.07, BLACKMETAL, true, 0.6f);
+                double spin = animOn ? std::sin(animMs / 30.0 + ex * 9) : 1.0;
+                p.cv->fillEllipseA(p.X(ex + 0.13), p.Y(0.18), p.L(0.03), p.L(0.24 * std::fabs(spin) + 0.06), rgb(220, 220, 220), 120);
+            }
+            p.ell(-0.5, -0.04, 0.09, 0.09, cc, false);                                                 // roundel
+            p.dot(-0.5, -0.04, 0.04, rgb(240, 236, 220));
+            p.poly({0.3, -0.2, 0.5, -0.24, 0.52, -0.14, 0.32, -0.12}, rgb(150, 200, 220), false);     // cockpit
+            for (int i = 0; i < 3; i++) p.dot(-0.1 + i * 0.14, 0.27, 0.035, rgb(60, 60, 60));          // bombs
+            break;
+        }
+        case A_JETFIGHTER: case A_JETBOMBER: {  // swept wings, a canopy, the glow of the exhaust
+            bool bomber = art == A_JETBOMBER;
+            p.place(0, -0.05, bomber ? 1.05 : 0.95);
+            Color body = bomber ? rgb(150, 156, 160) : rgb(128, 138, 150);
+            if (animOn) {
+                double fl = 0.8 + 0.2 * std::sin(animMs / 40.0);
+                p.cv->glowEllipse(p.X(-1.0), p.Y(0.0), p.L(0.22 * fl), p.L(0.08), rgb(255, 170, 80), 200);
+            } else p.cv->glowEllipse(p.X(-1.0), p.Y(0.0), p.L(0.2), p.L(0.08), rgb(255, 170, 80), 200);
+            p.poly({-0.92, -0.06, -0.76, -0.58, -0.58, -0.58, -0.5, -0.08}, body);                    // swept fin
+            p.poly({-0.96, -0.08, 0.5, -0.16, 1.0, 0.0, 0.5, 0.12, -0.96, 0.08}, body);                // fuselage, pointed nose
+            p.poly({-0.5, 0.04, 0.2, 0.02, -0.2, 0.36, -0.6, 0.36}, darken(body, 0.85f));             // swept wing
+            if (bomber)
+                for (int i = 0; i < 2; i++) p.ell(-0.3 + i * 0.22, 0.32, 0.12, 0.05, BLACKMETAL, true, 0.6f);  // engine pods
+            p.poly({0.2, -0.1, 0.48, -0.2, 0.64, -0.08}, rgb(120, 190, 230), true, 0.5f);              // canopy
+            p.stick(-0.7, 0.0, 0.3, -0.04, 0.05, cc, false);                                           // the owner's stripe
+            p.ell(-0.7, -0.34, 0.07, 0.07, cc, false);                                                 // on the fin
             break;
         }
         default: {  // anything new: a soldier of its era with a spear

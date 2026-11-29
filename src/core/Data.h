@@ -92,7 +92,7 @@ extern const char* RUIN_TIER_NAME[RUIN_TIERS];
 extern int g_ruinTierTech[RUIN_TIERS];
 
 // ---------------------------------------------------------------- units
-enum class UnitClass { Settler, Worker, Recon, Melee, Ranged, Mounted, Siege, Armor, Band, Nuke, Naval, Trader, Great };
+enum class UnitClass { Settler, Worker, Recon, Melee, Ranged, Mounted, Siege, Armor, Band, Nuke, Naval, Trader, Great, Air };
 
 struct UnitDef {
     std::string name, abbr;
@@ -109,11 +109,13 @@ struct UnitDef {
     int cargo = 0;           // ships: land units it can carry
     bool river = false;      // ships: shallow enough to sail up rivers
     int upgradeId = -1;      // the next unit in this unit's line (base units only)
+    bool interceptor = false;  // aircraft: rises to meet enemy air strikes within its range
     bool civilian() const { return cls == UnitClass::Settler || cls == UnitClass::Worker || cls == UnitClass::Band || cls == UnitClass::Trader || cls == UnitClass::Great; }
     bool military() const { return !civilian() && cls != UnitClass::Nuke; }
     bool ranged() const { return rstr > 0; }
     bool naval() const { return cls == UnitClass::Naval; }
-    bool landMilitary() const { return military() && !naval(); }
+    bool air() const { return cls == UnitClass::Air; }
+    bool landMilitary() const { return military() && !naval() && !air(); }
 };
 
 // ---------------------------------------------------------------- buildings
@@ -295,7 +297,7 @@ struct DataIds {
     int uElder, uGatherer, uScout, uWarband, uTinkerer, uBand, uNuke, uCaravan;
     int uGreat[GK_COUNT + 1] = {};  // the Great Primates, and the Last Human
     int bPalace, bRebirth;
-    int tCurrency, tRafts, tNavigation, tRadiology, tSalvaging, tDeciphering, tReverse, tComputing, tRebirth;
+    int tCurrency, tRafts, tNavigation, tRadiology, tSalvaging, tDeciphering, tReverse, tComputing, tRebirth, tFlight;
     int tCooking;
     int tForaging, tFission, tLaw, tBanking, tBartering;
     int tCultivation, tDigging, tWoodcraft, tIndustrial, tChemistry;

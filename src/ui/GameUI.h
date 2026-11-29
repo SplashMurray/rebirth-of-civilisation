@@ -307,6 +307,7 @@ private:
     void drawUnitFigure(int type, int owner, int sx, int sy, int r, int stride = 0);  // UIUnits.cpp
     bool unitHasFigure(int type) const;
     void drawPathPreview();
+    void drawAirPreview(const Unit& u);  // strike range, bases in reach, what a click would do
     void tileCenter(int tx, int ty, int& sx, int& sy) const;
     bool pickTile(int sx, int sy, int& tx, int& ty) const;
     void clampCamera();

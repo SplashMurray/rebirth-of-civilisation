@@ -82,6 +82,12 @@ double Game::aiTechValue(int c, int t) const {
     if (t == ID.tCurrency) v += 20;
     if (t == ID.tLaw) v += 15;
     v += aiSeafaringValue(c, t);
+    {  // the first warplanes: a new way to fight
+        bool unlocksAir = false, haveAir = false;
+        for (auto& u : g_units) if (u.techId == t && u.air() && hasNeeds(c, u.needs)) unlocksAir = true;
+        for (int u : availableUnits(c)) if (g_units[u].air()) haveAir = true;
+        if (unlocksAir && !haveAir) v += war ? 40 : 22;
+    }
     // in the later eras, everything on the road to Rebirth matters most
     if (era(c) >= 6 && aiOnRebirthPath(t)) v *= skillOf(c) >= 3 ? 1.4 : 1.2;
     if (t == ID.tRebirth) v *= 4;
@@ -374,13 +380,14 @@ void Game::aiCity(City& city) {
         return;
     }
 
-    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0, scouts = 0;
+    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0, scouts = 0, planes = 0, fighters = 0;
     for (auto& u : units) {
         if (!u.alive || u.owner != c) continue;
         const UnitDef& d = g_units[u.type];
         if (d.cls == UnitClass::Worker) workers++;
         else if (d.cls == UnitClass::Settler) settlers++;
         else if (d.naval()) ships++;
+        else if (d.air()) { planes++; if (d.interceptor) fighters++; }
         else if (d.cls == UnitClass::Recon) scouts++;
         else if (d.landMilitary()) mil++;
     }
@@ -390,6 +397,7 @@ void Game::aiCity(City& city) {
             if (d.cls == UnitClass::Settler) settlers++;
             else if (d.cls == UnitClass::Worker) workers++;
             else if (d.naval()) ships++;
+            else if (d.air()) { planes++; if (d.interceptor) fighters++; }
             else if (d.cls == UnitClass::Recon) scouts++;
             else if (d.landMilitary()) mil++;
         }
@@ -431,6 +439,12 @@ void Game::aiCity(City& city) {
              rng.chance(sk >= 2 ? 0.4 : 0.2)) {
         kind = BK_UNIT;  // a river boat to patrol the river
         id = aiBestShip(c, ships % 2 == 1, true);
+    }
+    else if (planes < aiAirWant(c, atWarAny) && airUnitsAt(city.x, city.y, c) < AIR_CAP &&
+             rng.chance(atWarAny ? 0.7 : 0.35) &&
+             aiBestAir(c, fighters * 3 < planes + 1 || aiEnemyFlies(c)) >= 0) {
+        kind = BK_UNIT;  // aircraft: about one fighter in three, more if the enemy flies
+        id = aiBestAir(c, fighters * 3 < planes + 1 || aiEnemyFlies(c));
     }
     else if (sk >= 2 && atWarAny && pd && pd->aggression >= 6 && cv.warheads == 0 && canBuild(city, BK_UNIT, ID.uNuke) && rng.chance(0.15)) {
         kind = BK_UNIT;
@@ -502,6 +516,10 @@ void Game::aiUnit(Unit& uref) {
     if (d.cls == UnitClass::Great) return;  // see aiGreat
     if (d.naval()) {
         aiNaval(U());
+        return;
+    }
+    if (d.air()) {
+        aiAir(U());
         return;
     }
     if (d.cls == UnitClass::Trader && U().carrier < 0 && U().ferryX < 0) {

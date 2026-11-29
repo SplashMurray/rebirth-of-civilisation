@@ -10,7 +10,7 @@
 namespace {
 constexpr int bit(UnitClass c) { return 1 << (int)c; }
 const int LAND = bit(UnitClass::Melee) | bit(UnitClass::Ranged) | bit(UnitClass::Mounted) | bit(UnitClass::Recon);
-const int ALLMIL = LAND | bit(UnitClass::Siege) | bit(UnitClass::Armor) | bit(UnitClass::Naval);
+const int ALLMIL = LAND | bit(UnitClass::Siege) | bit(UnitClass::Armor) | bit(UnitClass::Naval) | bit(UnitClass::Air);
 const int FERAL_XP_CAP = 30;  // beasts teach no more than this
 }  // namespace
 
@@ -22,7 +22,7 @@ std::vector<PromotionDef> g_promotions = {
     {"Woodsman", "+25% strength when fighting from forest or jungle", -1, LAND},
     {"Highlander", "+25% strength when fighting from hills", -1, LAND},
     {"City Raider", "+25% strength when attacking cities", PR_SHOCK1,
-     bit(UnitClass::Melee) | bit(UnitClass::Mounted) | bit(UnitClass::Armor) | bit(UnitClass::Siege) | bit(UnitClass::Ranged)},
+     bit(UnitClass::Melee) | bit(UnitClass::Mounted) | bit(UnitClass::Armor) | bit(UnitClass::Siege) | bit(UnitClass::Ranged) | bit(UnitClass::Air)},
     {"Medic", "This unit and your units next to it heal 10 HP more each turn", PR_GUARD1, bit(UnitClass::Melee) | bit(UnitClass::Recon) | bit(UnitClass::Ranged)},
     {"Swift", "+1 movement", -2, bit(UnitClass::Mounted) | bit(UnitClass::Recon) | bit(UnitClass::Armor) | bit(UnitClass::Naval)},
     {"Keen Eyes", "+1 sight", -1, bit(UnitClass::Recon) | bit(UnitClass::Naval) | bit(UnitClass::Ranged) | bit(UnitClass::Melee)},

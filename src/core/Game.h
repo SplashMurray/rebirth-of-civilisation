@@ -96,6 +96,7 @@ struct Unit {
     int xp = 0;           // experience from battle (see Promotions.cpp)
     uint32_t promos = 0;  // promotions taken (bit per PromoId)
     int religion = -1;    // a Missionary's faith
+    int interceptTurn = -1;  // aircraft: the last turn this fighter rose to intercept
 };
 
 enum PromoId { PR_SHOCK1, PR_SHOCK2, PR_GUARD1, PR_GUARD2, PR_WOODSMAN, PR_HIGHLANDER, PR_RAIDER, PR_MEDIC, PR_SWIFT, PR_SIGHT, PR_SEALEGS, PR_COUNT };
@@ -441,7 +442,7 @@ public:
     // Bigger maps give each species more room and bigger empires, so (as in Civilization) research,
     // traditions and the Rebirth Project cost more on them. Derived from the map size, not saved.
     int mapCostPct() const { static const int P[] = {100, 130, 170}; return P[std::clamp(settings.mapSize, 0, 2)]; }
-    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 126 / 10000); }  // +26%: Great Primates (born and bought), happier cities and the World Council speed things up
+    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 124 / 10000); }  // +24%: Great Primates (born and bought), happier cities and the World Council speed things up
     int techCost(int t) const { return researchCost(g_techs[t].cost); }
     int traitCost(int t, int k) const { return sc(g_traits[t].cost[k]); }
     int statWars = 0, statCaptures = 0, statRazes = 0, statNukes = 0;  // diagnostics only (not saved)
@@ -656,6 +657,19 @@ public:
     bool canEmbark(int c, int x, int y) const;
     bool isCoastal(int x, int y) const;  // next to water
     void aiNaval(Unit& u);
+    // aircraft (Air.cpp)
+    static const int AIR_CAP = 4;  // aircraft one city can base
+    int airUnitsAt(int x, int y, int c, int exclude = -1) const;
+    int rebaseRange(const Unit& u) const;
+    bool canRebase(const Unit& u, int x, int y, std::string* why = nullptr) const;
+    bool rebase(Unit& u, int x, int y);
+    double flakStrength(int attacker, int tx, int ty) const;
+    const Unit* interceptorFor(int c, int tx, int ty) const;
+    bool airIntercept(Unit& u, int tx, int ty, CombatResult& res);
+    int aiBestAir(int c, bool fighter) const;
+    int aiAirWant(int c, bool warNow) const;
+    bool aiEnemyFlies(int c) const;
+    void aiAir(Unit& u);
     // exploring (AIExplore.cpp)
     int unknownAround(int c, int x, int y, int r) const;
     bool aiExploreTarget(const Unit& u, int& tx, int& ty, int maxSteps) const;

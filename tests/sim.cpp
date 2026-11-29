@@ -35,6 +35,7 @@ static void invariants(Game& g) {
             auto& b = g.units[j];
             if (!b.alive || a.x != b.x || a.y != b.y) continue;
             if (a.owner == b.owner && (a.carrier >= 0 || b.carrier >= 0)) continue;  // aboard a ship
+            if (g_units[a.type].air() || g_units[b.type].air()) continue;  // aircraft: checked below
             CHECK(a.owner == b.owner, "enemy units stacked %d %d at %d,%d", a.owner, b.owner, a.x, a.y);
             auto layer = [](const UnitDef& d) { return d.cls == UnitClass::Great ? 3 : d.civilian() ? 0 : d.naval() ? 2 : 1; };
             CHECK(layer(g_units[a.type]) != layer(g_units[b.type]) || layer(g_units[a.type]) == 3, "illegal stack %s + %s", g_units[a.type].name.c_str(),
@@ -43,6 +44,13 @@ static void invariants(Game& g) {
     }
     for (auto& u : g.units)
         if (u.alive && g_units[u.type].naval()) CHECK(g.cargoCount(u) <= g_units[u.type].cargo, "ship overloaded %s", g_units[u.type].name.c_str());
+    // aircraft: only in their own cities, never more than a city can base
+    for (auto& u : g.units)
+        if (u.alive && g_units[u.type].air()) {
+            const City* ci = g.cityAt(u.x, u.y);
+            CHECK(ci && ci->owner == u.owner, "aircraft away from its own city type=%s", g_units[u.type].name.c_str());
+            CHECK(g.airUnitsAt(u.x, u.y, u.owner) <= Game::AIR_CAP, "too many aircraft in one city");
+        }
     for (auto& c : g.cities) {
         if (!c.alive) continue;
         CHECK(c.pop >= 1, "pop < 1");
