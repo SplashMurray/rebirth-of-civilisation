@@ -402,8 +402,8 @@ bool Game::nomadDisaster(int c) {
             pressure("Bitter cold", PC_ECOLOGY, 15, 3, 6);
             break;
         default: {
-            int ft = unitIndex(turn < dur(90) ? "Feral Dogs" : "Mutant Hounds");
-            if (!warHappened) ft = unitIndex("Feral Dogs");
+            int ft = feralType(b.owner);
+            if (ft == unitIndex("Rogue Machines")) ft = unitIndex("Mutant Hounds");  // bands still wander in the wild
             int made = 0;
             for (int tries = 0; tries < 40 && made < 1; tries++) {
                 auto cand = ring(bx, by, 5);

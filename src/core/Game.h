@@ -992,6 +992,7 @@ public:
 
     // ---- ferals
     void feralTurn();
+    int feralType(int c) const;  // the wildlife a people faces: as dangerous as its soldiers can handle (c < 0: the world's median)
 
     // ---- AI (AI.cpp)
     void aiTurn(int c);

@@ -496,7 +496,7 @@ void initData() {
          "a primate."},
         // hostile wildlife and leftovers of humanity (never buildable, primate == -2)
         {"Feral Dogs", "FD", 0, 7, 0, 0, 2, "", UC::Melee, "", -2, "Packs of former pets, gone wild."},
-        {"Mutant Hounds", "MH", 0, 20, 0, 0, 3, "", UC::Melee, "", -2, "Radiation has made them huge."},
+        {"Mutant Hounds", "MH", 0, 16, 0, 0, 2, "", UC::Melee, "", -2, "Radiation has made them huge."},
         {"Rogue Machines", "RM", 0, 42, 0, 0, 2, "", UC::Armor, "", -2, "Human war machines still following their last orders."},
     };
     for (auto& u : g_units) u.techId = needTech(u.tech);

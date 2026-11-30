@@ -298,7 +298,7 @@ bool Game::triggerDisaster(int c, int type) {
         }
         case DS_MIGRATION: {
             City& ci = cities[mine[rng.range((int)mine.size())]];
-            int ft = unitIndex(turn < dur(90) ? "Feral Dogs" : turn < dur(190) ? "Mutant Hounds" : "Rogue Machines");
+            int ft = feralType(c);
             int want = 3 + (era(c) >= 4 ? 1 : 0), made = 0;
             for (int tries = 0; tries < 60 && made < want; tries++) {
                 auto cand = ring(ci.x, ci.y, 5);

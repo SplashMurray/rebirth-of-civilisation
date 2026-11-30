@@ -690,6 +690,29 @@ void Game::decayFallout() {
 }
 
 // ------------------------------------------------------------ ferals
+// What roams the wilds grows more dangerous only as the peoples' soldiers do: dogs while spears and clubs are
+// the best they have, mutant hounds once their best can stand up to them, and the old machines only when
+// they field modern armies.
+int Game::feralType(int c) const {
+    auto best = [&](int o) {
+        int b = 0;
+        for (int t : availableUnits(o))
+            if (g_units[t].landMilitary() && !g_units[t].ranged() && g_units[t].primate != -2) b = std::max(b, g_units[t].str);
+        return b;
+    };
+    int s = 0;
+    if (c >= FIRST_PRIMATE_CIV) s = best(c);
+    else {
+        std::vector<int> v;
+        for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++)
+            if (civs[o].alive && isMajor(o)) v.push_back(best(o));
+        if (!v.empty()) { std::sort(v.begin(), v.end()); s = v[v.size() / 2]; }
+    }
+    if (!warHappened || s < 17) return unitIndex("Feral Dogs");  // hounds (16) only once Iron Blades (17) or better can meet them
+    if (s < 36) return unitIndex("Mutant Hounds");
+    return unitIndex("Rogue Machines");
+}
+
 void Game::feralTurn() {
     if (!warHappened) return;
     int count = 0;
@@ -717,8 +740,11 @@ void Game::feralTurn() {
             for (auto& b : units)  // nor right next to wandering bands
                 if (b.alive && g_units[b.type].cls == UnitClass::Band && dist(b.x, b.y, x, y) < 6) nearCity = true;
             if (nearCity) continue;
-            int type = unitIndex(turn < dur(90) ? "Feral Dogs" : turn < dur(190) ? "Mutant Hounds" : "Rogue Machines");
-            spawnUnit(CIV_FERAL, type, x, y);
+            // whoever is nearest will meet it: match it to them
+            int near = -1, nd = 1 << 20;
+            for (auto& ci : cities)
+                if (ci.alive && ci.owner >= FIRST_PRIMATE_CIV && dist(ci.x, ci.y, x, y) < nd) { nd = dist(ci.x, ci.y, x, y); near = ci.owner; }
+            spawnUnit(CIV_FERAL, feralType(near >= 0 && nd <= 12 ? near : -1), x, y);
             break;
         }
     }
