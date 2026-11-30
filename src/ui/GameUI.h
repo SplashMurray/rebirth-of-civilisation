@@ -39,7 +39,7 @@ public:
 
     // ---- used by tests / screenshot tool
     enum Screen { SCR_TITLE, SCR_SETUP, SCR_GAME };
-    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL };
+    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE };
     Screen screen = SCR_TITLE;
     Overlay overlay = OV_NONE;
     std::unique_ptr<Game> game;
@@ -219,6 +219,19 @@ private:
     void renderMenu();
     void uiScaleControl(int x, int y, int w);
     void renderHelp();
+    // ---- the palace (UIPalace.cpp)
+    void renderPalace();
+    void drawPalace(const std::vector<int>& pal, int x, int y, int w, int h, int highlight, std::vector<std::array<int, 4>>* areas);
+    int palacePart = -1, palacePreview = -1;
+    // ---- the timeline (UITimeline.cpp)
+    void openTimeline();
+    void renderTimeline();
+    void tlSeek(int i);
+    int tlIdx = 0, tlBuilt = -1, tlSpeed = 1, tlTab = 0, tlStat = 0, tlLastMs = 0;
+    bool tlPlay = false;
+    double tlAcc = 0;
+    std::vector<int8_t> tlOwner;
+    std::map<int, HistCity> tlCities;
     static const char* helpText();
     void openHelpAt(const std::string& heading);
     void renderLog();

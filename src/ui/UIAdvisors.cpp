@@ -109,6 +109,8 @@ std::vector<GameUI::Advice> GameUI::gatherAdvice() {
         else if (c->happy <= c->unhappy && c->pop >= 5) add(0, 40, c->name + " cannot grow: it has no happiness to spare.", showCity(c->id), "Open city");
         else if (m == MOOD_CELEBRATING) add(0, 8, c->name + " is celebrating (+10% Food and Gold).", showCity(c->id), "Open city");
     }
+    if (me.palaceFavours > 0)
+        add(0, 78, "Our people wish to honour you with an addition to your palace.", [this] { overlay = OV_PALACE; palacePart = -1; }, "Palace");
     if (!mine.empty() && workers == 0) add(0, 60, "We have no Gatherers. Train one to farm, mine and build roads.", showCity(mine[0]->id), "Open city");
     if (!mine.empty() && elders == 0 && (int)mine.size() < 4 + g.settings.mapSize * 2 && g.turn > 0) {
         bool building = false, can = false;

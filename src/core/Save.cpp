@@ -5,7 +5,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 35;
+const int SAVE_VERSION = 37;
 
 struct Archive {
     bool writing;
@@ -57,6 +57,9 @@ struct Archive {
     void io(Color& c) { io(c.r); io(c.g); io(c.b); }
     void io(TempPressure& t) { io(t.name); io(t.cat); io(t.value); io(t.turns); }
     void io(Agreement& ag) { io(ag.kind); io(ag.a); io(ag.b); io(ag.until); io(ag.value); }
+    void io(HistEvent& e) { io(e.turn); io(e.kind); io(e.civ); io(e.other); io(e.x); io(e.y); io(e.text); }
+    void io(HistCity& c) { io(c.id); io(c.owner); io(c.x); io(c.y); }
+    void io(HistTurn& h) { io(h.turn); io(h.date); io(h.stats); io(h.tiles); io(h.cities); }
     template <class T> void io(std::vector<T>& v) {
         long long n = (long long)v.size();
         num(n);
@@ -134,6 +137,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(c.traits); a.io(c.evoGoal); a.io(c.evoPool); a.io(c.evoRate); a.io(c.battles);
         a.io(c.tempPressures); a.io(c.lastDisaster); a.io(c.aiSkill);
         a.io(c.grievance); a.io(c.goodwill); a.io(c.peaceUntil); a.io(c.denouncedUntil); a.io(c.lastOffer); a.io(c.embargo); a.io(c.dealsMade); a.io(c.backstabs); a.io(c.conduct); a.io(c.genocides); a.io(c.lastGenocide); a.io(c.lessons);
+        a.io(c.palace); a.io(c.palaceFavours); a.io(c.palaceEra); a.io(c.palacePopStep); a.io(c.palaceWonders); a.io(c.palaceCaps); a.io(c.palaceBuilt);
         a.io(c.warheads); a.io(c.nukesLaunched); a.io(c.timesNuked); a.io(c.citiesCaptured); a.io(c.citiesLost); a.io(c.bandSplits);
         a.io(c.disastersSuffered); a.io(c.warsDeclared); a.io(c.falloutCleaned); a.io(c.maxBand); a.io(c.shipsSunk); a.io(c.unitsUpgraded); a.io(c.unitsFerried); a.io(c.promotions);
         a.io(c.routesMade); a.io(c.routesPlundered); a.io(c.bestRoad); a.io(c.naturalsFound); a.io(c.riverSailed); a.io(c.weariness); a.io(c.mostCelebrating); a.io(c.mostLuxuries);
@@ -173,6 +177,7 @@ void ioGame(Archive& a, Game& g) {
     if (!a.writing) g.log.assign((size_t)std::max(0LL, nl), Notification());
     for (auto& n : g.log) { a.io(n.turn); a.io(n.text); a.io(n.x); a.io(n.y); if (!a.writing) n.cat = classifyNote(n.text); }
     a.io(g.agreements);
+    a.io(g.history); a.io(g.histEvents); a.io(g.histOwner); a.io(g.histCityOwner);
     long long nr = (long long)g.routes.size();
     a.num(nr);
     if (!a.writing) g.routes.assign((size_t)std::max(0LL, nr), TradeRoute());

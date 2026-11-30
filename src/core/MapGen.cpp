@@ -528,4 +528,9 @@ void Game::newGame(const GameSettings& s) {
           "Only when your species has evolved Speech and discovered Cultivation can a band settle down and found your first city.");
     notify(v, "The year is 2032. Humanity is on the brink of nuclear war.");
     }
+    history.clear();
+    histEvents.clear();
+    histOwner.clear();
+    histCityOwner.clear();
+    recordHistory();
 }

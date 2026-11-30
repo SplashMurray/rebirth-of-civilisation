@@ -65,6 +65,7 @@ void Game::declareWar(int a, int b) {
     bool friends = hasAgreement(AG_FRIENDSHIP, a, b) || hasAgreement(AG_DEFENSIVE, a, b);
     if (a >= FIRST_PRIMATE_CIV && b >= FIRST_PRIMATE_CIV) addConduct(a, warConductCost(a, b) + (friends ? 10 : 0));  // judged before the war begins
     civs[a].war[b] = civs[b].war[a] = 1;
+    if (isMajor(a) && isMajor(b)) histEvent(HK_WAR, a, b, -1, -1, "The " + civs[a].name + " declared war on the " + civs[b].name + ".");
     statWars++;
     civs[a].warsDeclared++;
     civs[a].warSince[b] = civs[b].warSince[a] = turn;
@@ -124,6 +125,7 @@ void Game::makePeace(int a, int b) {
     if (!civs[a].war[b]) return;
     civs[a].war[b] = civs[b].war[a] = 0;
     civs[a].warSince[b] = civs[b].warSince[a] = turn;
+    if (isMajor(a) && isMajor(b)) histEvent(HK_PEACE, a, b, -1, -1, "The " + civs[a].name + " and the " + civs[b].name + " made peace.");
     if (a >= FIRST_PRIMATE_CIV && b >= FIRST_PRIMATE_CIV) {
         addConduct(a, -1);  // making peace
         addConduct(b, -1);
@@ -230,6 +232,7 @@ void Game::endTurn() {
     for (int c = FIRST_PRIMATE_CIV - 1; c < (int)civs.size(); c++)
         if (civs[c].alive) beginTurn(c);
     updateAllVisibility();
+    recordHistory();
 }
 
 void Game::processCiv(int c) {
@@ -238,7 +241,7 @@ void Game::processCiv(int c) {
         processUnitsEndOfTurn(c);
         return;
     }
-    if (isMajor(c)) wearinessTurn(c);
+    if (isMajor(c)) { wearinessTurn(c); palaceTurn(c); }
     int sci = 0, cult = 0, gold = 0, prod = 0, faith = 0, sciRaw = 0;
     for (auto& ci : cities) {
         if (!ci.alive || ci.owner != c) continue;
@@ -375,6 +378,7 @@ void Game::processCity(City& city) {
                     done = true;
                     if (bd.wonder) {
                         wonderCity[city.buildId] = city.id;
+                        histEvent(HK_WONDER, c, -1, city.x, city.y, "The " + civs[c].name + " completed " + (bd.name.rfind("The ", 0) == 0 ? "t" + bd.name.substr(1) : "the " + bd.name) + " in " + city.name + ".");
                         for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++)
                             if (o != c && civs[o].alive && civs[o].met[c]) notify(o, "The " + civs[c].name + " have completed the " + bd.name + ".");
                         popup(c, POP_WONDER, "Wonder Completed", "The " + bd.name + " has been completed in " + city.name + ".\n\n" + bd.desc, city.x, city.y);
@@ -388,6 +392,7 @@ void Game::processCity(City& city) {
                             gameOver = true;
                             winner = c;
                             victoryType = "Rebirth";
+                            histEvent(HK_VICTORY, c, -1, city.x, city.y, "The " + civs[c].name + " completed the Rebirth Project: a Rebirth victory.");
                             for (int v : viewers())
                                 if (v != c) popup(v, POP_DEFEAT, "Defeat", "The " + civs[c].name + " have completed the Rebirth Project and will lead the new civilisation.");
                             popup(c, POP_VICTORY, "Victory: Rebirth of Civilisation",
@@ -614,6 +619,7 @@ void Game::humanNews() {
 
 void Game::triggerNuclearWar() {
     warHappened = true;
+    histEvent(HK_FALL, -1, -1, -1, -1, "The Fall: humanity destroyed itself in a nuclear war.");
     markResourcesDirty();
     civs[CIV_HUMANS].alive = false;
     for (auto& t : tiles) if (t.owner == CIV_HUMANS) t.owner = -1;
@@ -749,6 +755,7 @@ void Game::checkElimination() {
             if (u.alive && u.owner == c && (g_units[u.type].cls == UnitClass::Settler || g_units[u.type].cls == UnitClass::Band)) settler = true;
         if (settler) continue;
         cv.alive = false;
+        if (!cv.minor) histEvent(HK_GONE, c, -1, -1, -1, "The " + cv.name + " were wiped out.");
         for (auto& u : units) if (u.alive && u.owner == c) killUnit(u);
         for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++)
             if (o != c && civs[o].alive && (!cv.minor || civs[o].met[c]))
@@ -772,6 +779,7 @@ void Game::checkVictory() {
         gameOver = true;
         winner = c;
         victoryType = type;
+        histEvent(HK_VICTORY, c, -1, -1, -1, "The " + civs[c].name + " won a " + type + " victory.");
         if (c == player || human(c)) popup(c, POP_VICTORY, type + " Victory!", text);
         for (int v : viewers())
             if (v != c) popup(v, POP_DEFEAT, "Defeat", "The " + civs[c].name + " have achieved a " + type + " victory.\n\n" + text);

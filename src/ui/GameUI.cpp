@@ -212,7 +212,7 @@ bool GameUI::tick(int ms) {
             if (achBanners.size() != before) redraw = true;
         }
     }
-    if (screen == SCR_GAME && (nukeMode || nukeArmX >= 0 || strikeCity >= 0)) redraw = true;
+    if (screen == SCR_GAME && (nukeMode || nukeArmX >= 0 || strikeCity >= 0 || (overlay == OV_TIMELINE && tlPlay))) redraw = true;
     if (screen == SCR_GAME && selUnit >= 0 && overlay == OV_NONE) redraw = true;  // pulsing selection
     if (screen == SCR_GAME && (!glides.empty() || !fxs.empty())) redraw = true;  // units moving, combat effects
     if (screen == SCR_GAME && animOn && hs >= 16 && overlay != OV_TECH && animMs / 66 != (animMs - ms) / 66) redraw = true;  // water, ~15 fps
@@ -495,6 +495,8 @@ void GameUI::renderGame() {
         case OV_EMPIRE: renderEmpire(); break;
         case OV_RELIGION: renderReligion(); break;
         case OV_COUNCIL: renderCouncil(); break;
+        case OV_TIMELINE: renderTimeline(); break;
+        case OV_PALACE: renderPalace(); break;
         case OV_ADVISORS: renderAdvisors(); break;
         case OV_TRADE: renderTrade(); break;
         case OV_ROUTES: renderRoutes(); break;
@@ -2395,7 +2397,7 @@ void GameUI::uiScaleControl(int x, int y, int w) {
 }
 
 void GameUI::renderMenu() {
-    int pw = 340, ph = 628, px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
+    int pw = 340, ph = 628 + (game && game->gameOver ? 48 : 0), px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
     hot(0, 0, W, H, [this] { overlay = OV_NONE; });
     panel(px, py, pw, ph);
     cv->text(px + pw / 2, py + 16, "Menu", 24, C_TEXT, AL_CENTER, true);
@@ -2406,6 +2408,7 @@ void GameUI::renderMenu() {
     b("Load Game (Ctrl+L)", [this] { loadGame(); });
     b("How to Play (F1)", [this] { overlay = OV_HELP; helpScroll = 0; });
     b("Achievements", [this] { overlay = OV_ACHIEVEMENTS; achScroll = 0; });
+    if (game && game->gameOver) b("Timeline", [this] { openTimeline(); });
     uiScaleControl(px + 30, y, pw - 60);
     y += 44;
     volumeControl(px + 30, y, pw - 60, "Music", musicVol);
@@ -2518,6 +2521,13 @@ const char* GameUI::helpText() {
         "NUCLEAR WEAPONS  Nuclear Fission lets a city build a Nuclear Warhead (needs Uranium). Warheads wait in your silos: click the warhead "
         "count on the top bar, pick a tile within 12 of one of your cities and confirm. Everything next to the blast is destroyed, cities are "
         "wrecked, fallout spreads, your victims declare war and others who know you may join them.\n"
+        "THE PALACE  Your people honour you by adding to your palace: for your first city, each new era, each wonder, each new height of "
+        "population and your first victories in battle. Open it from the Empire screen, click a part - the Great Hall, towers, wings, "
+        "gardens, courtyard or outer wall - and build or rebuild it in the style of any era your people have reached. It is purely for show.\n"
+        "THE TIMELINE  When a game ends, the Timeline (from the victory screen or the Menu) replays the whole history of the world: the map "
+        "turn by turn as borders spread and cities rise, change hands and fall, with the great events of each age - and graphs of every "
+        "people's score, cities, population, land, gold, science, culture, faith, military strength, technologies and wonders. Space plays "
+        "and pauses; the arrow keys step a turn.\n"
         "ACHIEVEMENTS  Earned across all your games and kept in your profile - see Achievements on the title screen or in the menu.\n"
                 "DISASTERS  Wildfires, droughts, floods, epidemics, earthquakes, harsh winters, reactor leaks and predator migrations strike at random - "
         "but which ones depends on where you live: forests burn, coasts flood, crowded cities catch disease, ruined reactors leak. Each one hurts, "
@@ -2764,6 +2774,8 @@ void GameUI::renderPopup() {
             cv->text(tx + 330, y, std::to_string(g.score(c)), 14, C_TEXT, AL_RIGHT, true);
             y += 20;
         }
+        button(px + pw - 540, py + ph - 52, 150, 38, "Timeline", true, [this] { closePopup(); openTimeline(); }, "Replay the whole game and see how every people fared",
+               rgb(110, 90, 40), 15);
         button(px + pw - 380, py + ph - 52, 170, 38, "Continue Playing", true, [this] { closePopup(); }, "", rgb(50, 90, 60), 15);
         button(px + pw - 200, py + ph - 52, 180, 38, "Main Menu", true, [this] { closePopup(); screen = SCR_TITLE; }, "", C_PANEL2, 15);
         return;
@@ -3263,6 +3275,13 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         return;
     }
     double pan = 60;
+    if (overlay == OV_TIMELINE) {  // space plays, arrows step
+        int n = (int)game->history.size();
+        if (k == KEY_SPACE) { if (!tlPlay && tlIdx >= n - 1) tlSeek(0); tlPlay = !tlPlay; }
+        if (k == KEY_LEFT) { tlPlay = false; tlSeek(tlIdx - 1); }
+        if (k == KEY_RIGHT) { tlPlay = false; tlSeek(tlIdx + 1); }
+        return;
+    }
     if (overlay == OV_TECH) {
         if (k == KEY_LEFT) techScroll -= 200;
         if (k == KEY_RIGHT) techScroll += 200;

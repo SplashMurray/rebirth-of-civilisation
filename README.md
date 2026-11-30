@@ -62,6 +62,8 @@ Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beli
 * Walled cities strike back: once a turn, at a target you choose, until their walls are breached.
 * Spotter towers, observation balloons and drones that let archers and siege engines fire a tile further, as do hills.
 * Peace treaties that cede or return cities; handing back conquered land counts as peacekeeping.
+* An end-of-game timeline that replays the world turn by turn, with power graphs for every people.
+* A palace your people add to as your civilisation grows, in the style of any era you have reached.
 * Just wars and a war conduct score from warmonger to peacekeeper; conquered peoples can be occupied, enslaved, wiped out or liberated.
 * Air power from Flight: fighters that intercept enemy raids, bombers that strike from their bases, and later jets.
 * Feral packs and rogue war machines roaming the wastelands.

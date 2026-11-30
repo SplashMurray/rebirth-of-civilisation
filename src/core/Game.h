@@ -174,6 +174,10 @@ struct TempPressure {
     int turns = 0;
 };
 
+// The palace (Palace.cpp): the people honour their leader by adding to it, one part at a time, in the
+// style of any era they have reached
+enum PalacePart { PAL_HALL, PAL_LTOWER, PAL_RTOWER, PAL_LWING, PAL_RWING, PAL_LGARDEN, PAL_RGARDEN, PAL_COURT, PAL_WALL, PAL_COUNT };
+
 struct Civ {
     int id = 0;
     int primate = -1;
@@ -225,6 +229,9 @@ struct Civ {
     std::vector<int> embargo;         // 1: we refuse all trade with them
     int dealsMade = 0, backstabs = 0;
     int lessons = 0;                  // the War Chief's lessons already given (bits; see UIAdvisors.cpp)
+    std::vector<int> palace = std::vector<int>(PAL_COUNT, 0);  // each part's style (an era; 0: not built)
+    int palaceFavours = 0;            // additions the people wish to make, waiting for the leader's choice
+    int palaceEra = 0, palacePopStep = 0, palaceWonders = 0, palaceCaps = 0, palaceBuilt = 0;  // what has been rewarded so far
     int conduct = 0;                  // war conduct: above 0 a warmonger, below 0 a peacekeeper (-100..100, see Conquest.cpp)
     int genocides = 0, lastGenocide = -10000;
     // minor tribes: the tribe's own state...
@@ -348,6 +355,22 @@ struct Deal {
     int a = -1, b = -1;  // a proposes to b
     std::vector<DealItem> items;
     bool demand = false; // a tribute demand: refusing it angers them
+};
+
+// The history of a game, recorded every turn for the end-game timeline (History.cpp)
+enum HistStat { HS_SCORE, HS_CITIES, HS_POP, HS_LAND, HS_GOLD, HS_SCIENCE, HS_CULTURE, HS_FAITH, HS_MILITARY, HS_TECHS, HS_WONDERS, HS_ERA, HS_COUNT };
+enum HistKind { HK_FOUND, HK_CAPTURE, HK_RAZE, HK_TRANSFER, HK_WONDER, HK_WAR, HK_PEACE, HK_RELIGION, HK_NUKE, HK_FALL, HK_ERA, HK_GONE, HK_VICTORY, HK_COUNT };
+struct HistEvent {
+    int turn = 0, kind = 0, civ = -1, other = -1, x = -1, y = -1;
+    std::string text;
+};
+struct HistCity { int id = 0, owner = -1, x = 0, y = 0; };  // owner -1: the city is gone
+struct HistTurn {
+    int turn = 0;
+    std::string date;
+    std::vector<int> stats;              // civs x HS_COUNT
+    std::vector<int> tiles;              // pairs: tile index, new owner (-1 none)
+    std::vector<HistCity> cities;        // cities founded, changing hands or gone this turn
 };
 
 // What a notification is about, so the player can choose which to see.
@@ -822,6 +845,19 @@ public:
     const std::vector<uint8_t>& aiRoadWant(int c) const;
     mutable std::vector<std::vector<uint8_t>> roadWant;  // AI: road plans per civ (cache, not saved)
     mutable std::vector<int> roadWantTurn;
+    // the timeline (History.cpp)
+    std::vector<HistTurn> history;
+    std::vector<HistEvent> histEvents;
+    std::vector<int8_t> histOwner;       // tile owners as last recorded
+    std::vector<int> histCityOwner;      // city owners as last recorded (-2 never seen, -1 gone)
+    void recordHistory();
+    void palaceTurn(int c);                     // new favours for great moments
+    bool canBuildPalace(int c, int part, int style, std::string* why = nullptr) const;
+    bool buildPalace(int c, int part, int style);
+    static const char* palacePartName(int part);
+    void histEvent(int kind, int civ, int other, int x, int y, const std::string& text);
+    int histStat(int c, int stat) const;  // the value of a stat now
+    static const char* histStatName(int stat);
     std::vector<Deal> offers;        // AI proposals waiting for the player's answer (not saved)
     int opinion(int c, int o, std::vector<std::pair<std::string, int>>* why = nullptr) const;  // c's view of o
     int attitude(int c, int o) const;  // -2 hostile, -1 unfriendly, 0 neutral, 1 friendly, 2 close

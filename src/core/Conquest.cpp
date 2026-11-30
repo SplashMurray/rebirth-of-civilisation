@@ -174,6 +174,7 @@ bool Game::chooseCityFate(City& city, int fate) {
 // Hand a city to another people without a fight (liberation, or a people rising against its masters)
 void Game::transferCity(City& city, int to) {
     int from = city.owner;
+    histEvent(HK_TRANSFER, to, from, city.x, city.y, city.name + " passed from the " + civs[from].name + " to the " + civs[to].name + ".");
     markResourcesDirty();
     allyResTurn = -1;
     for (auto& u : units)

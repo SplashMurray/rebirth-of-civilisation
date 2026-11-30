@@ -26,6 +26,11 @@ void GameUI::renderEmpire() {
     panel(px, py, pw, ph);
     cv->text(px + 20, py + 12, "Empire Overview", 24, C_TEXT, AL_LEFT, true);
     button(px + pw - 40, py + 10, 28, 28, "X", true, [this] { overlay = OV_NONE; }, "Close (Esc)");
+    {
+        int fav = g.civs[p].palaceFavours;
+        button(px + pw - 200, py + 10, 150, 28, fav > 0 ? "Palace (" + std::to_string(fav) + ")" : "Palace", true, [this] { overlay = OV_PALACE; palacePart = -1; },
+               fav > 0 ? "Your people wish to add to your palace" : "See your palace", fav > 0 ? rgb(110, 90, 40) : rgb(46, 56, 72), 14);
+    }
 
     std::vector<City*> cs;
     for (auto& c : g.cities)

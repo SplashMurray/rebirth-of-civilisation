@@ -1097,6 +1097,7 @@ void Game::captureCity(City& city, int newOwner) {
     if (city.pop <= 1 && !city.origCapital) {
         notify(old, city.name + " has been razed to the ground!", city.x, city.y);
         notify(newOwner, "You razed " + city.name + ".", city.x, city.y);
+        histEvent(HK_RAZE, newOwner, old, city.x, city.y, "The " + civs[newOwner].name + " razed " + city.name + ".");
         statRazes++;
         if (isMajor(old) && isMajor(newOwner) && city.origOwner != newOwner) addConduct(newOwner, 8);
         civs[newOwner].citiesCaptured++;
@@ -1106,6 +1107,7 @@ void Game::captureCity(City& city, int newOwner) {
         for (size_t b = 0; b < g_buildings.size(); b++) if (wonderCity[b] == city.id) wonderCity[b] = -2;  // lost forever
     } else {
         statCaptures++;
+        histEvent(HK_CAPTURE, newOwner, old, city.x, city.y, "The " + civs[newOwner].name + " took " + city.name + " from the " + civs[old].name + ".");
         civs[newOwner].citiesCaptured++;
         if (old >= 0) civs[old].citiesLost++;
         if (old >= FIRST_PRIMATE_CIV && newOwner >= FIRST_PRIMATE_CIV) civs[old].grievance[newOwner] += 20;

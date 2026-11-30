@@ -36,6 +36,7 @@ bool Game::launchNuke(int c, int x, int y) {
                 if (o != c && isMajor(o)) civs[o].grievance[c] += 30;
     }
     statNukes++;
+    histEvent(HK_NUKE, c, -1, x, y, "The " + cv.name + " detonated a nuclear warhead.");
     blasts.push_back({x, y});
 
     // who was hit?
