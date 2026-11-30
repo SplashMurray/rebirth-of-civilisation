@@ -250,6 +250,17 @@ bool Game::dealItemValid(const Deal& d, const DealItem& it, std::string* why) co
         case DI_PEACE:
             if (!atWarNow) return fail("You are not at war");
             return true;
+        case DI_CITY: {
+            if (it.value < 0 || it.value >= (int)cities.size()) return fail("Not possible");
+            const City& ci = cities[it.value];
+            if (!ci.alive || ci.owner != giver) return fail("That city is no longer theirs to give");
+            if (ci.capital || civs[giver].capital == ci.id) return fail("A capital is never ceded");
+            if (!atWarNow) return fail("Cities change hands only in a peace treaty");
+            bool peace = false;
+            for (auto& o : d.items) if (o.kind == DI_PEACE) peace = true;
+            if (!peace) return fail("Add peace: cities change hands only in a peace treaty");
+            return true;
+        }
         case DI_WAR_ON: {
             int x = it.value;
             if (x == a || x == b || x < FIRST_PRIMATE_CIV || !civs[x].alive) return fail("Not possible");
@@ -358,6 +369,16 @@ double Game::dealValue(int c, const Deal& d, std::string* why) const {
                 v += 10 + (pd ? pd->friendliness : 0);
                 break;
             case DI_PEACE: v += peaceValue(c, o); break;
+            case DI_CITY: {
+                const City& ci = cities[it.value];
+                double w = cityWorth(c, ci);
+                if (gets) v += w;
+                else {  // giving up land comes hard - except what was taken from them in the first place
+                    { int hr = holyCityReligion(ci); if (hr >= 0 && religions[hr].founder == c) return refuse("We will never give up our holy city"); }
+                    v -= w * (cityReturns(ci, o) ? 0.4 : 1.1);
+                }
+                break;
+            }
             case DI_WAR_ON: {
                 int x = it.value;
                 if (gives) {
@@ -393,7 +414,30 @@ bool Game::executeDeal(const Deal& d) {
     for (auto& it : d.items) if (!dealItemValid(d, it)) return false;
     int a = d.a, b = d.b;
     int until = turn + dealTurns();
+    // cities first, so the peace that follows sends each side's soldiers home from the new borders
     for (auto& it : d.items) {
+        if (it.kind != DI_CITY) continue;
+        City& ci = cities[it.value];
+        int giver = it.from, taker = it.from == a ? b : a;
+        bool back = cityReturns(ci, taker);
+        transferCity(ci, taker);
+        ci.fate = FATE_OCCUPY;
+        ci.fateOpen = false;
+        ci.rule = RULE_FREE;
+        ci.ruleUntil = 0;
+        ci.conqueredFrom = giver;
+        ci.capturedPop = 0;
+        ci.hp = std::max(ci.hp, cityMaxHP(ci) / 2);
+        if (back) {  // returning what was taken: the mark of a peacemaker
+            addConduct(giver, -10);
+            civs[taker].grievance[giver] = std::max(0, civs[taker].grievance[giver] - 25);
+        } else addConduct(taker, 6);  // land taken by treaty is still land taken
+        for (int v : viewers())
+            if (civs[v].met[giver] || v == taker)
+                notify(v, "By treaty, the " + civs[giver].name + (back ? " returned " : " ceded ") + ci.name + " to the " + civs[taker].name + ".", ci.x, ci.y);
+    }
+    for (auto& it : d.items) {
+        if (it.kind == DI_CITY) continue;
         int giver = it.from, taker = it.from == a ? b : a;
         switch (it.kind) {
             case DI_GOLD:
@@ -434,6 +478,10 @@ std::string Game::dealItemText(const DealItem& it, int viewer) const {
         case DI_DEFENSIVE: return "Defensive pact (" + std::to_string(dur(50)) + " turns)";
         case DI_FRIENDSHIP: return "Declaration of friendship (" + std::to_string(dur(50)) + " turns)";
         case DI_PEACE: return "Peace, with a " + std::to_string(dur(10)) + "-turn treaty";
+        case DI_CITY: {
+            const City& ci = cities[it.value];
+            return who + "the city of " + ci.name + " (size " + std::to_string(ci.pop) + ")";
+        }
         case DI_WAR_ON:
             return (it.from == viewer ? std::string("You declare war on the ") : std::string("They declare war on the ")) + civs[it.value].name;
     }
@@ -613,9 +661,18 @@ void Game::aiOfferTo(int c, int p) {
         if (d.items.size() == items.size() || (!d.items.empty() && d.items[0].kind == DI_OPEN_BORDERS)) cands.push_back(d);
     };
     if (civs[c].war[p]) {
-        if (peaceValue(c, p) > 0 && turn - civs[c].warSince[p] >= dur(6)) {
+        int my = militaryPower(c) + 5, th = militaryPower(p) + 5, len = turn - civs[c].warSince[p];
+        // winning: peace, for a city of theirs (one that was ours first, if any)
+        if (skillOf(c) >= 1 && my > th * 2 && len >= dur(8)) {
+            auto theirs = cessionCandidates(p, c);
+            if (!theirs.empty()) mk({{DI_PEACE, -1, 0}, {DI_CITY, p, theirs[0]}});
+        }
+        if (peaceValue(c, p) > 0 && len >= dur(6)) {
+            // losing badly: hand back a city we took from them to make the peace stick
+            auto mine = cessionCandidates(c, p);
+            if (skillOf(c) >= 1 && th > my * 2 && !mine.empty() && cityReturns(cities[mine[0]], p) && rng.chance(0.5))
+                mk({{DI_PEACE, -1, 0}, {DI_CITY, c, mine[0]}});
             std::vector<DealItem> items = {{DI_PEACE, -1, 0}};
-            int my = militaryPower(c) + 5, th = militaryPower(p) + 5;
             if (th > my * 3 / 2 && hasGold(c) && hasGold(p) && civs[c].gold >= 40) items.push_back({DI_GOLD, c, civs[c].gold / 5});
             mk(items);
         }
@@ -672,4 +729,71 @@ bool Game::offerToHuman(const Deal& d) {
     pp.deal = (int)offers.size() - 1;
     deliverPopup(d.b, pp);
     return true;
+}
+
+// ------------------------------------------------------------ cities in peace treaties
+bool Game::cityReturns(const City& city, int to) const {
+    return city.origOwner == to || city.conqueredFrom == to;
+}
+
+// What a city is worth to civ c: its people, buildings and wonders; more if it was ours, less if it lies far
+// from the rest of our lands (hard to hold).
+double Game::cityWorth(int c, const City& city) const {
+    double w = 60 + city.pop * 22;
+    for (size_t b = 0; b < g_buildings.size(); b++)
+        if (city.has[b]) w += g_buildings[b].wonder ? 90 : 10;
+    if (city.origCapital) w += 80;
+    if (city.origOwner == c) w += 120;  // home again
+    int near = 99;
+    for (auto& ci : cities)
+        if (ci.alive && ci.owner == c && ci.id != city.id) near = std::min(near, dist(ci.x, ci.y, city.x, city.y));
+    if (near > 10) w *= 0.6;
+    return w;
+}
+
+// The giver's cities that could be ceded to the taker: those taken from the taker first, then the ones
+// nearest the taker's lands.
+std::vector<int> Game::cessionCandidates(int giver, int taker) const {
+    std::vector<std::pair<int, int>> v;
+    for (auto& ci : cities) {
+        if (!ci.alive || ci.owner != giver || ci.capital || civs[giver].capital == ci.id) continue;
+        int near = 99;
+        for (auto& o : cities) if (o.alive && o.owner == taker) near = std::min(near, dist(o.x, o.y, ci.x, ci.y));
+        v.push_back({(cityReturns(ci, taker) ? 0 : 1000) + near * 10 - ci.pop, ci.id});
+    }
+    std::sort(v.begin(), v.end());
+    std::vector<int> out;
+    for (auto& p : v) out.push_back(p.second);
+    return out;
+}
+
+// Two computer players end a war with terms: the loser hands back what it took, or cedes a city to buy peace.
+bool Game::aiPeaceWithTerms(int from, int to, bool give) {
+    if (!civs[from].war[to] || human(from) || human(to) || from == player || to == player) return false;
+    std::vector<Deal> cands;
+    auto mk = [&](int giver, int city) {
+        Deal d;
+        d.a = from; d.b = to;
+        d.items.push_back({DI_PEACE, -1, 0});
+        d.items.push_back({DI_CITY, giver, city});
+        cands.push_back(d);
+    };
+    auto mine = cessionCandidates(from, to), theirs = cessionCandidates(to, from);
+    if (give && !mine.empty()) mk(from, mine[0]);       // we give one up
+    if (!give && !theirs.empty()) mk(to, theirs[0]);    // or ask for one (back)
+    for (auto& d : cands) {
+        bool ok = true;
+        for (auto& it : d.items) if (!dealItemValid(d, it)) ok = false;
+        if (!ok) continue;
+        if (dealValue(from, d) >= 0 && aiAccepts(to, d)) return executeDeal(d);
+    }
+    return false;
+}
+
+// A computer player seeking peace with another: first terms that win it a city (back), then plain peace,
+// and if even that is refused, a city given up to buy it.
+void Game::aiPeaceTalks(int from, int to) {
+    if (skillOf(from) >= 1 && !human(to) && to != player && aiPeaceWithTerms(from, to, false)) return;
+    if (proposePeace(from, to)) return;
+    if (skillOf(from) >= 1 && !human(to) && to != player) aiPeaceWithTerms(from, to, true);
 }

@@ -172,11 +172,11 @@ void Game::aiDiplomacy(int c) {
             int len = turn - cv.warSince[o];
             if (human(o) || o == player) continue;
             if (sk == 0 && len > dur(8) && (myPow < theirPow * 1.2 || rng.chance(0.15))) proposePeace(c, o);
-            else if (sk == 1 && len > dur(12) && (myPow < theirPow || rng.chance(0.08))) proposePeace(c, o);
+            else if (sk == 1 && len > dur(12) && (myPow < theirPow || rng.chance(0.08))) aiPeaceTalks(c, o);
             else if (sk >= 2) {
                 bool planned = c < (int)aiPlans.size() && aiPlans[c].target >= 0 && cities[aiPlans[c].target].owner == o;
                 if ((len > dur(6) && myPow * 10 < theirPow * 9) || (len > dur(15) && !planned) || (len > dur(30) && rng.chance(0.1)))
-                    proposePeace(c, o);
+                    aiPeaceTalks(c, o);
             }
             continue;
         }

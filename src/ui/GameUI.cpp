@@ -2062,6 +2062,30 @@ void GameUI::renderTrade() {
             y += 34;
             if (y > top + ph - 220) break;
         }
+        if (g.civs[p].war[c]) {  // cities, in a peace treaty
+            auto cand = g.cessionCandidates(giver, taker);
+            for (auto& it : draft.items)  // keep chosen ones visible
+                if (it.kind == DI_CITY && it.from == giver && std::find(cand.begin(), cand.end(), it.value) == cand.end()) cand.insert(cand.begin(), it.value);
+            if (!cand.empty()) { cv->text(x, y + 4, "Cities (with peace):", 13, C_TEXT, AL_LEFT, true); y += 24; }
+            for (int id : cand) {
+                const City& ci = g.cities[id];
+                if (!ci.alive) continue;
+                DealItem probe{DI_CITY, giver, id};
+                std::string why;
+                bool valid = g.dealItemValid(draft, probe, &why) || (why.rfind("Add peace", 0) == 0);
+                bool on = draftItem(DI_CITY, giver, id) != nullptr;
+                bool back = g.cityReturns(ci, taker);
+                std::string label = ci.name + " (size " + std::to_string(ci.pop) + ")" + (back ? (giver == p ? " - theirs once" : " - yours once") : "");
+                std::string tip = back ? "Returning a city to the people it was taken from counts as peacekeeping for the giver."
+                                       : "Taking land by treaty counts a little towards the taker's warmonger score.";
+                chip(x, y, w, label, on, valid, [this, giver, id] {
+                    if (!draftItem(DI_PEACE, -1)) toggleDraft(DI_PEACE, -1, 0);  // a city comes with peace
+                    toggleDraft(DI_CITY, giver, id);
+                }, valid ? tip : why);
+                y += 34;
+                if (y > top + ph - 250) break;
+            }
+        }
         bool header = false;
         for (int x3 = FIRST_PRIMATE_CIV; x3 < (int)g.civs.size(); x3++) {
             if (x3 == p || x3 == c || !g.civs[x3].alive || g.civs[x3].minor) continue;
@@ -2095,7 +2119,11 @@ void GameUI::renderTrade() {
             bool on = draftItem(m.kind, -1) != nullptr;
             if (m.kind == DI_PEACE && !g.civs[p].war[c]) continue;
             if (m.kind != DI_PEACE && g.civs[p].war[c]) continue;
-            chip(x, y, w, m.name, on, valid, [this, m] { toggleDraft(m.kind, -1, 0); }, valid ? m.tip : why);
+            chip(x, y, w, m.name, on, valid, [this, m] {
+                toggleDraft(m.kind, -1, 0);
+                if (m.kind == DI_PEACE && !draftItem(DI_PEACE, -1))  // no peace, no cities changing hands
+                    draft.items.erase(std::remove_if(draft.items.begin(), draft.items.end(), [](const DealItem& it) { return it.kind == DI_CITY; }), draft.items.end());
+            }, valid ? m.tip : why);
             y += 38;
         }
     }
@@ -2370,6 +2398,10 @@ void GameUI::renderHelp() {
         "appears above the banner (and the end-turn button reads City Can Strike): click it, then the enemy. Esc or right-click holds fire. "
         "A city without walls, or with its walls breached, cannot strike. It fires with the ranged strength of the best archers its people "
         "can train, plus a little for each wall (Palisade +2, Stone Walls +4, Bastion +7).\n"
+        "CITIES IN PEACE TREATIES  At war, the trade screen lists cities each side could cede (never a capital); a city can only "
+        "change hands together with peace. Handing a city back to the people it was taken from counts as peacekeeping; taking land "
+        "by treaty counts a little towards warmongering. Computer players ask for cities when they are winning, give back what they "
+        "took when they are losing, and settle their own wars the same way.\n"
         "SPOTTERS AND HILLS  Support units - the Spotter Tower (Construction), Observation Balloon (Chemistry) and Spotter Drone "
         "(Computing) - let archers, guns and siege engines on their tile or next to it fire 1 tile further. A spotter shares a tile with "
         "one soldier, never fights, and is captured if an enemy catches it alone. Archers and siege engines firing from hills onto lower "

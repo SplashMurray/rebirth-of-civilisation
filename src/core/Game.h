@@ -337,11 +337,11 @@ struct Agreement {
     int until = 0;       // the turn it ends
     int value = 0;       // resource id, or gold per turn
 };
-enum DealItemKind { DI_GOLD, DI_GPT, DI_RESOURCE, DI_OPEN_BORDERS, DI_RESEARCH, DI_DEFENSIVE, DI_FRIENDSHIP, DI_PEACE, DI_WAR_ON, DI_COUNT };
+enum DealItemKind { DI_GOLD, DI_GPT, DI_RESOURCE, DI_OPEN_BORDERS, DI_RESEARCH, DI_DEFENSIVE, DI_FRIENDSHIP, DI_PEACE, DI_WAR_ON, DI_CITY, DI_COUNT };
 struct DealItem {
     int kind = 0;
     int from = -1;   // the side giving it; -1 for mutual agreements
-    int value = 0;   // gold, gold per turn, resource id, or the civ to declare war on
+    int value = 0;   // gold, gold per turn, resource id, the civ to declare war on, or the city ceded
 };
 struct Deal {
     int a = -1, b = -1;  // a proposes to b
@@ -845,6 +845,12 @@ public:
     bool aiAccepts(int c, const Deal& d, std::string* why = nullptr) const;
     bool executeDeal(const Deal& d);
     std::string dealItemText(const DealItem& it, int viewer) const;
+    // cities change hands only in a peace treaty
+    double cityWorth(int c, const City& city) const;           // how much civ c values owning this city
+    bool cityReturns(const City& city, int to) const;          // handing it back to the people it was taken from
+    std::vector<int> cessionCandidates(int giver, int taker) const;  // the giver's cities that could be ceded, most likely first
+    bool aiPeaceWithTerms(int from, int to, bool give);        // AI to AI: peace that hands a city to 'from' (give: from 'from')
+    void aiPeaceTalks(int from, int to);
     double peaceValue(int c, int o) const;
     void denounce(int a, int b);
     void expelUnits(int a, int b);  // a's military leaves b's lands
