@@ -2009,8 +2009,102 @@ void GameUI::renderTrade() {
         cv->fillRect(cols[k], top, colW, ph - 160, rgb(30, 36, 48));
         cv->text(cols[k] + colW / 2, top + 8, heads[k], 16, C_GOLD, AL_CENTER, true);
     }
-    auto chip = [&](int x, int y, int w, const std::string& label, bool on, bool enabled, std::function<void()> fn, const std::string& tip) {
-        button(x, y, w, 30, (on ? "[x] " : "[ ] ") + label, enabled || on, fn, tip, on ? rgb(60, 100, 70) : C_PANEL2, 13);
+    // a small picture for each kind of term
+    auto termIcon = [&](int kind, int value, int cx, int cy, int r, Color ink) {
+        Color dark = rgb(30, 26, 20);
+        switch (kind) {
+            case DI_RESOURCE: drawResourceIcon(value, cx, cy, r + 3, false); break;
+            case DI_CITY: {  // walls and towers
+                int b = cy + r * 3 / 4, w = r * 2;
+                cv->fillRect(cx - w / 2, cy - r / 4, w, b - (cy - r / 4), ink);
+                cv->fillRect(cx - w / 2 - 1, cy - r * 3 / 4, r * 2 / 3, b - (cy - r * 3 / 4), ink);
+                cv->fillRect(cx + w / 2 - r * 2 / 3 + 1, cy - r * 3 / 4, r * 2 / 3, b - (cy - r * 3 / 4), ink);
+                for (int k = 0; k < 2; k++) {
+                    int tx = k ? cx + w / 2 - r * 2 / 3 + 1 : cx - w / 2 - 1;
+                    cv->fillRect(tx, cy - r, r / 4 + 1, r / 4 + 1, ink);
+                    cv->fillRect(tx + r * 2 / 3 - r / 4 - 1, cy - r, r / 4 + 1, r / 4 + 1, ink);
+                }
+                cv->fillRect(cx - r / 4, b - r / 2, r / 2, r / 2, dark);  // the gate
+                break;
+            }
+            case DI_PEACE: {  // an olive branch
+                cv->line(cx - r, cy + r * 2 / 3, cx + r, cy - r * 2 / 3, ink, 2);
+                for (int k = -2; k <= 2; k++) {
+                    int lx = cx + k * r / 3, ly = cy - k * r / 3 * 2 / 3;
+                    cv->fillEllipseA(lx - r / 4, ly - r / 3, r / 4, r / 7, rgb(150, 200, 110), 255);
+                    cv->fillEllipseA(lx + r / 5, ly + r / 6, r / 4, r / 7, rgb(150, 200, 110), 255);
+                }
+                break;
+            }
+            case DI_FRIENDSHIP: {  // a heart
+                cv->fillCircle(cx - r * 2 / 5, cy - r / 4, r / 2, rgb(230, 110, 120));
+                cv->fillCircle(cx + r * 2 / 5, cy - r / 4, r / 2, rgb(230, 110, 120));
+                int t[6] = {cx - r * 9 / 10, cy - r / 6, cx + r * 9 / 10, cy - r / 6, cx, cy + r * 4 / 5};
+                cv->fillPoly(t, 3, rgb(230, 110, 120));
+                break;
+            }
+            case DI_RESEARCH: {  // an open book
+                int L[8] = {cx, cy - r / 2, cx - r, cy - r * 3 / 4, cx - r, cy + r / 2, cx, cy + r * 3 / 4};
+                int R[8] = {cx, cy - r / 2, cx + r, cy - r * 3 / 4, cx + r, cy + r / 2, cx, cy + r * 3 / 4};
+                cv->fillPoly(L, 4, rgb(150, 200, 240));
+                cv->fillPoly(R, 4, rgb(120, 175, 225));
+                cv->line(cx, cy - r / 2, cx, cy + r * 3 / 4, dark, 1);
+                break;
+            }
+            case DI_DEFENSIVE: {  // a shield
+                int sh[10] = {cx - r * 4 / 5, cy - r * 4 / 5, cx + r * 4 / 5, cy - r * 4 / 5, cx + r * 4 / 5, cy, cx, cy + r, cx - r * 4 / 5, cy};
+                cv->fillPoly(sh, 5, rgb(110, 150, 210));
+                cv->line(cx, cy - r * 3 / 5, cx, cy + r * 3 / 5, rgb(235, 225, 190), 2);
+                cv->line(cx - r / 2, cy - r / 6, cx + r / 2, cy - r / 6, rgb(235, 225, 190), 2);
+                break;
+            }
+            case DI_OPEN_BORDERS: {  // an open gate
+                cv->fillRect(cx - r, cy - r * 3 / 4, r / 3, r * 3 / 2, ink);
+                cv->fillRect(cx + r - r / 3, cy - r * 3 / 4, r / 3, r * 3 / 2, ink);
+                int lg[8] = {cx - r * 2 / 3, cy - r / 2, cx - r / 5, cy - r * 3 / 4, cx - r / 5, cy + r / 2, cx - r * 2 / 3, cy + r * 3 / 4};
+                int rg[8] = {cx + r * 2 / 3, cy - r / 2, cx + r / 5, cy - r * 3 / 4, cx + r / 5, cy + r / 2, cx + r * 2 / 3, cy + r * 3 / 4};
+                cv->fillPoly(lg, 4, rgb(170, 130, 80));
+                cv->fillPoly(rg, 4, rgb(170, 130, 80));
+                break;
+            }
+            case DI_WAR_ON: {  // crossed swords
+                for (int sgn : {-1, 1}) {
+                    cv->line(cx - sgn * r * 4 / 5, cy + r * 4 / 5, cx + sgn * r * 4 / 5, cy - r * 4 / 5, rgb(220, 220, 230), 2);
+                    cv->line(cx - sgn * r * 4 / 5 + sgn * r / 3, cy + r * 4 / 5 - r / 2, cx - sgn * r * 4 / 5 - sgn * r / 6 + sgn * r / 2, cy + r * 4 / 5 + r / 6 - r / 6, rgb(200, 160, 80), 2);
+                }
+                break;
+            }
+            default: cv->fillCircle(cx, cy, r * 2 / 3, ink); break;
+        }
+    };
+    // a term on the table: picture, name, and a seal that fills in when it is part of the deal
+    auto chip = [&](int x, int y, int w, const std::string& label, bool on, bool enabled, std::function<void()> fn, const std::string& tip,
+                    int kind = -1, int value = 0) {
+        const int h = 30;
+        bool live = enabled || on;
+        bool hv = live && over(x, y, w, h);
+        Color base = on ? rgb(48, 84, 58) : C_PANEL2;
+        Color f = !live ? darken(base, 0.7f) : hv ? lighten(base, 0.15f) : base;
+        cv->fillRoundRectGrad(x, y + 1, w, h, 6, rgb(0, 0, 0), rgb(0, 0, 0), 90);
+        cv->fillRoundRectGrad(x, y, w, h, 6, lighten(f, 0.14f), darken(f, 0.78f));
+        cv->roundRect(x, y, w, h, 6, on ? rgb(222, 190, 100) : hv ? rgb(200, 180, 130) : lighten(base, 0.25f), on ? 2 : 1, on || hv ? 255 : 180);
+        // the picture, on a dark disc
+        int ix = x + 18, iy = y + h / 2;
+        cv->fillCircle(ix, iy, 12, rgb(22, 26, 34));
+        if (kind >= 0) termIcon(kind, value, ix, iy, 8, live ? rgb(214, 200, 168) : rgb(120, 116, 108));
+        cv->text(x + 36, y + (h - 13) / 2 - 1, label, 13, live ? C_TEXT : C_DIM, AL_LEFT, on);
+        // the seal: an empty ring to add, a gold disc with a tick once it is in
+        int sx = x + w - 17;
+        if (on) {
+            cv->fillCircle(sx, iy, 9, rgb(214, 176, 80));
+            cv->circle(sx, iy, 9, rgb(255, 230, 150), 1);
+            cv->line(sx - 4, iy, sx - 1, iy + 4, rgb(40, 34, 20), 2);
+            cv->line(sx - 1, iy + 4, sx + 5, iy - 4, rgb(40, 34, 20), 2);
+        } else {
+            cv->circle(sx, iy, 8, live ? (hv ? rgb(220, 200, 140) : rgb(130, 140, 155)) : rgb(80, 84, 92), 1);
+            if (hv) { cv->line(sx - 4, iy, sx + 4, iy, rgb(220, 200, 140), 2); cv->line(sx, iy - 4, sx, iy + 4, rgb(220, 200, 140), 2); }
+        }
+        hot(x, y, w, h, live ? fn : std::function<void()>(), tip);
     };
     // one side's offers
     auto side = [&](int col, int giver) {
@@ -2040,7 +2134,7 @@ void GameUI::renderTrade() {
             if (valid || on) {
                 chip(x, y, w, giver == p ? "Open your borders to them" : "Open their borders to you", on, valid,
                      [this, giver] { toggleDraft(DI_OPEN_BORDERS, giver, 0); },
-                     "Lets the other side's armies enter these lands in peacetime (" + std::to_string(g.dealTurns()) + " turns)");
+                     "Lets the other side's armies enter these lands in peacetime (" + std::to_string(g.dealTurns()) + " turns)", DI_OPEN_BORDERS);
                 y += 38;
             } else {
                 cv->text(x, y, why, 11, C_DIM);
@@ -2058,7 +2152,8 @@ void GameUI::renderTrade() {
         for (int r : res) {
             bool on = draftItem(DI_RESOURCE, giver, r) != nullptr;
             chip(x, y, w, g_resources[r].name, on, true, [this, giver, r] { toggleDraft(DI_RESOURCE, giver, r); },
-                 std::string(g_resources[r].kind == RK_STRATEGIC ? "Strategic resource" : "Luxury (+1 happiness in every city)") + ": counts as the receiver's own while the deal lasts");
+                 std::string(g_resources[r].kind == RK_STRATEGIC ? "Strategic resource" : "Luxury (+1 happiness in every city)") + ": counts as the receiver's own while the deal lasts",
+                 DI_RESOURCE, r);
             y += 34;
             if (y > top + ph - 220) break;
         }
@@ -2081,7 +2176,7 @@ void GameUI::renderTrade() {
                 chip(x, y, w, label, on, valid, [this, giver, id] {
                     if (!draftItem(DI_PEACE, -1)) toggleDraft(DI_PEACE, -1, 0);  // a city comes with peace
                     toggleDraft(DI_CITY, giver, id);
-                }, valid ? tip : why);
+                }, valid ? tip : why, DI_CITY, id);
                 y += 34;
                 if (y > top + ph - 250) break;
             }
@@ -2095,7 +2190,7 @@ void GameUI::renderTrade() {
             bool on = draftItem(DI_WAR_ON, giver, x3) != nullptr;
             if (!valid && !on) continue;
             if (!header) { cv->text(x, y + 4, "Declare war on:", 13, C_TEXT, AL_LEFT, true); y += 24; header = true; }
-            chip(x, y, w, g.civs[x3].name, on, valid, [this, giver, x3] { toggleDraft(DI_WAR_ON, giver, x3); }, valid ? "" : why);
+            chip(x, y, w, g.civs[x3].name, on, valid, [this, giver, x3] { toggleDraft(DI_WAR_ON, giver, x3); }, valid ? "" : why, DI_WAR_ON, x3);
             y += 34;
             if (y > top + ph - 220) break;
         }
@@ -2123,7 +2218,7 @@ void GameUI::renderTrade() {
                 toggleDraft(m.kind, -1, 0);
                 if (m.kind == DI_PEACE && !draftItem(DI_PEACE, -1))  // no peace, no cities changing hands
                     draft.items.erase(std::remove_if(draft.items.begin(), draft.items.end(), [](const DealItem& it) { return it.kind == DI_CITY; }), draft.items.end());
-            }, valid ? m.tip : why);
+            }, valid ? m.tip : why, m.kind);
             y += 38;
         }
     }
