@@ -558,6 +558,22 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
         // a painted figure on a base in its owner's colour; it strides while moving
         int stride = glides.count(u.id) ? ((animMs / 120) % 2 ? 1 : -1) : 0;
         drawUnitFigure(u.type, u.owner, sx, sy, r, stride);
+        if (u.band == 0) {
+            // its flag, as in Civ: a small badge in its owner's colour with the icon of its kind, above its left shoulder
+            int fr = std::max(8, r * 60 / 100), fx = sx - r + fr / 2, fy = sy - r - fr / 3;
+            if (d.civilian()) {
+                int sh[10] = {fx - fr - 1, fy - fr, fx + fr + 1, fy - fr, fx + fr + 1, fy + fr / 4, fx, fy + fr + 3, fx - fr - 1, fy + fr / 4};
+                if (d.cls == UnitClass::Great) cv->fillPolyGrad(sh, 5, rgb(255, 236, 150), 255, rgb(170, 118, 30), 255, fx, fy - fr, fx, fy + fr + 3);
+                else cv->fillPolyGrad(sh, 5, rgb(238, 226, 190), 255, rgb(120, 104, 70), 255, fx, fy - fr, fx, fy + fr + 3);
+                int in[10] = {fx - fr + 1, fy - fr + 2, fx + fr - 1, fy - fr + 2, fx + fr - 1, fy + fr / 4 - 1, fx, fy + fr, fx - fr + 1, fy + fr / 4 - 1};
+                cv->fillPolyGrad(in, 5, lighten(cc, 0.3f), 255, darken(cc, 0.62f), 255, fx - fr / 2, fy - fr, fx + fr / 2, fy + fr);
+            } else {
+                cv->fillCircle(fx + 1, fy + 2, fr + 2, rgb(0, 0, 0));  // a drop shadow
+                cv->fillCircleGrad(fx, fy, fr + 2, rgb(250, 236, 196), 255, rgb(110, 84, 46), 255, fx - fr / 2, fy - fr / 2);
+                cv->fillCircleGrad(fx, fy, fr, lighten(cc, 0.32f), 255, darken(cc, 0.58f), 255, fx - fr / 3, fy - fr / 2);
+            }
+            drawUnitIcon(u.type, fx, fy - (d.civilian() ? fr / 10 : 0), fr * 7 / 10, ic, cc);
+        }
     } else {
         cv->glowEllipse(sx + r / 5, sy + r, r * 13 / 10, r * 5 / 10, rgb(0, 0, 0), 150);  // shadow on the ground
         if (d.civilian()) {
