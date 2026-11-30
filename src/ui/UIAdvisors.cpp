@@ -60,7 +60,7 @@ std::vector<GameUI::Advice> GameUI::gatherAdvice() {
     const Civ& me = g.civs[p];
     std::vector<Advice> out;
     auto add = [&](int who, int pri, const std::string& text, std::function<void()> go = nullptr, const std::string& goLabel = "Show me") {
-        out.push_back({who, pri, text, go, goLabel});
+        out.push_back({who, pri, text, "", go, goLabel});
     };
     auto showCity = [this](int id) { return [this, id] { openCity(id); }; };
     auto showTile = [this](int x, int y) { return [this, x, y] { overlay = OV_NONE; centerOn(x, y); }; };
@@ -374,6 +374,12 @@ void GameUI::updateAdvisorTip() {
     tipTurn = g.turn;
     tip.active = false;
     if (!advisorTips || g.tutorialStep >= 0 || g.gameOver || g.turn < 2) return;
+    Advice lesson;
+    if (nextLesson(lesson)) {  // something new about war, explained the first time it matters
+        tip.advice = lesson;
+        tip.active = true;
+        return;
+    }
     for (auto& a : gatherAdvice()) {
         if (a.pri < 75) break;
         auto it = tipShown.find(a.text);
@@ -390,9 +396,10 @@ void GameUI::renderAdvisorTip() {
     updateAdvisorTip();
     if (!tip.active || overlay != OV_NONE || !g.popups.empty() || nukeT >= 0 || g.tutorialStep >= 0) return;
     const Advice& a = tip.advice;
-    int pw = std::min(360, W / 3), px = 10, py = TOP + 10;
+    bool lesson = !a.title.empty();
+    int pw = lesson ? std::min(460, W / 2) : std::min(360, W / 3), px = 10, py = TOP + 10;
     auto lines = wrap(a.text, pw - 92, 13);
-    int ph = std::max(96, 44 + (int)lines.size() * 16 + 40);
+    int ph = std::max(96, 44 + (lesson ? 20 : 0) + (int)lines.size() * 16 + 40);
     cv->fillRoundRectGrad(px + 3, py + 4, pw, ph, 10, rgb(0, 0, 0), rgb(0, 0, 0), 90);
     cv->fillRoundRectGrad(px, py, pw, ph, 10, rgb(40, 46, 60), rgb(22, 26, 34), 245);
     cv->roundRect(px, py, pw, ph, 10, ADVISOR_COLORS[a.who], 2);
@@ -400,6 +407,7 @@ void GameUI::renderAdvisorTip() {
     drawAdvisor(a.who, px + 36, py + 38, 22);
     cv->text(px + 70, py + 10, ADVISOR_NAMES[a.who], 13, ADVISOR_COLORS[a.who], AL_LEFT, true);
     int y = py + 30;
+    if (lesson) { cv->text(px + 70, y, a.title, 15, C_GOLD, AL_LEFT, true); y += 22; }
     for (auto& l : lines) { cv->text(px + 70, y, l, 13, C_TEXT); y += 16; }
     int by = py + ph - 32;
     if (a.go) {
@@ -464,4 +472,108 @@ void GameUI::renderBlueBox() {
         cv->fillRoundRectGrad(W / 2 - w / 2, H - 120, w, 36, 8, rgb(14, 22, 44), rgb(8, 12, 26), 220);
         cv->text(W / 2, H - 112, cap, 18, rgb(220, 232, 255), AL_CENTER, true);
     }
+}
+
+// ============================================================ the War Chief's lessons
+// Each new war system is explained once a game, the first time it matters to the player: as an advisor
+// tip with a button to the matching part of How to Play. Given lessons are saved with the game.
+enum Lesson { L_WAR, L_SIEGE, L_WALLS_DOWN, L_STRIKE, L_SIEGE_DEF, L_SPOTTERS, L_CAPTURED, L_TREATY, L_AIR, L_COUNT };
+
+bool GameUI::nextLesson(Advice& out) {
+    Game& g = *game;
+    int p = g.player;
+    Civ& me = g.civs[p];
+    auto due = [&](int l) { return !(me.lessons & (1 << l)); };
+    auto give = [&](int l, int who, const std::string& title, const std::string& text, const std::string& section) {
+        me.lessons |= 1 << l;
+        out = Advice();
+        out.who = who;
+        out.pri = 100;
+        out.title = title;
+        out.text = text;
+        out.go = [this, section] { openHelpAt(section); };
+        out.goLabel = "Learn more";
+        return true;
+    };
+    int majorWar = -1, warLen = 0;
+    for (int o = FIRST_PRIMATE_CIV; o < (int)g.civs.size(); o++)
+        if (o != p && g.civs[o].alive && g.isMajor(o) && me.war[o]) { majorWar = o; warLen = std::max(warLen, g.turn - me.warSince[o]); }
+    bool atWar = false;
+    for (int o = FIRST_PRIMATE_CIV; o < (int)g.civs.size(); o++) if (o != p && g.civs[o].alive && me.war[o]) atWar = true;
+
+    if (due(L_WAR) && majorWar >= 0)
+        return give(L_WAR, 2, "Just wars and war conduct",
+                    "We are at war with the " + g.civs[majorWar].name + ". Every people keeps a war conduct score, from peacekeeper to warmonger, "
+                    "and judges us by ours. Wars with a just cause - reclaiming our cities, liberating others', defending a friend - count for "
+                    "peace; wars without one, and harsh treatment of conquered cities, make us warmongers. Ours is on the Diplomacy screen.",
+                    "JUST WARS AND WAR CONDUCT");
+    if (due(L_SIEGE) && majorWar >= 0) {
+        // an enemy city with walls that we know of
+        for (auto& c : g.cities)
+            if (c.alive && g.atWar(p, c.owner) && g.wallMax(c) > 0 && me.explored[g.idx(c.x, c.y)])
+                return give(L_SIEGE, 2, "Taking a walled city",
+                            c.name + " has walls (" + std::to_string(c.walls) + "). While walls stand the city cannot be hurt or taken: siege engines, "
+                            "warships and bombers break them; archers barely, and swords and spears that storm them pay dearly. Once the walls are down, "
+                            "batter the city to 0 and march a melee unit in. Its archers will strike our troops within 2 tiles each turn.",
+                            "WALLS AND SIEGES");
+    }
+    if (due(L_STRIKE))
+        for (auto& c : g.cities)
+            if (c.alive && c.owner == p && g.cityHasStrikeTarget(c))
+                return give(L_STRIKE, 2, "Our walls can strike",
+                            c.name + " has standing walls and an enemy within 2 tiles: it can strike once a turn. Click the red target above its "
+                            "banner (or the City Can Strike button), then the enemy. Siege engines are the best targets - they are what breaks walls.",
+                            "CITY STRIKES");
+    if (due(L_SIEGE_DEF))
+        for (auto& c : g.cities) {
+            if (!c.alive || c.owner != p) continue;
+            for (auto& u : g.units)
+                if (u.alive && g.atWar(p, u.owner) && g_units[u.type].cls == UnitClass::Siege && g.dist(u.x, u.y, c.x, c.y) <= 3)
+                    return give(L_SIEGE_DEF, 2, "Breaking a siege",
+                                "Enemy " + g_units[u.type].name + " near " + c.name + "! Siege engines are weak up close: strike them from the walls, "
+                                "send nearby troops against them, or sally out with the garrison. Gold buys a defender at once if there is room for it "
+                                "to step out of the gate.",
+                                "WALLS AND SIEGES");
+        }
+    if (due(L_WALLS_DOWN))
+        for (auto& c : g.cities)
+            if (c.alive && c.owner == p && g.wallMax(c) > 0 && c.walls < g.wallMax(c))
+                return give(L_WALLS_DOWN, 2, "Mending the walls",
+                            "The walls of " + c.name + " are damaged (" + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) + "). They never mend "
+                            "by themselves: once the city has gone a few turns without being hit, choose Repair Walls in its production list. Each "
+                            "turn's production then goes into the walls until they are whole.",
+                            "WALLS AND SIEGES");
+    if (due(L_SPOTTERS) && atWar) {
+        bool spot = false;
+        for (int u : g.availableUnits(p)) if (g_units[u].support()) spot = true;
+        bool shooters = false;
+        for (auto& u : g.units) if (u.alive && u.owner == p && g_units[u.type].spotted() && g_units[u.type].ranged()) shooters = true;
+        if (spot && shooters)
+            return give(L_SPOTTERS, 2, "Spotters and high ground",
+                        "We can now build spotters. A spotter on the same tile as our archers or siege engines, or next to them, lets them fire 1 tile "
+                        "further - far enough to hit walls from outside a city's 2-tile strike. Firing from hills onto lower ground adds another tile. "
+                        "Keep spotters with a soldier: caught alone, they are captured.",
+                        "SPOTTERS AND HILLS");
+    }
+    if (due(L_CAPTURED))
+        for (auto& c : g.cities)
+            if (c.alive && c.owner == p && c.rule != RULE_FREE)
+                return give(L_CAPTURED, 0, "Ruling a conquered city",
+                            c.name + " is " + (c.rule == RULE_ENSLAVED ? "enslaved" : c.rule == RULE_PURGED ? "purged" : "occupied") + " until turn " +
+                            std::to_string(c.ruleUntil) + ". Occupied cities produce less and are unhappier; enslaved ones produce more but may rise "
+                            "up unless soldiers stand in or beside them. The city screen shows what its rule costs.",
+                            "CONQUERED CITIES");
+    if (due(L_TREATY) && majorWar >= 0 && warLen >= g.dur(10))
+        return give(L_TREATY, 3, "Ending a war",
+                    "Wars can end with terms. On the trade screen, peace can include cities: ask for one, or give one up. Handing a city back to "
+                    "the people it was taken from counts as peacekeeping; taking land by treaty counts a little towards warmongering. A capital "
+                    "is never ceded.",
+                    "CITIES IN PEACE TREATIES");
+    if (due(L_AIR) && g.hasTech(p, ID.tFlight))
+        return give(L_AIR, 2, "Into the air",
+                    "Flight lets our cities build aircraft. Up to 4 are based in each city and fly one mission a turn: click an enemy in range to "
+                    "strike it, or one of our cities to rebase. Bombers break walls and cities; fighters intercept enemy air strikes. Flak from "
+                    "defended cities and modern units hits back.",
+                    "AIR WARFARE");
+    return false;
 }

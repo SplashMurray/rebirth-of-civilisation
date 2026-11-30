@@ -2421,15 +2421,8 @@ void GameUI::renderMenu() {
     b("Exit Game", [this] { quit = true; });
 }
 
-void GameUI::renderHelp() {
-    int top0 = screen == SCR_GAME ? TOP + 8 : 20;
-    int pw = std::min(1000, W - 40), ph = H - top0 - 20;
-    int px = (W - pw) / 2, py = top0;
-    hot(0, 0, W, H, nullptr);
-    panel(px, py, pw, ph, rgb(24, 28, 36));
-    cv->text(px + 20, py + 14, "How to Play", 26, C_GOLD, AL_LEFT, true);
-    button(px + pw - 40, py + 12, 28, 28, "X", true, [this] { overlay = OV_NONE; });
-    const char* text =
+const char* GameUI::helpText() {
+    return
         "THE STORY  The game begins in 2032, shortly before humanity wipes itself out in a global nuclear war in August 2034. "
         "You lead a band of primates. Survive the Fall, then build a new civilisation from the ashes.\n"
         "WINNING  Rebirth victory: research Rebirth and complete the Rebirth Project. Domination: control every original primate capital. "
@@ -2493,10 +2486,6 @@ void GameUI::renderHelp() {
         "appears above the banner (and the end-turn button reads City Can Strike): click it, then the enemy. Esc or right-click holds fire. "
         "A city without walls, or with its walls breached, cannot strike. It fires with the ranged strength of the best archers its people "
         "can train, plus a little for each wall (Palisade +2, Stone Walls +4, Bastion +7).\n"
-        "CITIES IN PEACE TREATIES  At war, the trade screen lists cities each side could cede (never a capital); a city can only "
-        "change hands together with peace. Handing a city back to the people it was taken from counts as peacekeeping; taking land "
-        "by treaty counts a little towards warmongering. Computer players ask for cities when they are winning, give back what they "
-        "took when they are losing, and settle their own wars the same way.\n"
         "SPOTTERS AND HILLS  Support units - the Spotter Tower (Construction), Observation Balloon (Chemistry) and Spotter Drone "
         "(Computing) - let archers, guns and siege engines on their tile or next to it fire 1 tile further. A spotter shares a tile with "
         "one soldier, never fights, and is captured if an enemy catches it alone. Archers and siege engines firing from hills onto lower "
@@ -2513,6 +2502,10 @@ void GameUI::renderHelp() {
         "while they are unhappy they may rise up and return to their old masters, far less often with military units in or beside the city "
         "(conduct +12). Genocide: four in five are killed; no unrest follows, but the world never forgets (conduct +35, lasting hatred). "
         "Liberate: a city first founded by another living people can be handed back to them. A city you founded is simply welcomed home.\n"
+        "CITIES IN PEACE TREATIES  At war, the trade screen lists cities each side could cede (never a capital); a city can only "
+        "change hands together with peace. Handing a city back to the people it was taken from counts as peacekeeping; taking land "
+        "by treaty counts a little towards warmongering. Computer players ask for cities when they are winning, give back what they "
+        "took when they are losing, and settle their own wars the same way.\n"
         "AIR WARFARE  Flight brings Salvaged Fighters and Salvaged Bombers; Jet Engines brings Jet Fighters and Jet Bombers (both need Oil). "
         "Aircraft are based in your cities, up to 4 in each, and fly one mission a turn: select one and click an enemy within its range to strike "
         "it, or one of your cities within twice its range to rebase there. Bombers hit hardest, above all against cities. Fighters strike more "
@@ -2595,14 +2588,66 @@ void GameUI::renderHelp() {
         "CONTROLS  Left-click: select.  Right-click: move / attack.  Drag or arrow keys: scroll.  Wheel or +/-: zoom.  Enter: end turn.  "
         "Space: skip unit.  Tab: next unit.  B: settle / found city.  G: split band.  R: war party.  F: fortify.  S: sleep.  E: excavate.  X: decontaminate.  M: move mode.  C: centre on unit.  Z: promote.  "
         "T: technologies.  V: evolution.  P: traditions.  D: diplomacy.  I: tribes.  H: religion.  N: World Council.  O: empire overview.  A: advisors.  L: log (filter messages by kind there).  Ctrl+S / Ctrl+L: save / load.  Ctrl + / Ctrl - / Ctrl 0: interface size.  Esc: menu / close.";
+}
+
+// Open How to Play at a section (its heading in capitals, e.g. "WALLS AND SIEGES")
+void GameUI::openHelpAt(const std::string& heading) {
+    overlay = OV_HELP;
+    std::string t = helpText();
+    size_t at = t.find(heading);
+    helpScroll = 0;
+    if (at == std::string::npos) return;
+    int pw = std::min(1000, W - 40), y = 0;
+    size_t st = 0;  // the same layout as renderHelp: a heading line, the wrapped text, a gap
+    while (st < at) {
+        size_t nl = t.find('\n', st);
+        std::string para = t.substr(st, nl == std::string::npos ? std::string::npos : nl - st);
+        st = nl == std::string::npos ? t.size() : nl + 1;
+        size_t cut = para.find("  ");
+        if (cut != std::string::npos) y += 22;
+        y += (int)wrap(cut == std::string::npos ? para : para.substr(cut + 2), pw - 50, 14).size() * 19 + 10;
+    }
+    helpScroll = y;
+}
+
+void GameUI::renderHelp() {
+    int top0 = screen == SCR_GAME ? TOP + 8 : 20;
+    int pw = std::min(1000, W - 40), ph = H - top0 - 20;
+    int px = (W - pw) / 2, py = top0;
+    hot(0, 0, W, H, nullptr);
+    panel(px, py, pw, ph, rgb(24, 28, 36));
+    cv->text(px + 20, py + 14, "How to Play", 26, C_GOLD, AL_LEFT, true);
+    button(px + pw - 40, py + 12, 28, 28, "X", true, [this] { overlay = OV_NONE; });
     int top = py + 56, viewH = ph - 70;
     Hot area{px, top, pw, viewH, nullptr, "", true};
     hots.push_back(area);
-    int total = (int)wrap(text, pw - 50, 14).size() * 19;
-    helpScroll = std::clamp(helpScroll, 0, std::max(0, total - viewH + 10));
+    // each section: its heading in gold, then its text
+    std::string all = helpText();
+    int y = 0;
     cv->clip(px + 1, top, pw - 2, viewH);
-    textBlock(px + 20, top - helpScroll, pw - 50, text, 14, C_TEXT, 5);
+    size_t st = 0;
+    while (st < all.size()) {
+        size_t nl = all.find('\n', st);
+        std::string para = all.substr(st, nl == std::string::npos ? std::string::npos : nl - st);
+        st = nl == std::string::npos ? all.size() : nl + 1;
+        size_t cut = para.find("  ");
+        std::string head = cut == std::string::npos ? "" : para.substr(0, cut), rest = cut == std::string::npos ? para : para.substr(cut + 2);
+        while (!head.empty() && head[0] == ' ') head.erase(0, 1);
+        if (!head.empty()) {
+            int hy = top - helpScroll + y;
+            if (hy > top - 30 && hy < top + viewH) cv->text(px + 20, hy, head, 15, C_GOLD, AL_LEFT, true);
+            y += 22;
+        }
+        for (auto& l : wrap(rest, pw - 50, 14)) {
+            int ly = top - helpScroll + y;
+            if (ly > top - 30 && ly < top + viewH) cv->text(px + 20, ly, l, 14, C_TEXT);
+            y += 19;
+        }
+        y += 10;
+    }
     cv->unclip();
+    int total = y;
+    helpScroll = std::clamp(helpScroll, 0, std::max(0, total - viewH + 10));
     if (total > viewH) {  // scroll bar
         int th = std::max(30, viewH * viewH / total);
         int ty = top + (viewH - th) * helpScroll / std::max(1, total - viewH + 10);

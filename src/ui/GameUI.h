@@ -219,6 +219,8 @@ private:
     void renderMenu();
     void uiScaleControl(int x, int y, int w);
     void renderHelp();
+    static const char* helpText();
+    void openHelpAt(const std::string& heading);
     void renderLog();
     void renderEvolution();
     std::string pressureTip(int c);
@@ -258,10 +260,12 @@ private:
     struct Advice {
         int who = 0, pri = 0;
         std::string text;
+        std::string title;  // lessons have one
         std::function<void()> go;
         std::string goLabel;
     };
     std::vector<Advice> gatherAdvice();
+    bool nextLesson(Advice& out);  // a War Chief lesson due now, given once a game
     void renderAdvisors();
     void drawAdvisor(int who, int cx, int cy, int r);
     void updateAdvisorTip();

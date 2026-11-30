@@ -224,6 +224,7 @@ struct Civ {
     std::vector<int> lastOffer;       // AI: last turn we proposed something to them
     std::vector<int> embargo;         // 1: we refuse all trade with them
     int dealsMade = 0, backstabs = 0;
+    int lessons = 0;                  // the War Chief's lessons already given (bits; see UIAdvisors.cpp)
     int conduct = 0;                  // war conduct: above 0 a warmonger, below 0 a peacekeeper (-100..100, see Conquest.cpp)
     int genocides = 0, lastGenocide = -10000;
     // minor tribes: the tribe's own state...
