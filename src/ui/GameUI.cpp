@@ -117,7 +117,20 @@ void GameUI::tooltip() {
     }
 }
 
-Color GameUI::civColor(int c) const { return game->civs[c].color; }
+// A people's colour. With the colour-blind setting, the species take the Okabe-Ito colours, which stay apart for
+// every common kind of colour-blindness; tribes take lighter and darker versions of them.
+Color GameUI::civColor(int c) const {
+    const Game& g = *game;
+    if (c < 0 || c >= (int)g.civs.size()) return rgb(128, 128, 128);
+    if (!colourblind || c < FIRST_PRIMATE_CIV) return g.civs[c].color;
+    static const Color CB[8] = {{230, 159, 0},   {86, 180, 233},  {0, 158, 115},  {240, 228, 66},
+                                {0, 114, 178},   {213, 94, 0},    {204, 121, 167}, {245, 245, 245}};
+    int major = 0, minor = 0;
+    for (int o = FIRST_PRIMATE_CIV; o < c; o++) (g.civs[o].minor ? minor : major)++;
+    if (!g.civs[c].minor) return CB[major % 8];
+    Color base = CB[(minor * 3 + 1) % 8];
+    return (minor / 8) % 2 == 0 ? blend(base, rgb(40, 40, 40), 0.45f) : blend(base, rgb(255, 255, 255), 0.45f);
+}
 
 Unit* GameUI::sel() {
     if (!game || selUnit < 0 || selUnit >= (int)game->units.size()) return nullptr;
@@ -416,6 +429,9 @@ void GameUI::renderSetup() {
                "Step-by-step guidance through your first game", setupTutorial ? rgb(110, 90, 40) : C_PANEL2, 12);
     button(beginX + 112, oy + 84, 108, 34, std::string("Tips: ") + (advisorTips ? "On" : "Off"), true, [this] { advisorTips = !advisorTips; },
            "Advisor tips: your advisors speak up at the start of a turn when something needs you", advisorTips ? rgb(110, 90, 40) : C_PANEL2, 12);
+    button(beginX, oy + 204, 220, 30, std::string("Colour-blind colours: ") + (colourblind ? "On" : "Off"), true, [this] { colourblind = !colourblind; },
+           "Give the peoples colours that stay distinct with every common kind of colour-blindness. Also in the Menu during a game.",
+           colourblind ? rgb(110, 90, 40) : C_PANEL2, 12);
     // hotseat: up to four humans take turns at this computer
     {
         int maxP = std::min(4, setupSize == 0 ? 4 : setupSize == 1 ? 6 : 8);
@@ -604,7 +620,7 @@ void GameUI::renderTopBar() {
         hot(x - 4, 0, w + 8, TOP, fn, tip);
         x += w + (compact ? 14 : 22);
     };
-    cv->fillCircle(x + 8, TOP / 2, 9, me.color);
+    cv->fillCircle(x + 8, TOP / 2, 9, civColor(g.player));
     cv->circle(x + 8, TOP / 2, 9, rgb(0, 0, 0), 1);
     x += 26;
     if (g.numCities(g.player) == 0 && g.numBands(g.player) > 0) {
@@ -627,7 +643,7 @@ void GameUI::renderTopBar() {
     if (hotseatGame()) {  // whose turn it is, and the clock
         std::string who = me.playerName.empty() ? me.name : me.playerName;
         std::string lab = compact ? who : who + " (" + me.adjective + ")";
-        Color wc = me.color;
+        Color wc = civColor(g.player);
         if (turnMsLeft >= 0) {
             int sLeft = (turnMsLeft + 999) / 1000;
             char buf[16];
@@ -1847,7 +1863,7 @@ void GameUI::renderDiplomacy() {
             y += rh;
             continue;
         }
-        drawPortrait(o.primate, px + 40, cy, 16, o.color);
+        drawPortrait(o.primate, px + 40, cy, 16, civColor(o.id));
         cv->text(px + 66, y + 6, o.name, 15, o.alive ? C_TEXT : C_DIM, AL_LEFT, true);
         if (!o.alive) {
             cv->text(px + 66, y + 26, "Destroyed", 13, C_RED, AL_LEFT, true);
@@ -1876,7 +1892,7 @@ void GameUI::renderDiplomacy() {
     const Civ& o = g.civs[c];
     int dx = px + lw + 34, dw = pw - lw - 54;
     y = py + 50;
-    drawPortrait(o.primate, dx + 20, y + 20, 22, o.color);
+    drawPortrait(o.primate, dx + 20, y + 20, 22, civColor(o.id));
     cv->text(dx + 50, y, o.leader + " of the " + o.name, 19, C_TEXT, AL_LEFT, true);
     if (o.primate >= 0) {
         const PrimateDef& pd = g_primates[o.primate];
@@ -2072,7 +2088,7 @@ void GameUI::renderTrade() {
     int px = (W - pw) / 2, py = TOP + 8;
     hot(0, 0, W, H, nullptr);
     panel(px, py, pw, ph);
-    drawPortrait(g.civs[c].primate, px + 30, py + 26, 16, g.civs[c].color);
+    drawPortrait(g.civs[c].primate, px + 30, py + 26, 16, civColor(c));
     cv->text(px + 54, py + 12, "Negotiate with " + g.civs[c].leader + " of the " + g.civs[c].name, 22, C_TEXT, AL_LEFT, true);
     button(px + pw - 40, py + 10, 28, 28, "X", true, [this] { overlay = OV_DIPLO; });
     int colW = (pw - 60) / 3, top = py + 56;
@@ -2468,7 +2484,7 @@ void GameUI::uiScaleControl(int x, int y, int w) {
 }
 
 void GameUI::renderMenu() {
-    int pw = 340, ph = 676 + (game && game->gameOver ? 48 : 0), px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
+    int pw = 340, ph = 724 + (game && game->gameOver ? 48 : 0), px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
     hot(0, 0, W, H, [this] { overlay = OV_NONE; });
     panel(px, py, pw, ph);
     cv->text(px + pw / 2, py + 16, "Menu", 24, C_TEXT, AL_CENTER, true);
@@ -2493,6 +2509,9 @@ void GameUI::renderMenu() {
     y += 48;
     button(px + 30, y, pw - 60, 40, std::string("Fullscreen: ") + (fullscreen ? "On" : "Off"), true, [this] { fullscreen = !fullscreen; },
            "Fill the whole screen without a window frame (F11)", C_PANEL2, 16);
+    y += 48;
+    button(px + 30, y, pw - 60, 40, std::string("Colour-blind colours: ") + (colourblind ? "On" : "Off"), true, [this] { colourblind = !colourblind; },
+           "Give the peoples colours that stay distinct with every common kind of colour-blindness (and patterned lines on the Timeline graphs)", C_PANEL2, 16);
     y += 48;
     b("Main Menu", [this] { overlay = OV_NONE; screen = SCR_TITLE; });
     b("Exit Game", [this] { quit = true; });
@@ -2599,7 +2618,8 @@ const char* GameUI::helpText() {
         "queue; the city moves on to it when the current item is done, and clicking an item under Then: takes it out. Automate (J): a "
         "Gatherer digs ruins, improves the land your cities work and builds roads between them on its own. Explore (Q): a scout or "
         "warship charts unknown lands and seas until nothing is left within reach. Any order you give takes the unit back. F11 (or the "
-        "Menu) switches to fullscreen.\n"
+        "Menu) switches to fullscreen. Colour-blind colours (Menu, or the new-game screen) give every species a colour that stays "
+        "distinct with each common kind of colour-blindness, and patterned lines on the Timeline graphs.\n"
         "NEW GAME OPTIONS  Besides map size, type, sea level, difficulty and speed you can choose how many rival species (up to 8 species "
         "in all) and minor tribes there are, and which victories count: Rebirth, Domination, Cultural, and the time limit (off: the game "
         "goes on as long as you like). The last species standing always wins.\n"
@@ -2851,7 +2871,7 @@ void GameUI::renderPopup() {
         for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++) if (!g.civs[c].minor) order.push_back(c);
         std::sort(order.begin(), order.end(), [&](int a, int b) { return g.score(a) > g.score(b); });
         for (int c : order) {
-            cv->fillCircle(tx + 8, y + 8, 7, g.civs[c].color);
+            cv->fillCircle(tx + 8, y + 8, 7, civColor(c));
             cv->text(tx + 24, y, g.civs[c].name + (g.civs[c].alive ? "" : " (destroyed)"), 14, c == g.player ? C_GOLD : C_TEXT, AL_LEFT, c == g.player);
             cv->text(tx + 330, y, std::to_string(g.score(c)), 14, C_TEXT, AL_RIGHT, true);
             y += 20;
@@ -3771,14 +3791,14 @@ void GameUI::renderTribes() {
         if (y + ch < top || y > top + listH) continue;
         bool met = g.civs[p].met[t];
         cv->fillRoundRectGrad(x, y, cw, ch, 6, rgb(38, 44, 58), rgb(28, 32, 42));
-        cv->roundRect(x, y, cw, ch, 6, met && tv.alive ? darken(tv.color, 0.8f) : rgb(60, 62, 72), 1);
+        cv->roundRect(x, y, cw, ch, 6, met && tv.alive ? darken(civColor(tv.id), 0.8f) : rgb(60, 62, 72), 1);
         if (!met) {
             cv->text(x + 16, y + 14, "An unknown tribe", 15, C_DIM, AL_LEFT, true);
             cv->text(x + 16, y + 38, "Explore to find them.", 12, C_DIM);
             continue;
         }
         const TribeDef& td = g_tribes[tv.tribe];
-        cv->fillCircle(x + 26, y + 26, 15, tv.color);
+        cv->fillCircle(x + 26, y + 26, 15, civColor(tv.id));
         cv->circle(x + 26, y + 26, 15, rgb(10, 10, 10), 1);
         drawTribeBadge(x + 38, y + 38, 8, t);
         cv->text(x + 50, y + 8, tv.name + " of " + td.city, 15, tv.alive ? C_TEXT : C_DIM, AL_LEFT, true);
@@ -3803,7 +3823,7 @@ void GameUI::renderTribes() {
         if (tv.ally >= 0 && tv.ally != p) {
             int ax = pos(g.influenceFor(tv.ally, t));
             int tri[6] = {ax - 5, by - 7, ax + 5, by - 7, ax, by - 1};
-            cv->fillPoly(tri, 3, g.civs[tv.ally].color);
+            cv->fillPoly(tri, 3, civColor(tv.ally));
         }
         cv->text(bx, by + 11, "Your influence " + std::to_string(inf) + "   (friends at " + std::to_string(TRIBE_FRIEND) + ", allies at " + std::to_string(TRIBE_ALLY) + "+ and the most)", 11, C_DIM);
         int ly = by + 28;

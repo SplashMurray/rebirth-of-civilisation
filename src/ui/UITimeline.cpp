@@ -213,6 +213,19 @@ void GameUI::renderTimeline() {
         }
         auto X = [&](int k) { return gx + (int)((double)k / std::max(1, n - 1) * gw); };
         auto Y = [&](int v) { return gy + gh - (int)((double)(v - lo) / std::max(1, hi - lo) * gh); };
+        // with colour-blind colours, each line also has its own pattern: solid, dashed, dotted, dash-dot
+        auto pattern = [&](int c, int px2) {
+            if (!colourblind) return true;
+            int k = 0;
+            for (int o = FIRST_PRIMATE_CIV; o < c; o++) if (!g.civs[o].minor) k++;
+            int pos = px2 - gx;
+            switch (k % 4) {
+                case 1: return (pos / 12) % 2 == 0;
+                case 2: return (pos / 4) % 2 == 0;
+                case 3: return pos % 22 < 12 || (pos % 22 >= 16 && pos % 22 < 18);
+                default: return true;
+            }
+        };
         for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++) {
             if (g.civs[c].minor) continue;
             int lastX = -1, lastY = -1;
@@ -222,7 +235,7 @@ void GameUI::renderTimeline() {
                 size_t si = (size_t)c * HS_COUNT;
                 if (si + HS_COUNT > ht.stats.size() || ht.stats[si + HS_SCORE] <= 0) { lastX = -1; continue; }
                 int xx = X(k), yy = Y(ht.stats[si + tlStat]);
-                if (lastX >= 0) cv->line(lastX, lastY, xx, yy, civColor(c), c == g.player ? 3 : 2);
+                if (lastX >= 0 && pattern(c, xx)) cv->line(lastX, lastY, xx, yy, civColor(c), c == g.player ? 3 : 2);
                 lastX = xx; lastY = yy;
             }
         }
@@ -249,7 +262,7 @@ void GameUI::renderTimeline() {
         ly += 26;
         for (auto& r : rows) {
             int c = r.second;
-            cv->fillRect(lx, ly + 6, 14, 4, civColor(c));
+            for (int sx2 = 0; sx2 < 18; sx2 += 2) if (pattern(c, gx + sx2 * 2)) cv->fillRect(lx + sx2, ly + 6, 2, 4, civColor(c));
             cv->text(lx + 22, ly, g.civs[c].name, 13, c == g.player ? C_GOLD : C_TEXT, AL_LEFT, c == g.player);
             cv->text(lx + legendW - 20, ly, r.first > -1000000 ? std::to_string(r.first) : "-", 13, C_TEXT, AL_RIGHT, true);
             ly += 20;

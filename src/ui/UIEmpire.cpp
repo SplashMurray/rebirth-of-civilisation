@@ -293,11 +293,11 @@ void GameUI::renderHandover() {
     Game& g = *game;
     const Civ& me = g.civs[g.player];
     cv->fillRectGrad(0, 0, W, H, rgb(26, 30, 40), rgb(8, 10, 14));
-    cv->glowEllipse(W / 2, H / 2 - 40, W / 3, H / 3, me.color, 60);
+    cv->glowEllipse(W / 2, H / 2 - 40, W / 3, H / 3, civColor(g.player), 60);
     int pn = 1;
     for (int c = FIRST_PRIMATE_CIV; c < g.player; c++) if (g.civs[c].player) pn++;
     int cy = H / 2 - 60;
-    if (me.primate >= 0) drawPortrait(me.primate, W / 2, cy - 70, 54, me.color);
+    if (me.primate >= 0) drawPortrait(me.primate, W / 2, cy - 70, 54, civColor(g.player));
     std::string who = me.playerName.empty() ? "Player " + std::to_string(pn) : me.playerName;
     cv->text(W / 2, cy + 6, who + ": the " + me.name, 34, C_TEXT, AL_CENTER, true);
     cv->text(W / 2, cy + 52, me.leader + "  -  turn " + std::to_string(g.turn) + ", " + g.dateString(g.turn), 17, C_DIM, AL_CENTER);

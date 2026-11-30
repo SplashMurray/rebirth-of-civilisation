@@ -21,6 +21,7 @@ public:
     void key(int k, bool shift, bool ctrl);
     bool shiftHeld = false;  // Shift was down at the last click (set by the platform layer)
     bool fullscreen = false; // borderless fullscreen (F11): the platform layer follows it (saved in settings.ini)
+    bool colourblind = false;  // civilisation colours chosen to stay distinct with colour-blindness (saved in settings.ini)
     void charInput(unsigned ch);  // typed text (hotseat player names)
     bool tick(int ms);                             // returns true if a redraw is needed
     bool wantsQuit() const { return quit; }

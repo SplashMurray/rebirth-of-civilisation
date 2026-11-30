@@ -332,7 +332,7 @@ void GameUI::drawCityBanner(const City& c, int sx, int sy) {
         drawTribeBadge(bx - sz / 2 - 3, by + bh / 2, sz / 2 + 2, c.owner);
         int a = g.civs[c.owner].ally;
         if (a >= 0) {
-            cv->fillRect(bx, yb, bw, 4, g.civs[a].color);
+            cv->fillRect(bx, yb, bw, 4, civColor(a));
             cv->rect(bx, yb, bw, 4, rgb(0, 0, 0), 1);
             yb += 5;
         }

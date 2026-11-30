@@ -181,7 +181,7 @@ void GameUI::renderCouncil() {
     for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++) {
         if (!g.isMajor(c) || !g.civs[c].alive) continue;
         int ab = c < (int)k.abuse.size() ? k.abuse[c] : 0;
-        cv->fillCircle(rx + 6, ry + 7, 5, g.civs[p].met[c] || c == p ? g.civs[c].color : rgb(90, 90, 90));
+        cv->fillCircle(rx + 6, ry + 7, 5, g.civs[p].met[c] || c == p ? civColor(c) : rgb(90, 90, 90));
         std::string s = civName(c) + "  -  " + std::to_string(g.delegates(c)) + (g.delegates(c) == 1 ? " delegate" : " delegates");
         if (c == k.chair) s += ", chair";
         cv->text(rx + 16, ry, s, 12, c == k.chair ? C_GOLD : C_TEXT, AL_LEFT, c == k.chair);

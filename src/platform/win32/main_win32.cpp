@@ -391,6 +391,7 @@ std::string settingsPath();
 int g_appliedAnim = -1;     // animOn last saved
 int g_appliedTips = -1;     // advisorTips last saved
 int g_appliedFull = -1;     // fullscreen last saved
+int g_appliedCb = -1;       // colourblind last saved
 int g_appliedNotes = -1;    // noteMask*100+logMask last saved
 int g_appliedVol = -1;      // volumes last saved (packed)
 int packedVolumes() { return g_ui->musicVol * 1000000 + g_ui->sfxVol * 1000 + g_ui->ambVol; }
@@ -405,6 +406,7 @@ void loadSettings() {
         if (sscanf(line, "animations=%d", &v) == 1) g_ui->animOn = v != 0;
         if (sscanf(line, "advisortips=%d", &v) == 1) g_ui->advisorTips = v != 0;
         if (sscanf(line, "fullscreen=%d", &v) == 1) g_ui->fullscreen = v != 0;
+        if (sscanf(line, "colourblind=%d", &v) == 1) g_ui->colourblind = v != 0;
         if (sscanf(line, "notes=%d", &v) == 1) g_ui->noteMask = v & 31;
         if (sscanf(line, "logfilter=%d", &v) == 1) g_ui->logMask = v & 31;
         if (sscanf(line, "music=%d", &v) == 1) g_ui->musicVol = vol(v);
@@ -415,8 +417,9 @@ void loadSettings() {
 }
 void saveSettingsIfChanged() {
     if (g_ui->uiScalePct == g_appliedPct && (int)g_ui->animOn == g_appliedAnim && packedVolumes() == g_appliedVol && (int)g_ui->advisorTips == g_appliedTips &&
-        g_ui->noteMask * 100 + g_ui->logMask == g_appliedNotes && (int)g_ui->fullscreen == g_appliedFull) return;
+        g_ui->noteMask * 100 + g_ui->logMask == g_appliedNotes && (int)g_ui->fullscreen == g_appliedFull && (int)g_ui->colourblind == g_appliedCb) return;
     g_appliedFull = (int)g_ui->fullscreen;
+    g_appliedCb = (int)g_ui->colourblind;
     g_appliedNotes = g_ui->noteMask * 100 + g_ui->logMask;
     g_appliedTips = (int)g_ui->advisorTips;
     g_appliedPct = g_ui->uiScalePct;
@@ -424,8 +427,8 @@ void saveSettingsIfChanged() {
     g_appliedVol = packedVolumes();
     FILE* f = fopen(settingsPath().c_str(), "w");
     if (!f) return;
-    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\nfullscreen=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
-            g_ui->sfxVol, g_ui->ambVol, g_appliedTips, g_ui->noteMask, g_ui->logMask, g_appliedFull);
+    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\nfullscreen=%d\ncolourblind=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
+            g_ui->sfxVol, g_ui->ambVol, g_appliedTips, g_ui->noteMask, g_ui->logMask, g_appliedFull, g_appliedCb);
     fclose(f);
 }
 
