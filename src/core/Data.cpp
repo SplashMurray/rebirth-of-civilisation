@@ -425,14 +425,23 @@ void initData() {
         {"Iron Blades", "IB", 75, 17, 0, 0, 2, "Smelting", UC::Melee, "", -1, "Wielders of re-forged human steel."},
         {"Onsen Guard", "OG", 75, 20, 0, 0, 2, "Smelting", UC::Melee, "Iron Blades", 7, "Macaque Iron Blades. Stronger."},
         {"Siege Sling", "SL", 85, 7, 14, 2, 2, "Mathematics", UC::Siege, "", -1, "Siege engine. Double damage against cities."},
+        {"Spotter Tower", "Tw", 60, 6, 0, 0, 2, "Construction", UC::Support, "", -1,
+         "Support unit: a wheeled timber tower with lookouts on top. Archers and siege engines on its tile or next to it fire 1 tile further. "
+         "Shares a tile with one soldier; captured if an enemy catches it alone."},
         {"Crossbows", "Cb", 110, 13, 18, 2, 2, "Mechanics", UC::Ranged, "", -1, "Powerful ranged troop."},
         {"Canopy Stalkers", "CS", 110, 15, 21, 2, 3, "Mechanics", UC::Ranged, "Crossbows", 2, "Orangutan Crossbows. Stronger and faster."},
         {"Armoured Riders", "AR", 120, 24, 0, 0, 4, "Steel", UC::Mounted, "", -1, "Riders in salvaged armour plate."},
         {"Salvaged Rifles", "SR", 150, 28, 0, 0, 2, "Gunpowder", UC::Melee, "", -1, "Troops carrying restored human rifles."},
         {"Bombard", "Bd", 170, 14, 28, 2, 2, "Chemistry", UC::Siege, "", -1, "Explosive siege weapon."},
+        {"Observation Balloon", "OB", 120, 8, 0, 0, 2, "Chemistry", UC::Support, "", -1,
+         "Support unit: a tethered hot-air balloon with a spotter in the basket. Archers, guns and siege engines on its tile or next to it fire "
+         "1 tile further, and it sees 2 tiles further. Shares a tile with one soldier; captured if an enemy catches it alone."},
         {"Riflemen", "Rf", 210, 36, 0, 0, 2, "Rifling", UC::Melee, "", -1, "Line infantry with modern rifles."},
         {"Field Guns", "FG", 280, 20, 40, 3, 2, "Ballistics", UC::Siege, "", -1, "Long range artillery."},
         {"Infantry", "If", 300, 50, 0, 0, 2, "Combustion", UC::Melee, "", -1, "Motorised infantry."},
+        {"Spotter Drone", "Dn", 200, 12, 0, 0, 3, "Computing", UC::Support, "", -1,
+         "Support unit: a rebuilt human drone, flown by a primate with a screen. Ranged units and artillery on its tile or next to it fire "
+         "1 tile further, and it sees 2 tiles further. Shares a tile with one soldier; captured if an enemy catches it alone."},
         {"Rebuilt Tanks", "Tk", 380, 66, 0, 0, 5, "Motorised Warfare", UC::Armor, "", -1, "Human tanks, restored and crewed by primates."},
         {"Nuclear Warhead", "NW", 600, 0, 0, 0, 0, "Nuclear Fission", UC::Nuke, "", -1,
          "The weapon that ended the old world. Kept in your silos: launch it at any tile within 12 of one of your cities. "
@@ -581,6 +590,8 @@ void initData() {
     upg("Crossbows", "Field Guns");
     upg("Siege Sling", "Bombard");
     upg("Bombard", "Field Guns");
+    upg("Spotter Tower", "Observation Balloon");
+    upg("Observation Balloon", "Spotter Drone");
     upg("Beast Riders", "Armoured Riders");
     upg("Armoured Riders", "Rebuilt Tanks");
     upg("Dugout Canoe", "War Galley");

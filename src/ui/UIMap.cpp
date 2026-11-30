@@ -452,6 +452,17 @@ void GameUI::drawUnitIcon(int type, int cx, int cy, int s, Color ic, Color accen
             }
             break;
         case UnitClass::Great: break;  // drawn above
+        case UnitClass::Support:  // an eye: they watch for the guns
+            if (d.str >= 8) {  // a balloon or a drone
+                circ(0, -0.25, 0.5, ic);
+                poly({-0.18, 0.35, 0.18, 0.35, 0.14, 0.7, -0.14, 0.7}, ic);
+                L(-0.3, 0.1, -0.14, 0.38, lw); L(0.3, 0.1, 0.14, 0.38, lw);
+            } else {  // a tower
+                poly({-0.55, 0.75, -0.25, -0.5, 0.25, -0.5, 0.55, 0.75}, ic);
+                poly({-0.4, -0.75, 0.4, -0.75, 0.4, -0.5, -0.4, -0.5}, ic);
+            }
+            circ(0, d.str >= 8 ? -0.25 : 0.1, 0.16, accent);
+            break;
         case UnitClass::Nuke:  // radiation trefoil
             circ(0, 0, 0.16, ic);
             for (int k = 0; k < 3; k++) {
@@ -646,7 +657,23 @@ void GameUI::drawAirPreview(const Unit& u) {
 void GameUI::drawPathPreview() {
     Game& g = *game;
     Unit* u = sel();
-    if (!u || u->owner != g.player || !g.inMap(hoverX, hoverY) || overlay != OV_NONE) return;
+    if (!u || u->owner != g.player || overlay != OV_NONE) return;
+    const UnitDef& ud = g_units[u->type];
+    if (ud.ranged() && ud.spotted() && u->moves > 0 && !u->attacked && u->carrier < 0) {
+        // the reach of an archer or siege engine: its own range in red, the extra tile from spotters or hills in gold
+        int mr = g.maxAttackRange(*u, u->x, u->y);
+        for (auto& p : g.ring(u->x, u->y, mr)) {
+            int dd = g.dist(u->x, u->y, p.x, p.y);
+            if (dd == 0 || !g.civs[g.player].explored[g.idx(p.x, p.y)] || dd > g.attackRange(*u, u->x, u->y, p.x, p.y)) continue;
+            int sx, sy, hx[12];
+            tileCenter(p.x, p.y, sx, sy);
+            hexCorners(sx, sy, hs - 3, hx);
+            bool extra = dd > ud.range;
+            cv->fillPolyA(hx, 6, extra ? rgb(255, 205, 70) : rgb(255, 100, 70), extra ? 70 : 50);
+            cv->polylineA(hx, 6, extra ? rgb(255, 220, 110) : rgb(255, 130, 100), 1, 140, true);
+        }
+    }
+    if (!g.inMap(hoverX, hoverY)) return;
     if (!g.civs[g.player].explored[g.idx(hoverX, hoverY)]) return;
     if (g_units[u->type].air()) { drawAirPreview(*u); return; }
     if (hoverX == u->x && hoverY == u->y) return;
@@ -656,7 +683,13 @@ void GameUI::drawPathPreview() {
         tileCenter(hoverX, hoverY, sx, sy);
         bool can = g.canAttack(*u, hoverX, hoverY);
         cv->circle(sx, sy, hs * 6 / 10, can ? rgb(255, 60, 40) : rgb(160, 60, 50), 3);
-        if (can) cv->text(sx, sy + hs / 2, "ATTACK", std::max(10, hs / 3), rgb(255, 90, 70), AL_CENTER, true);
+        if (can) {
+            int dd = g.dist(u->x, u->y, hoverX, hoverY);
+            const UnitDef& d = g_units[u->type];
+            std::string why = d.ranged() && dd > d.range ? (g.spotterNear(u->owner, u->x, u->y) && (dd == d.range + 2 || !g.hillShot(u->x, u->y, hoverX, hoverY))
+                                                                ? (dd == d.range + 2 ? " (spotter + hill)" : " (spotter)") : " (hill shot)") : "";
+            cv->text(sx, sy + hs / 2, "ATTACK" + why, std::max(10, hs / 3), rgb(255, 90, 70), AL_CENTER, true);
+        }
         if (g_units[u->type].ranged()) return;
     }
     std::vector<Pt> path = g.findPath(*u, hoverX, hoverY, enemy);
@@ -963,7 +996,7 @@ void GameUI::renderMap() {
         if (u.carrier >= 0 && u.id != selUnit) continue;  // aboard a ship: shown as the ship's cargo badge
         int sx, sy;
         unitScreenPos(u, sx, sy);
-        bool civil = g_units[u.type].civilian();
+        bool civil = g_units[u.type].civilian() && !g_units[u.type].support();
         bool naval = g_units[u.type].naval();
         bool shared = false;
         for (auto& o : g.units) if (o.alive && o.id != u.id && o.x == u.x && o.y == u.y && o.carrier < 0) shared = true;
@@ -985,6 +1018,7 @@ void GameUI::renderMap() {
         else if (u.carrier >= 0) { sx -= hs / 3; sy -= hs / 3; rr = r * 2 / 3; }
         else if (shared && civil) { sx -= hs / 3; sy += hs / 3; rr = r * 3 / 4; }
         else if (shared && naval) { sx += hs / 3; sy += hs / 4; rr = r * 4 / 5; }
+        else if (shared && g_units[u.type].support()) { sx += hs / 3; sy -= hs / 4; rr = r * 3 / 4; }  // the spotter beside its soldier
         else if (shared) { sx += hs / 8; sy -= hs / 8; }
         else if (civil) rr = r * 7 / 8;
         if (u.id == selUnit && g_units[u.type].air()) {

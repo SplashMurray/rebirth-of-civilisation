@@ -931,7 +931,11 @@ void GameUI::renderUnitPanel() {
     drawUnitToken(u, px + 32, py + 36, 20);
     cv->text(px + 62, py + 12, u.name.empty() ? d.name : u.name, 19, C_TEXT, AL_LEFT, true);
     std::string stats;
-    if (d.military()) stats = "Strength " + std::to_string(d.str) + (d.ranged() ? "   Ranged " + std::to_string(d.rstr) + " (range " + std::to_string(d.range) + ")" : "");
+    if (d.military()) {
+        int ar = g.attackRange(u, u.x, u.y, -1, -1);
+        stats = "Strength " + std::to_string(d.str) + (d.ranged() ? "   Ranged " + std::to_string(d.rstr) + " (range " + std::to_string(d.range) +
+                                                         (ar > d.range ? " +1 spotter" : "") + ")" : "");
+    } else if (d.support()) stats = "Spotter: archers and siege engines on or next to its tile fire 1 tile further";
     else if (d.cls == UnitClass::Band) {
         int forage = g.bandForage(u);
         stats = "Band of " + std::to_string(u.band) + "   Forage " + std::to_string(forage) + " food, eats " + std::to_string(u.band) +
@@ -2364,7 +2368,13 @@ void GameUI::renderHelp() {
         "melee unit takes it at 0. Broken walls stay broken until the city works on the Repair Walls project: like healing, each turn's production goes straight into the walls until they are whole - but rebuilding fallen walls costs three quarters of their building cost, and at most an eighth of them rises in a turn. It cannot be started while the city is under attack (it must go 3 turns without being hit, at normal speed), pauses if the city is hit again, and cannot be bought. The city banner shows walls (grey) above HP.\n"
         "CITY STRIKES  A city with standing walls can strike once a turn at an enemy soldier within 2 tiles that it can see. A red target "
         "appears above the banner (and the end-turn button reads City Can Strike): click it, then the enemy. Esc or right-click holds fire. "
-        "A city without walls, or with its walls breached, cannot strike.\n"
+        "A city without walls, or with its walls breached, cannot strike. It fires with the ranged strength of the best archers its people "
+        "can train, plus a little for each wall (Palisade +2, Stone Walls +4, Bastion +7).\n"
+        "SPOTTERS AND HILLS  Support units - the Spotter Tower (Construction), Observation Balloon (Chemistry) and Spotter Drone "
+        "(Computing) - let archers, guns and siege engines on their tile or next to it fire 1 tile further. A spotter shares a tile with "
+        "one soldier, never fights, and is captured if an enemy catches it alone. Archers and siege engines firing from hills onto lower "
+        "ground (not hills or mountains) also reach 1 tile further; both bonuses add up. When you select one, its reach is shaded: red for "
+        "its own range, gold for the extra.\n"
         "JUST WARS AND WAR CONDUCT  Every people has a war conduct score from -100 (peacekeeper) to +100 (warmonger), shown on the "
         "Diplomacy screen, and every other people's opinion of it follows. A war has a just cause if the enemy holds a city you founded "
         "(reclaim), holds a city taken from another living people (liberation), is at war with your friend or pact partner, is under World "

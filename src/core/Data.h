@@ -92,7 +92,7 @@ extern const char* RUIN_TIER_NAME[RUIN_TIERS];
 extern int g_ruinTierTech[RUIN_TIERS];
 
 // ---------------------------------------------------------------- units
-enum class UnitClass { Settler, Worker, Recon, Melee, Ranged, Mounted, Siege, Armor, Band, Nuke, Naval, Trader, Great, Air };
+enum class UnitClass { Settler, Worker, Recon, Melee, Ranged, Mounted, Siege, Armor, Band, Nuke, Naval, Trader, Great, Air, Support };
 
 struct UnitDef {
     std::string name, abbr;
@@ -110,7 +110,10 @@ struct UnitDef {
     bool river = false;      // ships: shallow enough to sail up rivers
     int upgradeId = -1;      // the next unit in this unit's line (base units only)
     bool interceptor = false;  // aircraft: rises to meet enemy air strikes within its range
-    bool civilian() const { return cls == UnitClass::Settler || cls == UnitClass::Worker || cls == UnitClass::Band || cls == UnitClass::Trader || cls == UnitClass::Great; }
+    // support units (spotters) never fight: like civilians they are caught if found alone, but they have their own place on a tile
+    bool civilian() const { return cls == UnitClass::Settler || cls == UnitClass::Worker || cls == UnitClass::Band || cls == UnitClass::Trader || cls == UnitClass::Great || cls == UnitClass::Support; }
+    bool support() const { return cls == UnitClass::Support; }
+    bool spotted() const { return cls == UnitClass::Ranged || cls == UnitClass::Siege; }  // land shooters that spotters and hills help
     bool military() const { return !civilian() && cls != UnitClass::Nuke; }
     bool ranged() const { return rstr > 0; }
     bool naval() const { return cls == UnitClass::Naval; }

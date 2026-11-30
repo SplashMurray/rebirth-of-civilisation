@@ -544,6 +544,11 @@ public:
     void computeCity(City& city);
     int growthThreshold(int pop) const;
     int cityStrength(const City& city) const;
+    int cityStrikeStrength(const City& city) const;  // x10: the archers on its walls
+    bool spotterNear(int c, int x, int y) const;    // one of c's support units on or next to (x,y)
+    bool hillShot(int fx, int fy, int tx, int ty) const;  // firing from hills down onto lower ground
+    int attackRange(const Unit& u, int fx, int fy, int tx, int ty) const;  // ranged reach from (fx,fy) at (tx,ty); tx<0: ignoring hills
+    int maxAttackRange(const Unit& u, int fx, int fy) const;  // the most it could reach from there (with a hill shot)
     int cityMaxHP(const City& city) const;
     int wallMax(const City& city) const;
     std::string buildName(int kind, int id) const;
@@ -966,6 +971,8 @@ public:
     }
     int aiThreatBonus(int c, const Unit& e) const;  // how much killing e would relieve our cities
     bool aiRelieveSiege(Unit& u);
+    int aiBestSpotter(int c) const;
+    void aiSpotter(Unit& u);
     void aiPlanWar(int c);
     bool aiArmyUnit(Unit& u);   // Hard/Expert: act as part of the army; true if the unit acted
 

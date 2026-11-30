@@ -37,7 +37,7 @@ static void invariants(Game& g) {
             if (a.owner == b.owner && (a.carrier >= 0 || b.carrier >= 0)) continue;  // aboard a ship
             if (g_units[a.type].air() || g_units[b.type].air()) continue;  // aircraft: checked below
             CHECK(a.owner == b.owner, "enemy units stacked %d %d at %d,%d", a.owner, b.owner, a.x, a.y);
-            auto layer = [](const UnitDef& d) { return d.cls == UnitClass::Great ? 3 : d.civilian() ? 0 : d.naval() ? 2 : 1; };
+            auto layer = [](const UnitDef& d) { return d.cls == UnitClass::Great ? 3 : d.support() ? 4 : d.civilian() ? 0 : d.naval() ? 2 : 1; };
             CHECK(layer(g_units[a.type]) != layer(g_units[b.type]) || layer(g_units[a.type]) == 3, "illegal stack %s + %s", g_units[a.type].name.c_str(),
                   g_units[b.type].name.c_str());
         }

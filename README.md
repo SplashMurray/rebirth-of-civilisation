@@ -60,6 +60,7 @@ Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beli
 * Navies from dugout canoes to salvaged battleships, with transports and river gunboats.
 * Walls that must be broken by siege engines, warships or bombers before a city can be stormed, and AI armies that bring them.
 * Walled cities strike back: once a turn, at a target you choose, until their walls are breached.
+* Spotter towers, observation balloons and drones that let archers and siege engines fire a tile further, as do hills.
 * Just wars and a war conduct score from warmonger to peacekeeper; conquered peoples can be occupied, enslaved, wiped out or liberated.
 * Air power from Flight: fighters that intercept enemy raids, bombers that strike from their bases, and later jets.
 * Feral packs and rogue war machines roaming the wastelands.

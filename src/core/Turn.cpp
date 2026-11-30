@@ -535,7 +535,7 @@ bool Game::cityHasStrikeTarget(const City& city) const {
 
 // the typical damage (each shot varies by -20%..+20%)
 int Game::cityStrikeDamage(const City& city, const Unit& target) const {
-    double A = cityStrength(city) * 0.7;
+    double A = cityStrikeStrength(city);
     double D = std::max(1, unitStrength(target, false, false, target.x, target.y));
     return std::clamp((int)(30.0 * std::pow(A / D, 1.25)), 1, 100);
 }
@@ -543,7 +543,7 @@ int Game::cityStrikeDamage(const City& city, const Unit& target) const {
 bool Game::cityStrike(City& city, int tx, int ty) {
     if (!cityStrikeTarget(city, tx, ty)) return false;
     Unit* target = cityStrikeVictim(city, tx, ty);
-    int dmg = combatDamage(cityStrength(city) * 0.7, unitStrength(*target, false, false, target->x, target->y));
+    int dmg = combatDamage(cityStrikeStrength(city), unitStrength(*target, false, false, target->x, target->y));
     city.strikeTurn = turn;
     target->hp -= dmg;
     meet(city.owner, target->owner);

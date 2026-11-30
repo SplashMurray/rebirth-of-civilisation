@@ -427,7 +427,7 @@ void Game::aiCity(City& city) {
         return;
     }
 
-    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0, scouts = 0, planes = 0, fighters = 0, siege = 0;
+    int myCities = numCities(c), mil = 0, workers = 0, settlers = 0, ships = 0, scouts = 0, planes = 0, fighters = 0, siege = 0, shooters = 0, spotters = 0;
     for (auto& u : units) {
         if (!u.alive || u.owner != c) continue;
         const UnitDef& d = g_units[u.type];
@@ -436,7 +436,8 @@ void Game::aiCity(City& city) {
         else if (d.naval()) ships++;
         else if (d.air()) { planes++; if (d.interceptor) fighters++; }
         else if (d.cls == UnitClass::Recon) scouts++;
-        else if (d.landMilitary()) { mil++; if (d.cls == UnitClass::Siege) siege++; }
+        else if (d.landMilitary()) { mil++; if (d.cls == UnitClass::Siege) siege++; if (d.spotted()) shooters++; }
+        else if (d.support()) spotters++;
     }
     for (auto& oc : cities)
         if (oc.alive && oc.owner == c && oc.id != city.id && oc.buildKind == BK_UNIT) {
@@ -446,7 +447,8 @@ void Game::aiCity(City& city) {
             else if (d.naval()) ships++;
             else if (d.air()) { planes++; if (d.interceptor) fighters++; }
             else if (d.cls == UnitClass::Recon) scouts++;
-            else if (d.landMilitary()) { mil++; if (d.cls == UnitClass::Siege) siege++; }
+            else if (d.landMilitary()) { mil++; if (d.cls == UnitClass::Siege) siege++; if (d.spotted()) shooters++; }
+            else if (d.support()) spotters++;
         }
     bool atWarAny = false;
     for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) if (cv.war[o] && civs[o].alive) atWarAny = true;
@@ -469,6 +471,10 @@ void Game::aiCity(City& city) {
     else if (atWarAny && siege < std::min(sk >= 2 ? 4 : 2, 1 + mil / (sk >= 2 ? 6 : 10)) && aiBestSiege(c) >= 0 && mil >= 3) {
         kind = BK_UNIT;  // siege engines to break walls
         id = aiBestSiege(c);
+    }
+    else if (atWarAny && sk >= 1 && shooters >= 3 && spotters < (sk >= 2 ? std::min(3, shooters / 3) : 1) && aiBestSpotter(c) >= 0) {
+        kind = BK_UNIT;  // a spotter, so the archers and engines can stand further from the walls
+        id = aiBestSpotter(c);
     }
     else if (mil < milWant) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }
     else if (scouts < aiScoutWant(c) && canBuild(city, BK_UNIT, uniqueFor(c, ID.uScout))) { kind = BK_UNIT; id = uniqueFor(c, ID.uScout); }  // someone to look around
@@ -565,6 +571,10 @@ void Game::aiUnit(Unit& uref) {
         return;
     }
     if (d.cls == UnitClass::Great) return;  // see aiGreat
+    if (d.support()) {
+        aiSpotter(U());
+        return;
+    }
     if (d.naval()) {
         aiNaval(U());
         return;
@@ -1208,8 +1218,12 @@ bool Game::aiMoveNear(Unit& uref, int tx, int ty, int minD, int maxD) {
     int uid = uref.id;
     auto U = [&]() -> Unit& { return units[uid]; };
     int c = U().owner;
+    // archers and siege engines may stand a tile further off where a spotter or a hill gives them the reach
+    const UnitDef& ud = g_units[U().type];
+    bool stretch = ud.ranged() && ud.spotted() && maxD >= ud.range;
+    auto bandMax = [&](int x, int y) { return stretch ? maxD + attackRange(U(), x, y, tx, ty) - ud.range : maxD; };
     int d0 = dist(U().x, U().y, tx, ty);
-    if (d0 >= minD && d0 <= maxD) return false;
+    if (d0 >= minD && d0 <= bandMax(U().x, U().y)) return false;
     // a place another of our units is heading for is taken - if that unit is nearer to it than we are
     std::vector<uint8_t> claimed(W * H, 0);
     for (auto& o : units)
@@ -1235,7 +1249,7 @@ bool Game::aiMoveNear(Unit& uref, int tx, int ty, int minD, int maxD) {
             steps[ni] = steps[cur] + 1;
             bool free = canEnter(U(), nb[k].x, nb[k].y) && !claimed[ni];
             int dd = dist(nb[k].x, nb[k].y, tx, ty);
-            if (free && dd >= minD && dd <= maxD) cands.push_back(ni);
+            if (free && dd >= minD && dd <= bandMax(nb[k].x, nb[k].y)) cands.push_back(ni);
             bool foe = false;  // walking through our own units is fine; through the enemy's, not
             forUnitsAt(nb[k].x, nb[k].y, [&](const Unit& o) { if (o.owner != c) foe = true; });
             if (!foe) q.push_back(ni);
@@ -1350,4 +1364,69 @@ bool Game::aiRelieveSiege(Unit& uref) {
         }
     }
     return going || U().x != bx || U().y != by;
+}
+
+// ============================================================ spotters
+int Game::aiBestSpotter(int c) const {
+    int best = -1;
+    for (int u : availableUnits(c))
+        if (g_units[u].support() && (best < 0 || g_units[u].cost > g_units[best].cost)) best = u;
+    return best;
+}
+
+// A spotter rides with the archers and siege engines nearest the enemy: on the same tile as one of them
+// (safe behind it), where the rest of the battery is close. Alone with an enemy near, it runs home.
+void Game::aiSpotter(Unit& uref) {
+    int uid = uref.id;
+    auto U = [&]() -> Unit& { return units[uid]; };
+    int c = U().owner;
+    if (U().moves <= 0) return;
+    bool guarded = militaryAt(U().x, U().y) && militaryAt(U().x, U().y)->owner == c;
+    bool danger = false;
+    for (auto& e : units)
+        if (e.alive && atWar(c, e.owner) && g_units[e.type].military() && !g_units[e.type].air() && dist(e.x, e.y, U().x, U().y) <= 2) danger = true;
+    // the battery to join: a shooter with no spotter yet, nearest an enemy, and near us
+    const Unit* best = nullptr;
+    int bv = -(1 << 30);
+    for (auto& s : units) {
+        if (!s.alive || s.owner != c || !g_units[s.type].spotted() || !g_units[s.type].ranged() || s.carrier >= 0) continue;
+        int dd = dist(s.x, s.y, U().x, U().y);
+        if (dd > 15) continue;
+        bool served = false;
+        for (auto& o : units)
+            if (o.alive && o.id != uid && o.owner == c && g_units[o.type].support() && dist(o.x, o.y, s.x, s.y) <= 1) served = true;
+        if (served) continue;
+        int foe = 99;
+        for (auto& ci : cities) if (ci.alive && atWar(c, ci.owner)) foe = std::min(foe, dist(ci.x, ci.y, s.x, s.y));
+        for (auto& e : units)
+            if (e.alive && atWar(c, e.owner) && g_units[e.type].military() && !g_units[e.type].air()) foe = std::min(foe, dist(e.x, e.y, s.x, s.y));
+        int near = 0;  // other shooters it would also serve
+        for (auto& o : units)
+            if (o.alive && o.id != s.id && o.owner == c && g_units[o.type].spotted() && g_units[o.type].ranged() && dist(o.x, o.y, s.x, s.y) <= 1) near++;
+        int v = -foe * 6 - dd * 4 + near * 10;
+        if (v > bv) { bv = v; best = &s; }
+    }
+    if (best) {
+        int bx = best->x, by = best->y;
+        if (U().x == bx && U().y == by) { U().order = ORD_NONE; return; }
+        Unit probe = U();
+        if (canEnter(probe, bx, by) && !findPath(probe, bx, by).empty()) {
+            U().order = ORD_GOTO; U().gx = bx; U().gy = by;
+            continueGoto(U());
+            return;
+        }
+    }
+    if (danger && !guarded) {  // caught in the open: back to the nearest city of ours
+        const City* home = nullptr;
+        for (auto& ci : cities)
+            if (ci.alive && ci.owner == c && (!home || dist(ci.x, ci.y, U().x, U().y) < dist(home->x, home->y, U().x, U().y))) home = &ci;
+        if (home && !(home->x == U().x && home->y == U().y)) { U().order = ORD_GOTO; U().gx = home->x; U().gy = home->y; continueGoto(U()); }
+        return;
+    }
+    if (!best && !cityAt(U().x, U().y)) {  // nothing to do: wait in a city
+        const City* home = nullptr;
+        for (auto& ci : cities)
+            if (ci.alive && ci.owner == c && (!home || dist(ci.x, ci.y, U().x, U().y) < dist(home->x, home->y, U().x, U().y))) home = &ci;
+        if (home) { U().order = ORD_GOTO; U().gx = home->x; U().gy = home->y; continueGoto(U()); }
+    } else if (!best) U().order = ORD_SLEEP;
 }

@@ -798,6 +798,20 @@ int Game::cityStrength(const City& city) const {
     return applyPct(s, policyPct(city.owner, PolicyEffect::CityDefense));
 }
 
+// A city strikes as hard as the best archers its people could field, with a little more for the height of
+// its standing walls (as in Civilization VI, where a city fires with about its era's ranged strength).
+int Game::cityStrikeStrength(const City& city) const {
+    int best = 0;
+    for (int u : availableUnits(city.owner))
+        if (g_units[u].landMilitary() && g_units[u].cls == UnitClass::Ranged) best = std::max(best, g_units[u].rstr);
+    if (best == 0) best = 6;
+    int wall = 0;
+    for (size_t b = 0; b < g_buildings.size(); b++)
+        if (city.has[b] && isWall((int)b)) wall += g_buildings[b].defense;
+    int s = best * 10 + (city.walls > 0 ? wall * 5 : 0);  // Palisade +2, Stone Walls +4, Bastion +7
+    return applyPct(s, policyPct(city.owner, PolicyEffect::CityDefense) / 2);
+}
+
 int Game::cityMaxHP(const City& city) const {
     int hp = 200;
     for (size_t b = 0; b < g_buildings.size(); b++) if (city.has[b] && !isWall((int)b)) hp += g_buildings[b].hp;
@@ -1294,7 +1308,7 @@ bool Game::canEnter(const Unit& u, int x, int y) const {
     }
     // one civilian, one land military unit and one ship may share a tile; units aboard a ship don't count;
     // Great Primates go where they like among their own people
-    auto layer = [](const UnitDef& d) { return d.cls == UnitClass::Great ? 3 : d.civilian() ? 0 : d.naval() ? 2 : 1; };
+    auto layer = [](const UnitDef& d) { return d.cls == UnitClass::Great ? 3 : d.support() ? 4 : d.civilian() ? 0 : d.naval() ? 2 : 1; };
     int mine = layer(g_units[u.type]);
     bool boarding = !g_units[u.type].naval() && isWater(x, y) && transportAt(u.owner, x, y, u.id);
     bool ok = true;
@@ -1366,9 +1380,26 @@ bool Game::stepUnit(Unit& u, int nx, int ny) {
     if (u.moves <= 0 || dist(u.x, u.y, nx, ny) != 1) return false;
     int mc = moveCost(u, u.x, u.y, nx, ny);
     if (mc < 0) return false;
-    // capture lone enemy civilians
+    // capture lone enemy civilians (and spotters)
+    if (g_units[u.type].military() && !militaryAt(nx, ny) && !cityAt(nx, ny)) {
+        for (Unit* sp : unitsAt(nx, ny)) {
+            if (!g_units[sp->type].support() || sp->owner == u.owner || !atWar(u.owner, sp->owner)) continue;
+            if (u.owner == CIV_FERAL) {
+                notify(sp->owner, "Your " + g_units[sp->type].name + " was destroyed!", nx, ny);
+                killUnit(*sp);
+                continue;
+            }
+            notify(sp->owner, "Your " + g_units[sp->type].name + " was captured!", nx, ny);
+            sp->owner = u.owner;
+            sp->order = ORD_NONE;
+            sp->moves = 0;
+            notify(u.owner, "You captured an enemy " + g_units[sp->type].name + ".", nx, ny);
+        }
+    }
     if (g_units[u.type].military()) {
         Unit* civ = civilianAt(nx, ny);
+        if (civ && g_units[civ->type].support()) civ = nullptr;
+        for (Unit* o : unitsAt(nx, ny)) if (!civ && g_units[o->type].civilian() && !g_units[o->type].support()) civ = o;
         if (civ && civ->owner != u.owner && atWar(u.owner, civ->owner) && !militaryAt(nx, ny) && !cityAt(nx, ny)) {
             if (g_units[civ->type].cls == UnitClass::Band) {
                 hurtBand(*civ, civ->band >= 6 ? 2 : 1, "attacked by " + (u.owner == CIV_FERAL ? std::string("predators") : "the " + civs[u.owner].name));
@@ -1443,7 +1474,7 @@ bool Game::canAttack(const Unit& u, int tx, int ty) const {
     if (!d.military() || u.attacked || u.moves <= 0 || u.carrier >= 0) return false;
     if (!isEnemyTarget(u.owner, tx, ty)) return false;
     int dd = dist(u.x, u.y, tx, ty);
-    if (d.ranged()) return dd <= d.range && dd >= 1;
+    if (d.ranged()) return dd <= attackRange(u, u.x, u.y, tx, ty) && dd >= 1;
     if (dd != 1) return false;
     if (d.naval()) return waterStep(u.x, u.y, tx, ty, true, d.river);  // rams boats at sea or on the river, or storms a port
     if (isWater(u.x, u.y) || isWater(tx, ty)) return false;
@@ -1670,9 +1701,41 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
     return res;
 }
 
+// Range of a ranged attack from (fx,fy): a spotter on the tile or next to it adds 1 for archers and siege
+// engines (as Civilization VI's Observation Balloon), and so does firing down from hills onto lower ground.
+bool Game::spotterNear(int c, int x, int y) const {
+    for (auto& s : units)
+        if (s.alive && s.owner == c && g_units[s.type].support() && s.carrier < 0 && dist(s.x, s.y, x, y) <= 1) return true;
+    return false;
+}
+
+bool Game::hillShot(int fx, int fy, int tx, int ty) const {
+    if (!inMap(fx, fy) || !inMap(tx, ty) || isWater(fx, fy)) return false;
+    const Tile& to = at(tx, ty);
+    return at(fx, fy).hills && !to.hills && !to.mountain;
+}
+
+int Game::attackRange(const Unit& u, int fx, int fy, int tx, int ty) const {
+    const UnitDef& d = g_units[u.type];
+    int r = d.range;
+    if (d.spotted() && !(inMap(fx, fy) && isWater(fx, fy))) {
+        if (spotterNear(u.owner, fx, fy)) r++;
+        if (tx >= 0 && hillShot(fx, fy, tx, ty)) r++;
+    }
+    return r;
+}
+
+int Game::maxAttackRange(const Unit& u, int fx, int fy) const {
+    const UnitDef& d = g_units[u.type];
+    int r = attackRange(u, fx, fy, -1, -1);
+    if (d.spotted() && inMap(fx, fy) && at(fx, fy).hills && !isWater(fx, fy)) r++;
+    return r;
+}
+
 int Game::sightRange(const Unit& u) const {
     int r = 2;
     if (g_units[u.type].cls == UnitClass::Recon) r++;
+    if (g_units[u.type].support()) r += g_units[u.type].moves >= 3 || g_units[u.type].str >= 8 ? 2 : 1;  // the balloon and drone see further
     if (hasPromo(u, PR_SIGHT)) r++;
     if (inMap(u.x, u.y) && at(u.x, u.y).hills) r++;
     return r;

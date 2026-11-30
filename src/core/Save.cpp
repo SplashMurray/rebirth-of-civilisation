@@ -5,7 +5,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 33;
+const int SAVE_VERSION = 34;
 
 struct Archive {
     bool writing;

@@ -423,7 +423,7 @@ enum Art {
     A_PEACEKEEP, A_BEASTRIDER, A_RAIDER, A_IRONBLADE, A_ONSEN, A_SLING, A_CROSSBOW, A_STALKER, A_ARMOURED, A_SALVRIFLE, A_BOMBARD,
     A_RIFLEMEN, A_FIELDGUN, A_INFANTRY, A_TANK, A_NUKE, A_CANOE, A_GALLEY, A_ARCHGALLEY, A_CARAVEL, A_FRIGATE, A_FREIGHTER, A_IRONCLAD,
     A_GUNBOAT, A_DESTROYER, A_BATTLESHIP, A_EXO, A_CARAVAN, A_THINKER, A_ARTISAN, A_MERCHANT, A_STORYTELLER, A_WARLEADER, A_MISSIONARY,
-    A_HUMAN, A_DOGS, A_HOUNDS, A_MACHINES, A_FIGHTER, A_BOMBER, A_JETFIGHTER, A_JETBOMBER, A_GENERIC
+    A_HUMAN, A_DOGS, A_HOUNDS, A_MACHINES, A_FIGHTER, A_BOMBER, A_JETFIGHTER, A_JETBOMBER, A_TOWER, A_BALLOON, A_DRONE, A_GENERIC
 };
 
 int artOf(int type) {
@@ -442,7 +442,8 @@ int artOf(int type) {
             {"Exo-Primates", A_EXO}, {"Caravan", A_CARAVAN}, {"Great Thinker", A_THINKER}, {"Great Artisan", A_ARTISAN},
             {"Great Merchant", A_MERCHANT}, {"Great Storyteller", A_STORYTELLER}, {"Great Warleader", A_WARLEADER}, {"Missionary", A_MISSIONARY},
             {"The Last Human", A_HUMAN}, {"Feral Dogs", A_DOGS}, {"Mutant Hounds", A_HOUNDS}, {"Rogue Machines", A_MACHINES},
-            {"Salvaged Fighter", A_FIGHTER}, {"Salvaged Bomber", A_BOMBER}, {"Jet Fighter", A_JETFIGHTER}, {"Jet Bomber", A_JETBOMBER}};
+            {"Salvaged Fighter", A_FIGHTER}, {"Salvaged Bomber", A_BOMBER}, {"Jet Fighter", A_JETFIGHTER}, {"Jet Bomber", A_JETBOMBER},
+            {"Spotter Tower", A_TOWER}, {"Observation Balloon", A_BALLOON}, {"Spotter Drone", A_DRONE}};
         cache.assign(g_units.size(), A_GENERIC);
         for (size_t i = 0; i < g_units.size(); i++) {
             auto it = M.find(g_units[i].name);
@@ -914,6 +915,67 @@ void GameUI::drawUnitFigure(int type, int owner, int sx, int sy, int r, int stri
                 double half = art == A_GUNBOAT ? 0.66 : art == A_IRONCLAD ? 0.8 : 0.86;
                 p.stick(-half, 0.36, half - 0.04, 0.36, 0.04, cc, false);
             }
+            break;
+        }
+        // -------------------------------------------------- support: spotters who let the guns reach further
+        case A_TOWER: {  // a tapering timber tower on wheels, a lookout shading its eyes on the platform
+            p.place(0, 0, 1);
+            p.poly({-0.62, 0.5, 0.62, 0.5, 0.56, 0.62, -0.56, 0.62}, DARKWOOD);                 // the bed
+            p.stick(-0.5, 0.5, -0.26, -0.62, 0.08, WOOD);                                         // legs
+            p.stick(0.5, 0.5, 0.26, -0.62, 0.08, WOOD);
+            p.stick(-0.44, 0.22, 0.44, -0.2, 0.04, DARKWOOD, false);                              // cross-bracing
+            p.stick(0.44, 0.22, -0.44, -0.2, 0.04, DARKWOOD, false);
+            p.stick(-0.36, -0.22, 0.36, -0.22, 0.05, WOOD, false);
+            p.poly({-0.42, -0.66, 0.42, -0.66, 0.42, -0.56, -0.42, -0.56}, WOOD);               // platform
+            Body w = b;
+            w.x = 0.02; w.y = -0.98; w.sc = 0.42; w.clothes = 1; w.fx = 0.34; w.fy = -0.32; w.bx = -0.28; w.by = 0.0;
+            bodyBack(p, sp, w); bodyFront(p, sp, w);
+            p.place(0, 0, 1);
+            p.stick(-0.4, -0.66, -0.4, -1.0, 0.03, DARKWOOD, false);                              // rail post
+            pennant(p, 0.4, -0.62, 0.62, cc);
+            cartWheel(p, -0.42, 0.66, 0.18, DARKWOOD, true);
+            cartWheel(p, 0.42, 0.66, 0.18, DARKWOOD, true);
+            break;
+        }
+        case A_BALLOON: {  // a tethered balloon in the civ's colours, a spotter in the basket with a telescope
+            p.place(0, 0, 1);
+            double bob = animOn ? std::sin(animMs / 700.0 + sx * 0.01) * 0.04 : 0;
+            p.stick(0.05, -0.08 + bob, 0.55, 0.62, 0.02, rgb(120, 100, 70), false);           // the tether
+            p.poly({0.5, 0.56, 0.62, 0.56, 0.6, 0.66, 0.52, 0.66}, DARKWOOD);                    // its stake
+            Color env = blend(cc, rgb(240, 230, 210), 0.25f);
+            p.ell(0, -0.6 + bob, 0.5, 0.48, env, true, 0.55f);                                    // the envelope
+            p.ell(0, -0.6 + bob, 0.2, 0.47, blend(env, rgb(250, 244, 230), 0.55f), false, 0.7f); // a pale gore
+            p.poly({-0.3, -0.22 + bob, 0.3, -0.22 + bob, 0.12, -0.06 + bob, -0.12, -0.06 + bob}, env);
+            p.stick(-0.12, -0.06 + bob, -0.13, 0.06 + bob, 0.02, DARKWOOD, false);               // ropes to the basket
+            p.stick(0.12, -0.06 + bob, 0.13, 0.06 + bob, 0.02, DARKWOOD, false);
+            p.ell(0.0, 0.06 + bob, 0.1, 0.09, sp.fur, true);                                    // the spotter's head
+            p.ell(0.06, 0.08 + bob, 0.05, 0.04, sp.face, false);
+            p.stick(0.08, 0.06 + bob, 0.32, 0.0 + bob, 0.04, rgb(150, 120, 60));                 // telescope
+            p.poly({-0.16, 0.1 + bob, 0.16, 0.1 + bob, 0.13, 0.3 + bob, -0.13, 0.3 + bob}, rgb(176, 136, 76));  // wicker basket
+            p.stick(-0.15, 0.17 + bob, 0.15, 0.17 + bob, 0.015, rgb(120, 90, 50), false);
+            break;
+        }
+        case A_DRONE: {  // a quadcopter overhead and its pilot below, holding a screen
+            p.place(0, 0, 1);
+            double bob = animOn ? std::sin(animMs / 300.0 + sx * 0.01) * 0.04 : 0;
+            double dy = -1.02 + bob;
+            p.cv->glowEllipse(p.X(0.0), p.Y(0.62), p.L(0.3), p.L(0.07), rgb(0, 0, 0), 60);
+            p.stick(-0.5, dy, 0.5, dy, 0.05, rgb(70, 72, 78));                                    // arms
+            p.ell(0, dy, 0.18, 0.09, rgb(90, 96, 104));                                           // body
+            p.dot(0.1, dy + 0.03, 0.04, rgb(200, 60, 50));                                        // camera light
+            double spin = animOn ? std::fabs(std::sin(animMs / 25.0)) : 1.0;
+            for (double rx : {-0.5, 0.5}) {
+                p.stick(rx, dy, rx, dy - 0.07, 0.03, BLACKMETAL, false);
+                p.cv->fillEllipseA(p.X(rx), p.Y(dy - 0.09), p.L(0.2 * spin + 0.05), p.L(0.03), rgb(220, 220, 220), 140);
+            }
+            p.poly({-0.08, dy + 0.06, 0.08, dy + 0.06, 0.05, dy + 0.12, -0.05, dy + 0.12}, cc, false);
+            Body o = b;
+            o.clothes = 3; o.helmet = 4; o.x = -0.1; o.y = 0.24; o.sc = 0.66; o.fx = 0.36; o.fy = -0.1; o.bx = 0.2; o.by = -0.06;
+            bodyBack(p, sp, o);
+            p.place(o.x, o.y, o.sc * sp.size);
+            p.poly({0.18, -0.24, 0.5, -0.3, 0.52, -0.02, 0.2, 0.04}, rgb(40, 44, 52));             // the screen
+            p.poly({0.23, -0.2, 0.47, -0.25, 0.48, -0.06, 0.24, -0.02}, rgb(110, 190, 210), false);
+            bodyFront(p, sp, o);
             break;
         }
         // -------------------------------------------------- aircraft, seen from the side, flying right
