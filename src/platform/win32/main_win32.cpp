@@ -390,6 +390,7 @@ void enableDpiAwareness() {
 std::string settingsPath();
 int g_appliedAnim = -1;     // animOn last saved
 int g_appliedTips = -1;     // advisorTips last saved
+int g_appliedFull = -1;     // fullscreen last saved
 int g_appliedNotes = -1;    // noteMask*100+logMask last saved
 int g_appliedVol = -1;      // volumes last saved (packed)
 int packedVolumes() { return g_ui->musicVol * 1000000 + g_ui->sfxVol * 1000 + g_ui->ambVol; }
@@ -403,6 +404,7 @@ void loadSettings() {
         if (sscanf(line, "uiscale=%d", &v) == 1 && v >= GameUI::UI_SCALE_MIN && v <= GameUI::UI_SCALE_MAX) g_ui->uiScalePct = v;
         if (sscanf(line, "animations=%d", &v) == 1) g_ui->animOn = v != 0;
         if (sscanf(line, "advisortips=%d", &v) == 1) g_ui->advisorTips = v != 0;
+        if (sscanf(line, "fullscreen=%d", &v) == 1) g_ui->fullscreen = v != 0;
         if (sscanf(line, "notes=%d", &v) == 1) g_ui->noteMask = v & 31;
         if (sscanf(line, "logfilter=%d", &v) == 1) g_ui->logMask = v & 31;
         if (sscanf(line, "music=%d", &v) == 1) g_ui->musicVol = vol(v);
@@ -413,7 +415,8 @@ void loadSettings() {
 }
 void saveSettingsIfChanged() {
     if (g_ui->uiScalePct == g_appliedPct && (int)g_ui->animOn == g_appliedAnim && packedVolumes() == g_appliedVol && (int)g_ui->advisorTips == g_appliedTips &&
-        g_ui->noteMask * 100 + g_ui->logMask == g_appliedNotes) return;
+        g_ui->noteMask * 100 + g_ui->logMask == g_appliedNotes && (int)g_ui->fullscreen == g_appliedFull) return;
+    g_appliedFull = (int)g_ui->fullscreen;
     g_appliedNotes = g_ui->noteMask * 100 + g_ui->logMask;
     g_appliedTips = (int)g_ui->advisorTips;
     g_appliedPct = g_ui->uiScalePct;
@@ -421,8 +424,8 @@ void saveSettingsIfChanged() {
     g_appliedVol = packedVolumes();
     FILE* f = fopen(settingsPath().c_str(), "w");
     if (!f) return;
-    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
-            g_ui->sfxVol, g_ui->ambVol, g_appliedTips, g_ui->noteMask, g_ui->logMask);
+    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\nfullscreen=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
+            g_ui->sfxVol, g_ui->ambVol, g_appliedTips, g_ui->noteMask, g_ui->logMask, g_appliedFull);
     fclose(f);
 }
 
@@ -475,8 +478,30 @@ int mapKey(WPARAM vk) {
     }
 }
 
+// Borderless fullscreen on the window's monitor, or back to the window as it was
+bool g_isFull = false;
+WINDOWPLACEMENT g_wpPrev = {sizeof(WINDOWPLACEMENT)};
+void applyFullscreen(HWND hwnd) {
+    if (g_ui->fullscreen == g_isFull) return;
+    g_isFull = g_ui->fullscreen;
+    DWORD style = (DWORD)GetWindowLongW(hwnd, GWL_STYLE);
+    if (g_isFull) {
+        MONITORINFO mi = {sizeof(mi)};
+        if (GetWindowPlacement(hwnd, &g_wpPrev) && GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY), &mi)) {
+            SetWindowLongW(hwnd, GWL_STYLE, (LONG)(style & ~WS_OVERLAPPEDWINDOW));
+            SetWindowPos(hwnd, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left, mi.rcMonitor.bottom - mi.rcMonitor.top,
+                         SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+    } else {
+        SetWindowLongW(hwnd, GWL_STYLE, (LONG)(style | WS_OVERLAPPEDWINDOW));
+        SetWindowPlacement(hwnd, &g_wpPrev);
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+    }
+}
+
 void afterInput(HWND hwnd) {
     saveSettingsIfChanged();
+    applyFullscreen(hwnd);
     if (g_ui->wantsQuit()) DestroyWindow(hwnd);
     else InvalidateRect(hwnd, nullptr, FALSE);
 }
@@ -533,11 +558,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_LBUTTONDOWN:
             SetCapture(hwnd);
+            g_ui->shiftHeld = (wp & MK_SHIFT) != 0;
             g_ui->mouseDown(lx(hwnd, GET_X_LPARAM(lp)), lx(hwnd, GET_Y_LPARAM(lp)), MOUSE_LEFT);
             afterInput(hwnd);
             return 0;
         case WM_LBUTTONUP:
             ReleaseCapture();
+            g_ui->shiftHeld = (wp & MK_SHIFT) != 0;
             g_ui->mouseUp(lx(hwnd, GET_X_LPARAM(lp)), lx(hwnd, GET_Y_LPARAM(lp)), MOUSE_LEFT);
             afterInput(hwnd);
             return 0;
@@ -648,6 +675,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     if (!hwnd) return 1;
     g_dpi = dpiForWindow(hwnd);
     ShowWindow(hwnd, MulDiv(sw, 96, (int)g_dpi) <= 1600 ? SW_MAXIMIZE : show);
+    applyFullscreen(hwnd);  // as it was last time
     UpdateWindow(hwnd);
 
     MSG m;

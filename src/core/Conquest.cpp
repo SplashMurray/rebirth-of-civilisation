@@ -196,6 +196,7 @@ void Game::transferCity(City& city, int to) {
     city.fateOpen = false;
     city.buildKind = BK_NONE;
     city.buildId = -1;
+    city.queue.clear();
     city.has[ID.bPalace] = 0;
     city.capital = false;
     for (auto& t : tiles) if (t.city == city.id) t.owner = (int8_t)to;

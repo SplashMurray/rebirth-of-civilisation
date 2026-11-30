@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
     ui.startGame(s);
     int turnsEnded = 0;
     static const int KEYS[] = {KEY_ENTER, KEY_ESC, KEY_SPACE, KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_PLUS, KEY_MINUS,
-                               KEY_DELETE, KEY_F1, 'B', 'F', 'S', 'W', 'E', 'X', 'M', 'C', 'T', 'P', 'D', 'L'};
+                               KEY_DELETE, KEY_F1, KEY_F11, 'J', 'Q', 'B', 'F', 'S', 'W', 'E', 'X', 'M', 'C', 'T', 'P', 'D', 'L'};
     for (int i = 0; i < events; i++) {
         int x = r.range(c.width()), y = r.range(c.height());
         int what = r.range(100);

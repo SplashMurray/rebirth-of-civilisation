@@ -203,6 +203,8 @@ void Game::endTurn() {
         // allow continued play after victory; nothing special
     }
     for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)
+        if (civs[c].alive && human(c)) autoUnits(c);
+    for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)
         if (civs[c].alive && !civs[c].player) {
             if (civs[c].minor) aiMinorTurn(c);
             else aiTurn(c);
@@ -303,15 +305,17 @@ void Game::processCity(City& city) {
     }
     // production
     city.prod += city.yields.prod;
+    if (city.buildKind == BK_NONE && !city.queue.empty()) startNextInQueue(city);
     if (city.buildKind != BK_NONE) {
         if (!canBuild(city, city.buildKind, city.buildId)) {
             // e.g. a wonder completed elsewhere, or settler at size 1 (wait in that case)
             bool settlerWait = city.buildKind == BK_UNIT && g_units[city.buildId].cls == UnitClass::Settler && city.pop < 2;
             if (!settlerWait) {
                 if (city.buildKind == BK_BUILDING && g_buildings[city.buildId].wonder)
-                    notify(c, g_buildings[city.buildId].name + " was completed elsewhere. " + city.name + " needs new production.", city.x, city.y);
+                    notify(c, g_buildings[city.buildId].name + " was completed elsewhere. " + city.name + (city.queue.empty() ? " needs new production." : " moves on to the next item in its queue."), city.x, city.y);
                 city.buildKind = BK_NONE;
                 city.buildId = -1;
+                startNextInQueue(city);
             }
         } else if (city.buildKind == BK_PROJECT) {
             // Repair Walls works like healing: each turn's production goes straight into the walls
@@ -329,6 +333,7 @@ void Game::processCity(City& city) {
                     city.prod = std::min(city.prod, 60 + 20 * era(c));
                     city.buildKind = BK_NONE;
                     city.buildId = -1;
+                    startNextInQueue(city);
                 }
             }
         } else {
@@ -404,8 +409,9 @@ void Game::processCity(City& city) {
                 }
                 if (done) {
                     city.prod = std::min(city.prod - cost, cost);
-                    city.buildKind = BK_NONE;  // players choose again; the AI re-plans next turn
+                    city.buildKind = BK_NONE;  // players choose again (or the queue moves on); the AI re-plans next turn
                     city.buildId = -1;
+                    startNextInQueue(city);
                 }
             }
         }
@@ -787,7 +793,7 @@ void Game::checkVictory() {
     // domination
     int capitals = 0;
     for (auto& ci : cities) if (ci.alive && ci.origCapital) capitals++;
-    if (capitals >= 2 || alivePrim == 1) {
+    if (((settings.victories & VK_DOMINATION) && capitals >= 2) || alivePrim == 1) {
         for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++) {
             if (!civs[c].alive || civs[c].minor) continue;
             bool all = true;
@@ -800,12 +806,12 @@ void Game::checkVictory() {
     }
     // culture
     for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)
-        if (civs[c].alive && !civs[c].minor && civs[c].policiesAdopted >= CULTURE_WIN_POLICIES) {
+        if ((settings.victories & VK_CULTURAL) && civs[c].alive && !civs[c].minor && civs[c].policiesAdopted >= CULTURE_WIN_POLICIES) {
             win(c, "Cultural", "The " + civs[c].name + " have adopted " + std::to_string(CULTURE_WIN_POLICIES) + " traditions. Their songs, stories and art define the new world.");
             return;
         }
     // time
-    if (turn >= maxTurns) {
+    if ((settings.victories & VK_TIME) && turn >= maxTurns) {
         int best = -1;
         for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)
             if (civs[c].alive && !civs[c].minor && (best < 0 || score(c) > score(best))) best = c;

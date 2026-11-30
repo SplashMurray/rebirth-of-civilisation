@@ -399,7 +399,8 @@ void Game::newGame(const GameSettings& s) {
     static const int SW[] = {60, 74, 84}, SH[] = {38, 46, 54}, NCIV[] = {4, 6, 8};  // about 570 tiles per species, like Civilization VI
     W = SW[s.mapSize];
     H = SH[s.mapSize];
-    int nPrim = NCIV[s.mapSize];
+    int humans = 1 + (int)s.hotseat.size();
+    int nPrim = s.rivals >= 0 ? std::clamp(humans + s.rivals, std::max(2, humans), std::min(8, (int)g_primates.size())) : NCIV[s.mapSize];
     turn = 1;
     yearAF = 0;
     warHappened = false;
@@ -415,7 +416,7 @@ void Game::newGame(const GameSettings& s) {
     generateMap();
 
     static const int NTRIBES[] = {4, 6, 8};
-    int nTribes = std::min((int)g_tribes.size(), NTRIBES[s.mapSize]);
+    int nTribes = std::min((int)g_tribes.size(), s.tribes >= 0 ? s.tribes : NTRIBES[s.mapSize]);
     int total = FIRST_PRIMATE_CIV + nPrim + nTribes;
     civs.assign(total, Civ());
     std::vector<int> tribePool;

@@ -97,6 +97,7 @@ struct Unit {
     uint32_t promos = 0;  // promotions taken (bit per PromoId)
     int religion = -1;    // a Missionary's faith
     int interceptTurn = -1;  // aircraft: the last turn this fighter rose to intercept
+    uint8_t autoMode = 0;    // the player's orders: 1 an automated Gatherer, 2 exploring on its own
 };
 
 enum PromoId { PR_SHOCK1, PR_SHOCK2, PR_GUARD1, PR_GUARD2, PR_WOODSMAN, PR_HIGHLANDER, PR_RAIDER, PR_MEDIC, PR_SWIFT, PR_SIGHT, PR_SEALEGS, PR_COUNT };
@@ -150,6 +151,7 @@ struct City {
     int walls = 0;                        // wall hit points left (see wallMax); city HP can only be hurt once they are down
     int lastHit = -100;                   // the last turn it was attacked
     int strikeTurn = -1;                  // the last turn its archers on the walls fired
+    std::vector<int> queue;               // what to build after the current item: pairs of kind, id
     int fate = FATE_ASK;                  // the fate chosen for its people
     bool fateOpen = false;                // the conqueror may still choose
 };
@@ -405,7 +407,11 @@ struct GameSettings {
     std::vector<int> hotseat;  // hotseat: the primates of human players 2, 3, ... (player 1 is 'primate')
     std::vector<std::string> playerNames;  // hotseat: each human's name (player 1 first); empty: "Player N"
     int turnTimer = 0;         // hotseat: seconds each human has for a turn (0: no limit)
+    int rivals = -1;           // computer-played species besides the humans (-1: as suits the map size)
+    int tribes = -1;           // minor tribes (-1: as suits the map size)
+    int victories = 15;        // which victories can be won (bits of VictoryKind); the last survivor always wins
 };
+enum VictoryKind { VK_REBIRTH = 1, VK_DOMINATION = 2, VK_CULTURAL = 4, VK_TIME = 8 };
 enum MapType { MT_CONTINENTS, MT_PANGAEA, MT_ARCHIPELAGO, MT_FRACTAL, MT_COUNT };
 extern const char* MAP_TYPE_NAMES[MT_COUNT];
 extern const char* SEA_LEVEL_NAMES[3];
@@ -623,6 +629,8 @@ public:
     int buyCost(const City& city) const;
     bool buy(City& city);
     void setProduction(City& city, int kind, int id);
+    bool startNextInQueue(City& city);  // the current item is done or impossible: move on to the next one that can be built
+    void enqueue(City& city, int kind, int id);  // add to the end of the queue (or build it now if nothing is being built)
     std::vector<int> availableUnits(int c) const;
     std::vector<int> availableBuildings(const City& city) const;
     int uniqueFor(int c, int baseUnit) const;
@@ -1016,6 +1024,8 @@ public:
     bool aiRelieveSiege(Unit& u);
     int aiBestSpotter(int c) const;
     void aiSpotter(Unit& u);
+    void aiWorker(Unit& u);
+    void autoUnits(int c);  // the player's automated Gatherers and explorers take their turn
     void aiPlanWar(int c);
     bool aiArmyUnit(Unit& u);   // Hard/Expert: act as part of the army; true if the unit acted
 

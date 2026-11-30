@@ -5,7 +5,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 37;
+const int SAVE_VERSION = 39;
 
 struct Archive {
     bool writing;
@@ -100,7 +100,7 @@ void ioYields(Archive& a, Yields& y) { a.io(y.food); a.io(y.prod); a.io(y.sci); 
 void ioGame(Archive& a, Game& g) {
     a.io(g.W); a.io(g.H); a.io(g.turn); a.io(g.player);
     a.io(g.rng.s);
-    a.io(g.settings.primate); a.io(g.settings.mapSize); a.io(g.settings.difficulty); a.io(g.settings.seed); a.io(g.settings.allAI); a.io(g.settings.speed); a.io(g.settings.tutorial); a.io(g.settings.mapType); a.io(g.settings.seaLevel); a.io(g.settings.hotseat); a.io(g.settings.turnTimer);
+    a.io(g.settings.primate); a.io(g.settings.mapSize); a.io(g.settings.difficulty); a.io(g.settings.seed); a.io(g.settings.allAI); a.io(g.settings.speed); a.io(g.settings.tutorial); a.io(g.settings.mapType); a.io(g.settings.seaLevel); a.io(g.settings.hotseat); a.io(g.settings.turnTimer); a.io(g.settings.rivals); a.io(g.settings.tribes); a.io(g.settings.victories);
     { long long nn = (long long)g.settings.playerNames.size(); a.num(nn); if (!a.writing) g.settings.playerNames.assign((size_t)std::max(0LL, nn), std::string()); for (auto& s : g.settings.playerNames) a.io(s); } a.io(g.tutorialStep); a.io(g.cassandraTurn); a.io(g.cassandraPlan); a.io(g.cassandraX); a.io(g.cassandraY);
     a.io(g.speedPct); a.io(g.costPct); a.io(g.maxTurns); a.io(g.yearAF);
     a.io(g.warHappened); a.io(g.gameOver); a.io(g.winner); a.io(g.victoryType);
@@ -154,7 +154,7 @@ void ioGame(Archive& a, Game& g) {
     if (!a.writing) g.units.assign((size_t)std::max(0LL, nu), Unit());
     for (auto& u : g.units) {
         a.io(u.id); a.io(u.type); a.io(u.owner); a.io(u.x); a.io(u.y); a.io(u.hp); a.io(u.moves);
-        a.io(u.order); a.io(u.gx); a.io(u.gy); a.io(u.work); a.io(u.buildImp); a.io(u.fortTurns);
+        a.io(u.order); a.io(u.gx); a.io(u.gy); a.io(u.work); a.io(u.buildImp); a.io(u.fortTurns); a.io(u.autoMode);
         a.io(u.acted); a.io(u.attacked); a.io(u.alive); a.io(u.band); a.io(u.bandFood); a.io(u.name); a.io(u.rallyUntil); a.io(u.xp); a.io(u.promos); a.io(u.carrier); a.io(u.ferryX); a.io(u.ferryY); a.io(u.religion); a.io(u.interceptTurn);
     }
     long long ncity = (long long)g.cities.size();
@@ -166,7 +166,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(c.has); a.io(c.borderCulture); a.io(c.claims); a.io(c.hp); a.io(c.alive); a.io(c.founded);
         ioYields(a, c.yields); a.io(c.foodSurplus); a.io(c.worked); a.io(c.droughtTurns); a.io(c.happy); a.io(c.unhappy); a.io(c.moodWas); ioYields(a, c.greatBonus);
         a.io(c.religion); a.io(c.pressure);
-        a.io(c.rule); a.io(c.ruleUntil); a.io(c.conqueredFrom); a.io(c.capturedPop); a.io(c.fate); a.io(c.fateOpen); a.io(c.walls); a.io(c.lastHit); a.io(c.strikeTurn);
+        a.io(c.rule); a.io(c.ruleUntil); a.io(c.conqueredFrom); a.io(c.capturedPop); a.io(c.fate); a.io(c.fateOpen); a.io(c.walls); a.io(c.lastHit); a.io(c.strikeTurn); a.io(c.queue);
     }
     long long nrel = (long long)g.religions.size();
     a.num(nrel);

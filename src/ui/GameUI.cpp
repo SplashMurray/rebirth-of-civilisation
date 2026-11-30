@@ -291,7 +291,7 @@ void GameUI::renderSetup() {
     }
     else cv->text(W / 2, 66, "Each primate has its own strengths. Humans are not playable - they will not survive 2034.", 15, C_DIM, AL_CENTER);
     int cols = 4, gap = 14;
-    int cw = std::min(330, (W - 80 - gap * (cols - 1)) / cols), ch = std::min(236, (H - 100 - 232) / 2);
+    int cw = std::min(330, (W - 80 - gap * (cols - 1)) / cols), ch = std::min(236, (H - 100 - 346) / 2);
     int gx = (W - (cw * cols + gap * (cols - 1))) / 2, gy = 100;
     for (int i = 0; i < (int)g_primates.size(); i++) {
         const PrimateDef& p = g_primates[i];
@@ -370,6 +370,41 @@ void GameUI::renderSetup() {
     for (int i = 0; i < 3; i++)
         button(gx + 110 + i * s3, oy + 4 * RP, s3 - 10, BH, std::string(SPEED_NAMES[i]) + " (" + std::to_string(SPEED_TURNS[i]) + " turns)", true,
                [this, i] { setupSpeed = i; }, SPEED_TIPS[i], setupSpeed == i ? rgb(110, 90, 40) : C_PANEL2, 14);
+    // how many rivals and tribes, and which victories count
+    {
+        static const int NCIV[] = {4, 6, 8}, NTRIBES[] = {4, 6, 8};
+        int s8 = rowW / 8, humans = setupPlayers;
+        cv->text(gx, oy + 5 * RP + 6, "Rivals:", 16, C_TEXT, AL_LEFT, true);
+        int autoR = NCIV[setupSize] - humans;
+        button(gx + 110, oy + 5 * RP, s8 - 6, BH, "Auto", true, [this] { setupRivals = -1; },
+               "As suits the map size: " + std::to_string(std::max(1, autoR)) + " computer-played species", setupRivals < 0 ? rgb(110, 90, 40) : C_PANEL2, 13);
+        for (int n = 1; n <= 7; n++) {
+            bool ok = humans + n <= 8;
+            button(gx + 110 + n * s8, oy + 5 * RP, s8 - 6, BH, std::to_string(n), ok, [this, n] { setupRivals = n; },
+                   ok ? std::to_string(n) + " computer-played species" + (n + humans > NCIV[setupSize] ? " (a crowded map)" : "") : "There are only 8 species",
+                   setupRivals == n ? rgb(110, 90, 40) : C_PANEL2, 13);
+        }
+        cv->text(gx, oy + 6 * RP + 6, "Tribes:", 16, C_TEXT, AL_LEFT, true);
+        const int TR[8] = {-1, 0, 2, 4, 6, 8, 10, 12};
+        for (int k = 0; k < 8; k++) {
+            int n = TR[k];
+            button(gx + 110 + k * s8, oy + 6 * RP, s8 - 6, BH, n < 0 ? "Auto" : std::to_string(n), true, [this, n] { setupTribes = n; },
+                   n < 0 ? "As suits the map size: " + std::to_string(NTRIBES[setupSize]) + " tribes" : n == 0 ? "No minor tribes" : std::to_string(n) + " minor tribes",
+                   setupTribes == n ? rgb(110, 90, 40) : C_PANEL2, 13);
+        }
+        cv->text(gx, oy + 7 * RP + 6, "Victories:", 16, C_TEXT, AL_LEFT, true);
+        struct VK { int bit; const char* name; const char* tip; };
+        const VK vks[4] = {{VK_REBIRTH, "Rebirth", "Research Rebirth and complete the Rebirth Project"},
+                           {VK_DOMINATION, "Domination", "Control every original primate capital"},
+                           {VK_CULTURAL, "Cultural", "Adopt 16 Traditions"},
+                           {VK_TIME, "Time limit", "When the last turn comes, the highest score wins. Off: the game goes on for as long as you like"}};
+        for (int k = 0; k < 4; k++) {
+            int bit = vks[k].bit;
+            bool on = setupVictories & bit;
+            button(gx + 110 + k * s4, oy + 7 * RP, s4 - 8, BH, std::string(on ? "On: " : "Off: ") + vks[k].name, true, [this, bit] { setupVictories ^= bit; },
+                   std::string(vks[k].tip) + ". The last species standing always wins.", on ? rgb(60, 100, 60) : C_PANEL2, 13);
+        }
+    }
     // guidance: the tutorial and advisor tips
     if (setupPlayers > 1) {  // hotseat: a turn clock instead of the tutorial
         std::string tl = setupTimer == 0 ? "Clock: off" : "Clock: " + std::to_string(setupTimer / 60) + " min";
@@ -425,6 +460,9 @@ void GameUI::renderSetup() {
         s.speed = setupSpeed;
         s.mapType = setupMapType;
         s.seaLevel = setupSea;
+        s.rivals = setupRivals < 0 ? -1 : std::min(setupRivals, 8 - setupPlayers);
+        s.tribes = setupTribes;
+        s.victories = setupVictories;
         s.seed = (uint64_t)std::time(nullptr) ^ ((uint64_t)animMs << 20);
         startGame(s);
     }, "", rgb(60, 110, 60), 24);
@@ -1107,6 +1145,14 @@ void GameUI::renderUnitPanel() {
     acts.push_back({"Sleep (S)", u.order != ORD_SLEEP, [this] { unitCommand('S'); }, "Stay put until woken or an enemy appears"});
     if (u.order != ORD_NONE) acts.push_back({"Wake (W)", true, [this] { unitCommand('W'); }, "Cancel current orders"});
     if (!d.air()) acts.push_back({moveMode ? "Pick target..." : "Move (M)", u.moves > 0, [this] { moveMode = !moveMode; }, "Then left-click a destination. Right-click also moves."});
+    if (d.cls == UnitClass::Worker)
+        acts.push_back({u.autoMode == 1 ? "Automated" : "Automate (J)", true, [this] { unitCommand('J'); },
+                        u.autoMode == 1 ? "Working on its own. Click (or give any order) to take charge again."
+                                        : "Let it work on its own: dig ruins, improve the land your cities work and build roads between them"});
+    if (d.cls == UnitClass::Recon || (d.naval() && d.military()))
+        acts.push_back({u.autoMode == 2 ? "Exploring" : "Explore (Q)", true, [this] { unitCommand('Q'); },
+                        u.autoMode == 2 ? "Exploring on its own. Click (or give any order) to take charge again."
+                                        : "Explore on its own until there is nothing left to find within reach"});
     acts.push_back({"Skip (Space)", true, [this] { unitCommand(' '); }, "Do nothing this turn"});
     bool loaded = d.naval() && g.cargoCount(u) > 0;
     acts.push_back({disbandArm == uid ? "Confirm?" : "Disband", !loaded, [this, uid] {
@@ -1518,6 +1564,23 @@ void GameUI::renderCity() {
         cv->text(px + 20, y + 34, std::to_string(c.prod) + " production stored", 13, C_DIM);
     }
     y += 72;
+    if (!c.queue.empty()) {  // what comes next: click one to take it out of the queue
+        cv->text(px + 20, y + 4, "Then:", 13, C_DIM, AL_LEFT, true);
+        int qx = px + 64;
+        for (size_t q = 0; q + 1 < c.queue.size(); q += 2) {
+            std::string nm = g.buildName(c.queue[q], c.queue[q + 1]);
+            if (nm.size() > 16) nm = nm.substr(0, 15) + ".";
+            int bw = cv->textWidth(nm, 12, true) + 30;
+            if (qx + bw > pw - 16) { cv->text(qx, y + 4, "...", 13, C_DIM); break; }
+            size_t at = q;
+            button(qx, y, bw, 24, std::to_string(q / 2 + 1) + ". " + nm, true, [this, at] {
+                City& cc = game->cities[selCity];
+                if (at + 1 < cc.queue.size()) cc.queue.erase(cc.queue.begin() + at, cc.queue.begin() + at + 2);
+            }, "Remove from the queue", rgb(50, 58, 74), 12);
+            qx += bw + 4;
+        }
+        y += 30;
+    }
     // production list
     struct Row { int kind, id; std::string name, info, tip; };
     std::vector<Row> rows;
@@ -1590,12 +1653,20 @@ void GameUI::renderCity() {
         bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
         if (needLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "needs " + needsText(r.kind == BK_UNIT ? g_units[r.id].needs : g_buildings[r.id].needs), 11, rgb(220, 130, 100));
         cv->text(pw - 20, ry + 7, std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
+        int queued = 0;  // its place in the queue, if it is there
+        for (size_t q = 0; q + 1 < c.queue.size(); q += 2) if (c.queue[q] == r.kind && c.queue[q + 1] == r.id) { queued = (int)q / 2 + 1; break; }
+        if (queued) cv->text(pw - 138, ry + 8, "#" + std::to_string(queued), 12, C_GOLD, AL_RIGHT, true);
         if (ry >= listTop && ry + rh <= listTop + listH + 2) {
             int kind = r.kind, id = r.id;
             hot(px + 10, ry, pw - 20, rh - 2, ok ? std::function<void()>([this, kind, id] {
                 City& cc = game->cities[selCity];
-                game->setProduction(cc, kind, id);
-            }) : std::function<void()>(), r.tip + (ok || r.kind == BK_PROJECT || r.tip.find("Requires") != std::string::npos || r.tip.find("requires") != std::string::npos ? "" : " (city must be size 2)"));
+                if (shiftHeld) game->enqueue(cc, kind, id);
+                else game->setProduction(cc, kind, id);
+            }) : std::function<void()>(), r.tip + (ok || r.kind == BK_PROJECT || r.tip.find("Requires") != std::string::npos || r.tip.find("requires") != std::string::npos ? "" : " (city must be size 2)") +
+                                                (ok ? "\nClick to build now; Shift+click (or +) to add to the queue." : ""));
+            if (ok && c.buildKind != BK_NONE && !cur && r.kind != BK_PROJECT)
+                button(pw - 128, ry + 3, 24, rh - 8, "+", true, [this, kind, id] { City& cc = game->cities[selCity]; game->enqueue(cc, kind, id); },
+                       "Add to the queue: built after what this city is making now", rgb(46, 66, 56), 13);
         }
     }
     cv->unclip();
@@ -2397,7 +2468,7 @@ void GameUI::uiScaleControl(int x, int y, int w) {
 }
 
 void GameUI::renderMenu() {
-    int pw = 340, ph = 628 + (game && game->gameOver ? 48 : 0), px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
+    int pw = 340, ph = 676 + (game && game->gameOver ? 48 : 0), px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
     hot(0, 0, W, H, [this] { overlay = OV_NONE; });
     panel(px, py, pw, ph);
     cv->text(px + pw / 2, py + 16, "Menu", 24, C_TEXT, AL_CENTER, true);
@@ -2419,6 +2490,9 @@ void GameUI::renderMenu() {
     y += 52;
     button(px + 30, y, pw - 60, 40, std::string("Animations: ") + (animOn ? "On" : "Off"), true, [this] { animOn = !animOn; resetMotion(); },
            "Moving water, units gliding between tiles and combat effects. Turn off on slow computers.", C_PANEL2, 16);
+    y += 48;
+    button(px + 30, y, pw - 60, 40, std::string("Fullscreen: ") + (fullscreen ? "On" : "Off"), true, [this] { fullscreen = !fullscreen; },
+           "Fill the whole screen without a window frame (F11)", C_PANEL2, 16);
     y += 48;
     b("Main Menu", [this] { overlay = OV_NONE; screen = SCR_TITLE; });
     b("Exit Game", [this] { quit = true; });
@@ -2521,6 +2595,14 @@ const char* GameUI::helpText() {
         "NUCLEAR WEAPONS  Nuclear Fission lets a city build a Nuclear Warhead (needs Uranium). Warheads wait in your silos: click the warhead "
         "count on the top bar, pick a tile within 12 of one of your cities and confirm. Everything next to the blast is destroyed, cities are "
         "wrecked, fallout spreads, your victims declare war and others who know you may join them.\n"
+        "SHORTCUTS FOR LONG GAMES  Production queues: in the city screen, Shift+click an item (or press its + button) to add it to the "
+        "queue; the city moves on to it when the current item is done, and clicking an item under Then: takes it out. Automate (J): a "
+        "Gatherer digs ruins, improves the land your cities work and builds roads between them on its own. Explore (Q): a scout or "
+        "warship charts unknown lands and seas until nothing is left within reach. Any order you give takes the unit back. F11 (or the "
+        "Menu) switches to fullscreen.\n"
+        "NEW GAME OPTIONS  Besides map size, type, sea level, difficulty and speed you can choose how many rival species (up to 8 species "
+        "in all) and minor tribes there are, and which victories count: Rebirth, Domination, Cultural, and the time limit (off: the game "
+        "goes on as long as you like). The last species standing always wins.\n"
         "THE PALACE  Your people honour you by adding to your palace: for your first city, each new era, each wonder, each new height of "
         "population and your first victories in battle. Open it from the Empire screen, click a part - the Great Hall, towers, wings, "
         "gardens, courtyard or outer wall - and build or rebuild it in the style of any era your people have reached. It is purely for show.\n"
@@ -2896,6 +2978,20 @@ void GameUI::unitCommand(char cmd) {
     if (!up || up->owner != game->player) return;
     Unit& u = *up;
     Game& g = *game;
+    if (cmd == 'J' || cmd == 'Q') {  // standing orders: switch on (and act at once), or off
+        int mode = cmd == 'J' ? 1 : 2;
+        const UnitDef& d = g_units[u.type];
+        if (mode == 1 && d.cls != UnitClass::Worker) return;
+        if (mode == 2 && !(d.cls == UnitClass::Recon || (d.naval() && d.military()))) return;
+        if (u.autoMode == mode) { u.autoMode = 0; u.order = ORD_NONE; return; }
+        u.autoMode = (uint8_t)mode;
+        u.order = ORD_NONE;
+        g.autoUnits(g.player);
+        g.updateVisibility(g.player);
+        afterUnitAction();
+        return;
+    }
+    if (cmd != 'C') u.autoMode = 0;  // any other order takes the unit back
     switch (cmd) {
         case 'B':
             if (g_units[u.type].cls == UnitClass::Band) {
@@ -2954,6 +3050,7 @@ void GameUI::clickMap(int tx, int ty) {
     }
     if (moveMode && sel()) {
         Unit& u = *sel();
+        u.autoMode = 0;
         g.orderMoveOrAttack(u, tx, ty);
         g.updateVisibility(g.player);
         moveMode = false;
@@ -2991,6 +3088,7 @@ void GameUI::rightClickMap(int tx, int ty) {
     if (strikeCity >= 0) { cancelStrike(); return; }
     Unit* u = sel();
     if (!u || u->owner != g.player) return;
+    u->autoMode = 0;
     g.orderMoveOrAttack(*u, tx, ty);
     g.updateVisibility(g.player);
     moveMode = false;
@@ -3296,6 +3394,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         case KEY_PLUS: wheel(W / 2, H / 2, 1); return;
         case KEY_MINUS: wheel(W / 2, H / 2, -1); return;
         case KEY_F1: overlay = OV_HELP; helpScroll = 0; return;
+        case KEY_F11: fullscreen = !fullscreen; return;
         case KEY_ENTER: endTurnNow(); return;
         default: break;
     }
@@ -3320,7 +3419,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         case KEY_TAB: { int n = nextUnitNeedingOrders(selUnit); if (n >= 0) selectUnit(n, true); return; }
         case 'C': if (sel()) centerOn(sel()->x, sel()->y); return;
         case 'M': if (sel()) moveMode = !moveMode; return;
-        case 'B': case 'F': case 'S': case 'W': case 'E': case 'X': case 'G': case 'R': case 'U': case 'K': case KEY_SPACE: unitCommand((char)k); return;
+        case 'B': case 'F': case 'S': case 'W': case 'E': case 'X': case 'G': case 'R': case 'U': case 'K': case 'J': case 'Q': case KEY_SPACE: unitCommand((char)k); return;
         case 'Z':
             if (sel() && sel()->owner == game->player && game->canPromote(*sel())) promoteFor = promoteFor == selUnit ? -1 : selUnit;
             return;

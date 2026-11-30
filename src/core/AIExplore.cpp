@@ -262,3 +262,26 @@ double Game::aiSeafaringValue(int c, int t) const {
     }
     return v;
 }
+
+// The player's units on standing orders: automated Gatherers work the land as the AI's would, and explorers
+// go on charting unknown lands and seas until there is nothing left within reach.
+void Game::autoUnits(int c) {
+    for (size_t i = 0; i < units.size(); i++) {
+        Unit& u = units[i];
+        if (!u.alive || u.owner != c || !u.autoMode || u.moves <= 0 || u.carrier >= 0) continue;
+        if (u.order == ORD_BUILD || u.order == ORD_EXCAVATE || u.order == ORD_DECON) continue;
+        int uid = u.id;
+        if (u.autoMode == 1) {
+            if (u.order == ORD_SKIP) u.order = ORD_NONE;  // look again for work
+            aiWorker(u);
+        } else {
+            bool more = g_units[u.type].naval() ? aiExploreSea(u) : aiScout(u);
+            Unit& v = units[uid];
+            if (!more && v.alive) {
+                v.autoMode = 0;
+                v.order = ORD_NONE;
+                notify(c, "Your " + g_units[v.type].name + " has nothing left to explore within reach.", v.x, v.y);
+            }
+        }
+    }
+}

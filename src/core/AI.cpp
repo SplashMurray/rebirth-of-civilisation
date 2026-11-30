@@ -681,119 +681,7 @@ void Game::aiUnit(Unit& uref) {
 
     // ---------------- workers
     if (d.cls == UnitClass::Worker) {
-        int fo = at(U().x, U().y).fallout;
-        if (excavateTier(U()) >= 0 && (fo <= 1 || U().hp > 70)) { startExcavate(U()); return; }
-        if (U().order == ORD_GOTO) {
-            continueGoto(U());
-            if (U().order == ORD_GOTO) return;
-        }
-        if (excavateTier(U()) >= 0 && (fo <= 1 || U().hp > 70)) { startExcavate(U()); return; }
-        if (U().hp < 50 && fo > 0) {
-            // flee the fallout
-            for (auto& ci : cities)
-                if (ci.alive && ci.owner == c) { U().order = ORD_GOTO; U().gx = ci.x; U().gy = ci.y; continueGoto(U()); return; }
-        }
-        // look for ruins to excavate
-        int bestD = 99, tx = -1, ty = -1;
-        for (auto& s : sites) {
-            int dd = dist(U().x, U().y, s.x, s.y);
-            if (dd >= bestD || dd > 14) continue;
-            const Tile& t = at(s.x, s.y);
-            if (excavateTierFor(c, s.x, s.y) < 0 || t.fallout > 2 || (t.fallout == 2 && U().hp < 90)) continue;
-            if (t.owner >= 0 && t.owner != c) continue;
-            bool danger = false, taken = false;
-            for (auto& e : units) {
-                if (!e.alive) continue;
-                if (atWar(c, e.owner) && dist(e.x, e.y, s.x, s.y) <= 2) danger = true;
-                if (e.id != uid && e.x == s.x && e.y == s.y && g_units[e.type].civilian()) taken = true;
-                if (e.id != uid && e.owner == c && e.order == ORD_GOTO && e.gx == s.x && e.gy == s.y && g_units[e.type].civilian()) taken = true;
-            }
-            if (danger || taken) continue;
-            if (findPath(U(), s.x, s.y).empty()) continue;
-            bestD = dd; tx = s.x; ty = s.y;
-        }
-        if (tx >= 0) {
-            U().order = ORD_GOTO; U().gx = tx; U().gy = ty;
-            continueGoto(U());
-            if (U().x == tx && U().y == ty && excavateTier(U()) >= 0) startExcavate(U());
-            return;
-        }
-        if (canDecon(U()) && at(U().x, U().y).owner == c) { startDecon(U()); return; }
-        auto pickImp = [&](const std::vector<int>& opts) {
-            const Tile& here = at(U().x, U().y);
-            int r = resourceVisible(c, U().x, U().y) ? (int)here.res : (int)R_NONE;
-            int pref = r == R_HORSES ? IMP_PASTURE : isCrop(r) ? IMP_FARM : isMineral(r) ? IMP_MINE : -1;
-            for (int o : opts) if (o == pref) return o;
-            for (int want : {IMP_MINE, IMP_FARM, IMP_LUMBER, IMP_PASTURE, IMP_TRADEPOST})
-                for (int o : opts) if (o == want) return o;
-            return opts.empty() ? -1 : opts[0];
-        };
-        // improve here?
-        {
-            std::vector<int> opts = buildOptions(U());
-            const Tile& t = at(U().x, U().y);
-            if (!opts.empty() && t.imp == IMP_NONE && t.city >= 0) { startBuild(U(), pickImp(opts)); return; }
-        }
-        bestD = 99; tx = -1;
-        for (auto& ci : cities) {
-            if (!ci.alive || ci.owner != c) continue;
-            std::vector<int> cand = ci.worked;
-            for (auto& p : ring(ci.x, ci.y, 3))  // unimproved resources in territory are worth it too
-                if (at(p.x, p.y).city == ci.id && resourceVisible(c, p.x, p.y)) cand.push_back(idx(p.x, p.y));
-            for (int wi : cand) {
-                int x = wi % W, y = wi / W;
-                const Tile& t = at(x, y);
-                if (t.imp != IMP_NONE) continue;
-                int dd = dist(U().x, U().y, x, y);
-                if (dd >= bestD) continue;
-                Unit probe = U();
-                probe.x = x; probe.y = y;
-                if (buildOptions(probe).empty()) continue;
-                bool taken = false;
-                for (auto& e : units)
-                    if (e.alive && e.id != uid && e.owner == c && g_units[e.type].civilian() &&
-                        ((e.x == x && e.y == y) || (e.order == ORD_GOTO && e.gx == x && e.gy == y))) taken = true;
-                if (taken) continue;
-                bestD = dd; tx = x; ty = y;
-            }
-        }
-        if (tx >= 0) {
-            if (tx == U().x && ty == U().y) { startBuild(U(), pickImp(buildOptions(U()))); return; }
-            U().order = ORD_GOTO; U().gx = tx; U().gy = ty;
-            continueGoto(U());
-            if (U().x == tx && U().y == ty && U().moves > 0) {
-                std::vector<int> o = buildOptions(U());
-                if (!o.empty()) startBuild(U(), pickImp(o));
-            }
-            return;
-        }
-        // nothing to improve: build roads linking our cities and along our trade routes
-        {
-            const std::vector<uint8_t>& want = aiRoadWant(c);
-            if (want[idx(U().x, U().y)] && roadOption(U()) >= 0) { startBuild(U(), IMP_ROAD); return; }
-            int bd = 99, rx = -1, ry = -1;
-            for (int i = 0; i < W * H; i++) {
-                if (!want[i]) continue;
-                int x = i % W, y = i / W, dd = dist(U().x, U().y, x, y);
-                if (dd >= bd || dd > 12) continue;
-                Unit probe = U();
-                probe.x = x; probe.y = y;
-                if (roadOption(probe) < 0) continue;
-                bool taken = false;
-                for (auto& e : units)
-                    if (e.alive && e.id != uid && e.owner == c && g_units[e.type].civilian() &&
-                        ((e.x == x && e.y == y) || (e.order == ORD_GOTO && e.gx == x && e.gy == y))) { taken = true; break; }
-                if (taken) continue;
-                bd = dd; rx = x; ry = y;
-            }
-            if (rx >= 0) {
-                U().order = ORD_GOTO; U().gx = rx; U().gy = ry;
-                continueGoto(U());
-                if (U().alive && U().x == rx && U().y == ry && U().moves > 0 && roadOption(U()) >= 0) startBuild(U(), IMP_ROAD);
-                return;
-            }
-        }
-        U().order = ORD_SKIP;
+        aiWorker(U());
         return;
     }
 
@@ -1429,4 +1317,127 @@ void Game::aiSpotter(Unit& uref) {
             if (ci.alive && ci.owner == c && (!home || dist(ci.x, ci.y, U().x, U().y) < dist(home->x, home->y, U().x, U().y))) home = &ci;
         if (home) { U().order = ORD_GOTO; U().gx = home->x; U().gy = home->y; continueGoto(U()); }
     } else if (!best) U().order = ORD_SLEEP;
+}
+
+// A Gatherer's turn: dig ruins, then improve the tiles our cities work, then build roads between them.
+// Used by the AI and by the player's automated Gatherers.
+void Game::aiWorker(Unit& uref) {
+    int uid = uref.id;
+    auto U = [&]() -> Unit& { return units[uid]; };
+    if (!U().alive) return;
+    int c = U().owner;
+    int fo = at(U().x, U().y).fallout;
+    if (excavateTier(U()) >= 0 && (fo <= 1 || U().hp > 70)) { startExcavate(U()); return; }
+    if (U().order == ORD_GOTO) {
+        continueGoto(U());
+        if (U().order == ORD_GOTO) return;
+    }
+    if (excavateTier(U()) >= 0 && (fo <= 1 || U().hp > 70)) { startExcavate(U()); return; }
+    if (U().hp < 50 && fo > 0) {
+        // flee the fallout
+        for (auto& ci : cities)
+            if (ci.alive && ci.owner == c) { U().order = ORD_GOTO; U().gx = ci.x; U().gy = ci.y; continueGoto(U()); return; }
+    }
+    // look for ruins to excavate
+    int bestD = 99, tx = -1, ty = -1;
+    for (auto& s : sites) {
+        int dd = dist(U().x, U().y, s.x, s.y);
+        if (dd >= bestD || dd > 14) continue;
+        const Tile& t = at(s.x, s.y);
+        if (excavateTierFor(c, s.x, s.y) < 0 || t.fallout > 2 || (t.fallout == 2 && U().hp < 90)) continue;
+        if (t.owner >= 0 && t.owner != c) continue;
+        bool danger = false, taken = false;
+        for (auto& e : units) {
+            if (!e.alive) continue;
+            if (atWar(c, e.owner) && dist(e.x, e.y, s.x, s.y) <= 2) danger = true;
+            if (e.id != uid && e.x == s.x && e.y == s.y && g_units[e.type].civilian()) taken = true;
+            if (e.id != uid && e.owner == c && e.order == ORD_GOTO && e.gx == s.x && e.gy == s.y && g_units[e.type].civilian()) taken = true;
+        }
+        if (danger || taken) continue;
+        if (findPath(U(), s.x, s.y).empty()) continue;
+        bestD = dd; tx = s.x; ty = s.y;
+    }
+    if (tx >= 0) {
+        U().order = ORD_GOTO; U().gx = tx; U().gy = ty;
+        continueGoto(U());
+        if (U().x == tx && U().y == ty && excavateTier(U()) >= 0) startExcavate(U());
+        return;
+    }
+    if (canDecon(U()) && at(U().x, U().y).owner == c) { startDecon(U()); return; }
+    auto pickImp = [&](const std::vector<int>& opts) {
+        const Tile& here = at(U().x, U().y);
+        int r = resourceVisible(c, U().x, U().y) ? (int)here.res : (int)R_NONE;
+        int pref = r == R_HORSES ? IMP_PASTURE : isCrop(r) ? IMP_FARM : isMineral(r) ? IMP_MINE : -1;
+        for (int o : opts) if (o == pref) return o;
+        for (int want : {IMP_MINE, IMP_FARM, IMP_LUMBER, IMP_PASTURE, IMP_TRADEPOST})
+            for (int o : opts) if (o == want) return o;
+        return opts.empty() ? -1 : opts[0];
+    };
+    // improve here?
+    {
+        std::vector<int> opts = buildOptions(U());
+        const Tile& t = at(U().x, U().y);
+        if (!opts.empty() && t.imp == IMP_NONE && t.city >= 0) { startBuild(U(), pickImp(opts)); return; }
+    }
+    bestD = 99; tx = -1;
+    for (auto& ci : cities) {
+        if (!ci.alive || ci.owner != c) continue;
+        std::vector<int> cand = ci.worked;
+        for (auto& p : ring(ci.x, ci.y, 3))  // unimproved resources in territory are worth it too
+            if (at(p.x, p.y).city == ci.id && resourceVisible(c, p.x, p.y)) cand.push_back(idx(p.x, p.y));
+        for (int wi : cand) {
+            int x = wi % W, y = wi / W;
+            const Tile& t = at(x, y);
+            if (t.imp != IMP_NONE) continue;
+            int dd = dist(U().x, U().y, x, y);
+            if (dd >= bestD) continue;
+            Unit probe = U();
+            probe.x = x; probe.y = y;
+            if (buildOptions(probe).empty()) continue;
+            bool taken = false;
+            for (auto& e : units)
+                if (e.alive && e.id != uid && e.owner == c && g_units[e.type].civilian() &&
+                    ((e.x == x && e.y == y) || (e.order == ORD_GOTO && e.gx == x && e.gy == y))) taken = true;
+            if (taken) continue;
+            bestD = dd; tx = x; ty = y;
+        }
+    }
+    if (tx >= 0) {
+        if (tx == U().x && ty == U().y) { startBuild(U(), pickImp(buildOptions(U()))); return; }
+        U().order = ORD_GOTO; U().gx = tx; U().gy = ty;
+        continueGoto(U());
+        if (U().x == tx && U().y == ty && U().moves > 0) {
+            std::vector<int> o = buildOptions(U());
+            if (!o.empty()) startBuild(U(), pickImp(o));
+        }
+        return;
+    }
+    // nothing to improve: build roads linking our cities and along our trade routes
+    {
+        const std::vector<uint8_t>& want = aiRoadWant(c);
+        if (want[idx(U().x, U().y)] && roadOption(U()) >= 0) { startBuild(U(), IMP_ROAD); return; }
+        int bd = 99, rx = -1, ry = -1;
+        for (int i = 0; i < W * H; i++) {
+            if (!want[i]) continue;
+            int x = i % W, y = i / W, dd = dist(U().x, U().y, x, y);
+            if (dd >= bd || dd > 12) continue;
+            Unit probe = U();
+            probe.x = x; probe.y = y;
+            if (roadOption(probe) < 0) continue;
+            bool taken = false;
+            for (auto& e : units)
+                if (e.alive && e.id != uid && e.owner == c && g_units[e.type].civilian() &&
+                    ((e.x == x && e.y == y) || (e.order == ORD_GOTO && e.gx == x && e.gy == y))) { taken = true; break; }
+            if (taken) continue;
+            bd = dd; rx = x; ry = y;
+        }
+        if (rx >= 0) {
+            U().order = ORD_GOTO; U().gx = rx; U().gy = ry;
+            continueGoto(U());
+            if (U().alive && U().x == rx && U().y == ry && U().moves > 0 && roadOption(U()) >= 0) startBuild(U(), IMP_ROAD);
+            return;
+        }
+    }
+    U().order = ORD_SKIP;
+    return;
 }

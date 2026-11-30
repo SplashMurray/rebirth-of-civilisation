@@ -19,6 +19,8 @@ public:
     void mouseMove(int x, int y);
     void wheel(int x, int y, int delta);           // +1 = away from user (zoom in / scroll up)
     void key(int k, bool shift, bool ctrl);
+    bool shiftHeld = false;  // Shift was down at the last click (set by the platform layer)
+    bool fullscreen = false; // borderless fullscreen (F11): the platform layer follows it (saved in settings.ini)
     void charInput(unsigned ch);  // typed text (hotseat player names)
     bool tick(int ms);                             // returns true if a redraw is needed
     bool wantsQuit() const { return quit; }
@@ -115,6 +117,7 @@ private:
     void beginHandover();
     void endHandover();
     int setupPrimate = 0, setupSize = 1, setupDiff = 1, setupSpeed = 1, setupMapType = 0, setupSea = 1;
+    int setupRivals = -1, setupTribes = -1, setupVictories = 15;  // -1: as suits the map size
 
     // ---- map camera
     double camX = 0, camY = 0;

@@ -1016,6 +1016,7 @@ bool Game::canBuild(const City& city, int kind, int id) const {
         if (id < 0 || id >= (int)g_buildings.size()) return false;
         const BuildingDef& b = g_buildings[id];
         if (b.special == BSpecial::Palace || city.has[id]) return false;
+        if (b.special == BSpecial::Victory && !(settings.victories & VK_REBIRTH)) return false;  // that victory is off in this game
         if (!hasTech(c, b.techId)) return false;
         if (b.wonder && wonderCity[id] >= 0) return false;
         if (!hasNeeds(c, b.needs)) return false;
@@ -1065,6 +1066,27 @@ void Game::setProduction(City& city, int kind, int id) {
     if (kind != BK_NONE && !canBuild(city, kind, id)) return;
     city.buildKind = kind;
     city.buildId = id;
+}
+
+bool Game::startNextInQueue(City& city) {
+    while (city.queue.size() >= 2) {
+        int kind = city.queue[0], id = city.queue[1];
+        city.queue.erase(city.queue.begin(), city.queue.begin() + 2);
+        if (canBuild(city, kind, id)) {
+            city.buildKind = kind;
+            city.buildId = id;
+            return true;
+        }
+    }
+    city.queue.clear();
+    return false;
+}
+
+void Game::enqueue(City& city, int kind, int id) {
+    if (city.buildKind == BK_NONE) { setProduction(city, kind, id); return; }
+    if (city.queue.size() >= 16) return;  // eight items waiting is plenty
+    city.queue.push_back(kind);
+    city.queue.push_back(id);
 }
 
 int Game::turnsToBuild(const City& city) const {
@@ -1118,6 +1140,7 @@ void Game::captureCity(City& city, int newOwner) {
         city.prod = 0;
         city.buildKind = BK_NONE;
         city.buildId = -1;
+        city.queue.clear();
         city.has[ID.bPalace] = 0;
         city.capital = false;
         city.hp = cityMaxHP(city) / 4;
@@ -1821,7 +1844,7 @@ void Game::startDecon(Unit& u) {
 }
 
 bool Game::unitNeedsOrders(const Unit& u) const {
-    return u.alive && u.moves > 0 && u.order == ORD_NONE;
+    return u.alive && u.moves > 0 && u.order == ORD_NONE && !u.autoMode;
 }
 
 void Game::excavateReward(int c, int x, int y, int tier) {
