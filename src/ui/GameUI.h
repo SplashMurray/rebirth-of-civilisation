@@ -26,6 +26,7 @@ public:
     bool tick(int ms);                             // returns true if a redraw is needed
     bool wantsQuit() const { return quit; }
     std::string savePath = "rebirth_save.roc";
+    std::string saveDir = "saves/";  // the folder of saved games (set by the platform layer)
     // Interface size as a percentage on top of the system display scaling. The platform layer
     // reads this after each input event and rescales the canvas when it changes.
     int uiScalePct = 100;
@@ -359,7 +360,6 @@ private:
         int turn = 0, diff = 0, size = 0, humans = 1, version = 0;
         long long when = 0;
     };
-    std::string saveDir = "saves/";  // set by the platform layer
     std::vector<SaveEntry> slList;
     int slMode = 0, slScroll = 0, slBack = 0, titleScanMs = -1;
     std::string slName, slConfirm, slSelected;
