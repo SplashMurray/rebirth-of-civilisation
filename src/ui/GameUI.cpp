@@ -2484,6 +2484,21 @@ void GameUI::renderEvolution() {
 }
 
 // ============================================================ menu, help, log
+const int GameUI::AUTOSAVE_STEPS[7] = {0, 1, 2, 3, 5, 10, 20};
+
+// "Autosave  [-]  every 5 turns  [+]" row, 40 px tall
+void GameUI::autosaveControl(int x, int y, int w) {
+    int i = 0;
+    while (i < 6 && AUTOSAVE_STEPS[i] < autosaveEvery) i++;
+    cv->fillRectA(x, y, w, 40, rgb(20, 24, 30), 215);
+    cv->text(x + 12, y + 11, "Autosave", 15, C_TEXT);
+    std::string tip = "How often the game saves itself (the three newest autosaves are kept, in Load Game)";
+    button(x + w - 200, y + 5, 30, 30, "-", i > 0, [this, i] { autosaveEvery = AUTOSAVE_STEPS[i - 1]; }, tip, C_PANEL2, 18);
+    std::string v = autosaveEvery == 0 ? "Off" : autosaveEvery == 1 ? "Every turn" : "Every " + std::to_string(autosaveEvery) + " turns";
+    cv->text(x + w - 102, y + 11, v, 15, C_GOLD, AL_CENTER, true);
+    button(x + w - 34, y + 5, 30, 30, "+", i < 6, [this, i] { autosaveEvery = AUTOSAVE_STEPS[i + 1]; }, tip, C_PANEL2, 18);
+}
+
 // "Interface size  [-]  100%  [+]" row, 40 px tall
 void GameUI::uiScaleControl(int x, int y, int w) {
     cv->fillRectA(x, y, w, 40, rgb(20, 24, 30), 215);
@@ -2495,37 +2510,44 @@ void GameUI::uiScaleControl(int x, int y, int w) {
 }
 
 void GameUI::renderMenu() {
-    int pw = 340, ph = 724 + (game && game->gameOver ? 48 : 0), px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
+    // two columns: the game on the left, the settings on the right
+    int cw = 300, gap = 24, pw = 30 + cw + gap + cw + 30, ph = 60 + 4 * 44 + 8 + 5 * 48 + 16;
+    int px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
     hot(0, 0, W, H, [this] { overlay = OV_NONE; });
     panel(px, py, pw, ph);
     cv->text(px + pw / 2, py + 16, "Menu", 24, C_TEXT, AL_CENTER, true);
+    int lx = px + 30, rx = lx + cw + gap;
     int y = py + 60;
-    auto b = [&](const std::string& l, std::function<void()> fn) { button(px + 30, y, pw - 60, 40, l, true, fn, "", C_PANEL2, 16); y += 48; };
+    auto b = [&](const std::string& l, std::function<void()> fn) { button(lx, y, cw, 40, l, true, fn, "", C_PANEL2, 16); y += 48; };
     b("Resume", [this] { overlay = OV_NONE; });
     b("Save Game (Ctrl+S)", [this] { saveGame(); });
     b("Load Game (Ctrl+L)", [this] { loadGame(); });
     b("How to Play (F1)", [this] { overlay = OV_HELP; helpScroll = 0; });
     b("Achievements", [this] { overlay = OV_ACHIEVEMENTS; achScroll = 0; });
     if (game && game->gameOver) b("Timeline", [this] { openTimeline(); });
-    uiScaleControl(px + 30, y, pw - 60);
-    y += 44;
-    volumeControl(px + 30, y, pw - 60, "Music", musicVol);
-    y += 44;
-    volumeControl(px + 30, y, pw - 60, "Sound effects", sfxVol);
-    y += 44;
-    volumeControl(px + 30, y, pw - 60, "Ambience", ambVol);
-    y += 52;
-    button(px + 30, y, pw - 60, 40, std::string("Animations: ") + (animOn ? "On" : "Off"), true, [this] { animOn = !animOn; resetMotion(); },
-           "Moving water, units gliding between tiles and combat effects. Turn off on slow computers.", C_PANEL2, 16);
-    y += 48;
-    button(px + 30, y, pw - 60, 40, std::string("Fullscreen: ") + (fullscreen ? "On" : "Off"), true, [this] { fullscreen = !fullscreen; },
-           "Fill the whole screen without a window frame (F11)", C_PANEL2, 16);
-    y += 48;
-    button(px + 30, y, pw - 60, 40, std::string("Colour-blind colours: ") + (colourblind ? "On" : "Off"), true, [this] { colourblind = !colourblind; },
-           "Give the peoples colours that stay distinct with every common kind of colour-blindness (and patterned lines on the Timeline graphs)", C_PANEL2, 16);
-    y += 48;
+    y = std::max(y + 8, py + ph - 16 - 2 * 48);
     b("Main Menu", [this] { overlay = OV_NONE; screen = SCR_TITLE; });
     b("Exit Game", [this] { quit = true; });
+    // settings
+    y = py + 60;
+    uiScaleControl(rx, y, cw);
+    y += 44;
+    volumeControl(rx, y, cw, "Music", musicVol);
+    y += 44;
+    volumeControl(rx, y, cw, "Sound effects", sfxVol);
+    y += 44;
+    volumeControl(rx, y, cw, "Ambience", ambVol);
+    y += 44;
+    autosaveControl(rx, y, cw);
+    y += 52;
+    button(rx, y, cw, 40, std::string("Animations: ") + (animOn ? "On" : "Off"), true, [this] { animOn = !animOn; resetMotion(); },
+           "Moving water, units gliding between tiles and combat effects. Turn off on slow computers.", C_PANEL2, 16);
+    y += 48;
+    button(rx, y, cw, 40, std::string("Fullscreen: ") + (fullscreen ? "On" : "Off"), true, [this] { fullscreen = !fullscreen; },
+           "Fill the whole screen without a window frame (F11)", C_PANEL2, 16);
+    y += 48;
+    button(rx, y, cw, 40, std::string("Colour-blind colours: ") + (colourblind ? "On" : "Off"), true, [this] { colourblind = !colourblind; },
+           "Give the peoples colours that stay distinct with every common kind of colour-blindness (and patterned lines on the Timeline graphs)", C_PANEL2, 16);
 }
 
 const char* GameUI::helpText() {
@@ -2710,7 +2732,7 @@ const char* GameUI::helpText() {
         "Capture cities by reducing their HP to zero with a melee unit. Beware the feral packs that roam the wastelands. Battles give units experience; each level brings a promotion of your choice (Z, or the Promote button) - a gold ring around a unit means one is waiting.\n"
         "CONTROLS  Left-click: select.  Right-click: move / attack.  Drag or arrow keys: scroll.  Wheel or +/-: zoom.  Enter: end turn.  "
         "Space: skip unit.  Tab: next unit.  B: settle / found city.  G: split band.  R: war party.  F: fortify.  S: sleep.  E: excavate.  X: decontaminate.  M: move mode.  C: centre on unit.  Z: promote.  "
-        "T: technologies.  V: evolution.  P: traditions.  D: diplomacy.  I: tribes.  H: religion.  N: World Council.  O: empire overview.  A: advisors.  L: log (filter messages by kind there).  Ctrl+S / Ctrl+L: save / load (as many named saves as you like; three autosaves rotate every 5 turns).  F5 / F9: quicksave / quickload.  Ctrl + / Ctrl - / Ctrl 0: interface size.  Esc: menu / close.";
+        "T: technologies.  V: evolution.  P: traditions.  D: diplomacy.  I: tribes.  H: religion.  N: World Council.  O: empire overview.  A: advisors.  L: log (filter messages by kind there).  Ctrl+S / Ctrl+L: save / load (as many named saves as you like; three autosaves rotate, every 5 turns unless changed in the Menu).  F5 / F9: quicksave / quickload.  Ctrl + / Ctrl - / Ctrl 0: interface size.  Esc: menu / close.";
 }
 
 // Open How to Play at a section (its heading in capitals, e.g. "WALLS AND SIEGES")
@@ -3179,7 +3201,7 @@ void GameUI::endTurnNow() {
     selUnit = -1;
     int n = nextUnitNeedingOrders(-1);
     if (n >= 0) selectUnit(n, false);
-    if (g.turn % 5 == 0) autosave();
+    if (autosaveEvery > 0 && g.turn % autosaveEvery == 0) autosave();
     if (!g.popups.empty() && g.popups.front().x >= 0 && nukeT < 0) centerOn(g.popups.front().x, g.popups.front().y);
 }
 

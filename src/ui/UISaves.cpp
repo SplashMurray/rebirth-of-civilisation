@@ -1,7 +1,7 @@
 // Rebirth of Civilisation - saved games
 // As many named saves as you like, in a folder of their own: the save screen names a new one (or overwrites an
 // old one), the load screen lists them newest first with who, when and how far along, and either can delete.
-// Three autosaves rotate every five turns, and F5 / F9 quicksave and quickload.
+// Three autosaves rotate (every five turns unless the player picks another interval, or none), and F5 / F9 quicksave and quickload.
 // SPDX-License-Identifier: MIT
 #include "GameUI.h"
 #include <algorithm>
@@ -117,7 +117,7 @@ void GameUI::autosave() {
     if (!game) return;
     std::error_code ec;
     fs::create_directories(saveDir, ec);
-    int slot = (game->turn / 5) % 3 + 1;  // the three most recent
+    int slot = (game->turn / std::max(1, autosaveEvery)) % 3 + 1;  // the three most recent
     game->save((fs::path(saveDir) / ("Autosave " + std::to_string(slot) + ".roc")).string());
 }
 
@@ -165,7 +165,10 @@ void GameUI::renderSaveLoad() {
         cv->text(px + 24, y, "Type a name, or click a save below to reuse its name. F5 quicksaves at any time.", 13, C_DIM);
         y += 24;
     } else {
-        cv->text(px + 24, y, "Newest first. Autosaves are kept for the last three of every five turns; F9 loads the quicksave.", 13, C_DIM);
+        std::string every = autosaveEvery == 0 ? std::string("Autosave is off (Menu)") :
+                            autosaveEvery == 1 ? std::string("The last three turns are autosaved") :
+                            "Autosaves are kept for the last three of every " + std::to_string(autosaveEvery) + " turns";
+        cv->text(px + 24, y, "Newest first. " + every + "; F9 loads the quicksave.", 13, C_DIM);
         y += 24;
     }
     // the list

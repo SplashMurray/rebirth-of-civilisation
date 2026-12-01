@@ -21,6 +21,8 @@ public:
     void key(int k, bool shift, bool ctrl);
     bool shiftHeld = false;  // Shift was down at the last click (set by the platform layer)
     bool fullscreen = false; // borderless fullscreen (F11): the platform layer follows it (saved in settings.ini)
+    int autosaveEvery = 5;     // turns between autosaves, 0: off (saved in settings.ini)
+    static const int AUTOSAVE_STEPS[7];  // the choices: off, 1, 2, 3, 5, 10, 20
     bool colourblind = false;  // civilisation colours chosen to stay distinct with colour-blindness (saved in settings.ini)
     void charInput(unsigned ch);  // typed text (hotseat player names)
     bool tick(int ms);                             // returns true if a redraw is needed
@@ -223,6 +225,7 @@ private:
     void renderDiplomacy();
     void renderMenu();
     void uiScaleControl(int x, int y, int w);
+    void autosaveControl(int x, int y, int w);
     void renderHelp();
     // ---- the palace (UIPalace.cpp)
     void renderPalace();

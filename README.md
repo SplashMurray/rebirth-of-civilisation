@@ -12,7 +12,7 @@
 
 * **Download** `RebirthOfCivilisation-windows-x64.zip` from the [Releases](../../releases) page.
 * **Install:** none. Unzip and run `RebirthOfCivilisation.exe` (Windows 7 to 11, 64-bit). Keep the `assets` folder next to it for music and sound.
-* **Saves** go to `%APPDATA%\RebirthOfCivilisation`; the game also autosaves every 5 turns. Saves from version 0.41 onwards keep loading in later versions.
+* **Saves** go to `%APPDATA%\RebirthOfCivilisation`; the game also autosaves every 5 turns (change this, or turn it off, in the Menu). Saves from version 0.41 onwards keep loading in later versions.
 * **Privacy:** the game never connects to the internet and collects no data.
 * **Code signing:** free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (in progress - current downloads are unsigned, so Windows 11 Smart App Control may block them). See the [code signing policy](CODE_SIGNING_POLICY.md).
 
@@ -114,7 +114,7 @@ Four victories: **Rebirth** (science), **Domination**, **Cultural** and **Score*
 | `G` / `R` | Split a band / raise a war party |
 | `U` / `K` / `Z` | Upgrade / board or leave a ship / promote |
 | `T` `V` `P` `D` `I` `H` `N` `O` `A` `L` | Technology, evolution, traditions, diplomacy, tribes, religion, World Council, empire, advisors, event log |
-| `Ctrl+S` / `Ctrl+L` | Save / load (named saves, plus three rotating autosaves) |
+| `Ctrl+S` / `Ctrl+L` | Save / load (named saves, plus three rotating autosaves, interval set in the Menu) |
 | `F5` / `F9` | Quicksave / quickload |
 | `Ctrl +` / `Ctrl -` / `Ctrl 0` | Interface size |
 | `F1` | How to play |
