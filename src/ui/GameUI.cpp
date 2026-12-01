@@ -260,8 +260,9 @@ void GameUI::renderTitle() {
     button(bx, by, bw, 46, "New Game", true, [this] { setupTutorial = false; screen = SCR_SETUP; }, "", rgb(92, 66, 46), 18);
     button(bx, by + 58, bw, 46, "Tutorial", true, [this] { setupTutorial = true; setupSize = 0; setupDiff = 0; screen = SCR_SETUP; },
            "A guided first game: choose your primate, then follow the steps (small map, Easy rivals)", rgb(92, 66, 46), 18);
-    bool hasSave = (bool)std::ifstream(savePath);
-    button(bx, by + 116, bw, 46, "Load Game", hasSave, [this] { loadGame(); }, hasSave ? "" : "No saved game found", rgb(92, 66, 46), 18);
+    if (titleScanMs < 0 || animMs - titleScanMs > 3000) { scanSaves(); titleScanMs = animMs; }
+    bool hasSave = !slList.empty();
+    button(bx, by + 116, bw, 46, "Load Game", hasSave, [this] { loadGame(); }, hasSave ? "" : "No saved games yet", rgb(92, 66, 46), 18);
     button(bx, by + 174, bw, 46, "How to Play", true, [this] { overlay = OV_HELP; helpScroll = 0; }, "", rgb(92, 66, 46), 18);
     button(bx, by + 232, bw, 46, "Achievements (" + std::to_string(ach.unlocked.size()) + "/" + std::to_string(g_achievements.size()) + ")", true,
            [this] { overlay = OV_ACHIEVEMENTS; achScroll = 0; }, "", rgb(92, 66, 46), 18);
@@ -551,6 +552,7 @@ void GameUI::renderGame() {
         case OV_COUNCIL: renderCouncil(); break;
         case OV_TIMELINE: renderTimeline(); break;
         case OV_PALACE: renderPalace(); break;
+        case OV_SAVELOAD: renderSaveLoad(); break;
         case OV_ADVISORS: renderAdvisors(); break;
         case OV_TRADE: renderTrade(); break;
         case OV_ROUTES: renderRoutes(); break;
@@ -2491,7 +2493,7 @@ void GameUI::renderMenu() {
     int y = py + 60;
     auto b = [&](const std::string& l, std::function<void()> fn) { button(px + 30, y, pw - 60, 40, l, true, fn, "", C_PANEL2, 16); y += 48; };
     b("Resume", [this] { overlay = OV_NONE; });
-    b("Save Game (Ctrl+S)", [this] { saveGame(); overlay = OV_NONE; });
+    b("Save Game (Ctrl+S)", [this] { saveGame(); });
     b("Load Game (Ctrl+L)", [this] { loadGame(); });
     b("How to Play (F1)", [this] { overlay = OV_HELP; helpScroll = 0; });
     b("Achievements", [this] { overlay = OV_ACHIEVEMENTS; achScroll = 0; });
@@ -2699,7 +2701,7 @@ const char* GameUI::helpText() {
         "Capture cities by reducing their HP to zero with a melee unit. Beware the feral packs that roam the wastelands. Battles give units experience; each level brings a promotion of your choice (Z, or the Promote button) - a gold ring around a unit means one is waiting.\n"
         "CONTROLS  Left-click: select.  Right-click: move / attack.  Drag or arrow keys: scroll.  Wheel or +/-: zoom.  Enter: end turn.  "
         "Space: skip unit.  Tab: next unit.  B: settle / found city.  G: split band.  R: war party.  F: fortify.  S: sleep.  E: excavate.  X: decontaminate.  M: move mode.  C: centre on unit.  Z: promote.  "
-        "T: technologies.  V: evolution.  P: traditions.  D: diplomacy.  I: tribes.  H: religion.  N: World Council.  O: empire overview.  A: advisors.  L: log (filter messages by kind there).  Ctrl+S / Ctrl+L: save / load.  Ctrl + / Ctrl - / Ctrl 0: interface size.  Esc: menu / close.";
+        "T: technologies.  V: evolution.  P: traditions.  D: diplomacy.  I: tribes.  H: religion.  N: World Council.  O: empire overview.  A: advisors.  L: log (filter messages by kind there).  Ctrl+S / Ctrl+L: save / load (as many named saves as you like; three autosaves rotate every 5 turns).  F5 / F9: quicksave / quickload.  Ctrl + / Ctrl - / Ctrl 0: interface size.  Esc: menu / close.";
 }
 
 // Open How to Play at a section (its heading in capitals, e.g. "WALLS AND SIEGES")
@@ -3168,24 +3170,24 @@ void GameUI::endTurnNow() {
     selUnit = -1;
     int n = nextUnitNeedingOrders(-1);
     if (n >= 0) selectUnit(n, false);
-    if (g.turn % 5 == 0) g.save(savePath + ".autosave");
+    if (g.turn % 5 == 0) autosave();
     if (!g.popups.empty() && g.popups.front().x >= 0 && nukeT < 0) centerOn(g.popups.front().x, g.popups.front().y);
 }
 
 void GameUI::saveGame() {
     if (!game) return;
-    bool ok = game->save(savePath);
-    toast = ok ? "Game saved" : "Could not save the game!";
-    toastMs = 2000;
+    openSaveLoad(1);
 }
 
-void GameUI::loadGame() {
+void GameUI::loadGame() { openSaveLoad(0); }
+
+bool GameUI::loadFrom(const std::string& path) {
     boxT = -1;
     std::unique_ptr<Game> g(new Game());
-    if (!g->load(savePath)) {
-        toast = "Could not load the saved game";
+    if (!g->load(path)) {
+        toast = "Could not load that saved game";
         toastMs = 2500;
-        return;
+        return false;
     }
     game = std::move(g);
     boxPlayed = game->cassandraTurn >= 0;  // already seen before it was saved
@@ -3206,6 +3208,7 @@ void GameUI::loadGame() {
     if (game->numHumans() > 1) beginHandover();
     toast = "Game loaded";
     toastMs = 2000;
+    return true;
 }
 
 // ============================================================ input
@@ -3300,6 +3303,7 @@ void GameUI::wheel(int x, int y, int delta) {
         if (overlay == OV_TECH) techScroll -= delta * 120;
         else if (overlay == OV_LOG) logScroll -= delta * 3;
         else if (overlay == OV_HELP) helpScroll -= delta * 60;
+        else if (overlay == OV_SAVELOAD) slScroll = std::max(0, slScroll - delta);
         else if (overlay == OV_ACHIEVEMENTS) achScroll -= delta * 60;
         else if (overlay == OV_TRIBES) tribeScroll -= delta * 60;
         else if (overlay == OV_EMPIRE) empireScroll -= delta * 48;
@@ -3327,6 +3331,11 @@ void GameUI::adjustUiScale(int dir) {
 }
 
 void GameUI::charInput(unsigned ch) {
+    if (overlay == OV_SAVELOAD && slMode == 1) {  // naming a save
+        if (ch >= 32 && ch < 127 && slName.size() < 40 && std::string("\\/:*?\"<>|").find((char)ch) == std::string::npos) slName += (char)ch;
+        slConfirm.clear();
+        return;
+    }
     if (screen != SCR_SETUP || nameEditing < 0 || nameEditing >= 4) return;
     std::string& n = setupNames[nameEditing];
     if (ch >= 32 && ch < 127 && n.size() < 16) n += (char)ch;
@@ -3334,6 +3343,14 @@ void GameUI::charInput(unsigned ch) {
 
 void GameUI::key(int k, bool shift, bool ctrl) {
     (void)shift;
+    if (overlay == OV_SAVELOAD) {  // the save and load screen takes the keyboard while open
+        if (k == KEY_ESC) { overlay = (decltype(overlay))slBack; return; }
+        if (slMode == 1 && k == KEY_BACK && !slName.empty()) { slName.pop_back(); slConfirm.clear(); return; }
+        if (slMode == 1 && k == KEY_ENTER) { saveAs(slName); return; }
+        if (k == KEY_DOWN || k == KEY_PGDN) slScroll += k == KEY_DOWN ? 1 : 6;
+        if (k == KEY_UP || k == KEY_PGUP) slScroll = std::max(0, slScroll - (k == KEY_UP ? 1 : 6));
+        return;
+    }
     if (screen == SCR_SETUP && nameEditing >= 0) {  // typing a name: the keys are letters, not commands
         if (k == KEY_BACK && !setupNames[nameEditing].empty()) setupNames[nameEditing].pop_back();
         if (k == KEY_ENTER || k == KEY_ESC || k == KEY_TAB) {
@@ -3415,6 +3432,8 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         case KEY_MINUS: wheel(W / 2, H / 2, -1); return;
         case KEY_F1: overlay = OV_HELP; helpScroll = 0; return;
         case KEY_F11: fullscreen = !fullscreen; return;
+        case KEY_F5: if (screen == SCR_GAME && game) quickSave(); return;
+        case KEY_F9: quickLoad(); return;
         case KEY_ENTER: endTurnNow(); return;
         default: break;
     }

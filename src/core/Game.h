@@ -1037,6 +1037,9 @@ public:
     // ---- save/load (Save.cpp)
     bool save(const std::string& path) const;
     bool load(const std::string& path);
+    std::string saveSummary() const;
+    static bool peekSave(const std::string& path, int& version, std::string& summary);  // the summary line at the front of a save
+    static int saveVersion();
 };
 
 const char* orderName(int o);

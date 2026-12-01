@@ -42,7 +42,7 @@ public:
 
     // ---- used by tests / screenshot tool
     enum Screen { SCR_TITLE, SCR_SETUP, SCR_GAME };
-    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE };
+    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE, OV_SAVELOAD };
     Screen screen = SCR_TITLE;
     Overlay overlay = OV_NONE;
     std::unique_ptr<Game> game;
@@ -351,8 +351,26 @@ private:
     void openCity(int id);
     std::string endTurnPrompt(int& action) const;
     void endTurnButton();
-    void saveGame();
-    void loadGame();
+    void saveGame();  // opens the save screen
+    void loadGame();  // opens the load screen
+    // ---- saved games (UISaves.cpp): a folder of named saves, three rotating autosaves and a quicksave
+    struct SaveEntry {
+        std::string file, name, leader, species, date;
+        int turn = 0, diff = 0, size = 0, humans = 1, version = 0;
+        long long when = 0;
+    };
+    std::string saveDir = "saves/";  // set by the platform layer
+    std::vector<SaveEntry> slList;
+    int slMode = 0, slScroll = 0, slBack = 0, titleScanMs = -1;
+    std::string slName, slConfirm, slSelected;
+    void scanSaves();
+    void openSaveLoad(int mode);
+    void renderSaveLoad();
+    bool saveAs(const std::string& name);
+    bool loadFrom(const std::string& path);
+    void autosave();
+    void quickSave();
+    void quickLoad();
     void closePopup();
     Unit* sel();
     Color civColor(int c) const;

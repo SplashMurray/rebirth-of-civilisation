@@ -646,7 +646,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     ULONG_PTR gdipToken = 0;
     if (Gdiplus::GdiplusStartup(&gdipToken, &gdipInput, nullptr) != Gdiplus::Ok) return 1;
     g_ui.reset(new GameUI());
-    g_ui->savePath = savePathFor();
+    g_ui->savePath = savePathFor();  // the old single save: moved into the saves folder when first seen
+    g_ui->saveDir = dataDir() + "saves\\";
     g_ui->achievementsPath = dataDir() + "achievements.ini";
     g_ui->loadAchievements();
     g_canvas.reset(new GdiCanvas());

@@ -1,11 +1,12 @@
 // Rebirth of Civilisation - save games (simple versioned text format)
 // SPDX-License-Identifier: MIT
 #include "Game.h"
+#include <ctime>
 #include <fstream>
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 39;
+const int SAVE_VERSION = 40;
 
 struct Archive {
     bool writing;
@@ -242,6 +243,8 @@ bool Game::save(const std::string& path) const {
     a.buf = "REBIRTH-OF-CIVILISATION ";
     long long v = SAVE_VERSION;
     a.num(v);
+    std::string sum = saveSummary();  // read by the load screen without loading the game
+    a.io(sum);
     ioGame(a, const_cast<Game&>(*this));
     std::ofstream f(path, std::ios::binary);
     if (!f) return false;
@@ -262,6 +265,8 @@ bool Game::load(const std::string& path) {
     long long v = 0;
     a.num(v);
     if (v != SAVE_VERSION) return false;
+    std::string sum;
+    a.io(sum);
     initData();
     Game tmp;
     ioGame(a, tmp);
@@ -273,3 +278,33 @@ bool Game::load(const std::string& path) {
     for (auto& c : cities) if (c.alive) computeCity(c);
     return true;
 }
+
+// One line about the game, kept at the front of each save for the load screen:
+// time saved | leader | species | turn | date | difficulty | map size | humans
+std::string Game::saveSummary() const {
+    const Civ& me = civs[player];
+    return std::to_string((long long)std::time(nullptr)) + "|" + me.leader + "|" + me.name + "|" + std::to_string(turn) + "|" + shortDate() + "|" +
+           std::to_string(settings.difficulty) + "|" + std::to_string(settings.mapSize) + "|" + std::to_string(1 + (int)settings.hotseat.size());
+}
+
+bool Game::peekSave(const std::string& path, int& version, std::string& summary) {
+    version = -1;
+    summary.clear();
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return false;
+    std::string head(4096, '\0');
+    f.read(&head[0], (std::streamsize)head.size());
+    head.resize((size_t)f.gcount());
+    const std::string magic = "REBIRTH-OF-CIVILISATION ";
+    if (head.compare(0, magic.size(), magic) != 0) return false;
+    Archive a(false);
+    a.buf = head;
+    a.pos = magic.size();
+    long long v = 0;
+    a.num(v);
+    version = (int)v;
+    if (v >= 40) a.io(summary);  // older saves had no summary
+    return true;
+}
+
+int Game::saveVersion() { return SAVE_VERSION; }

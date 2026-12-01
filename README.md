@@ -114,7 +114,8 @@ Four victories: **Rebirth** (science), **Domination**, **Cultural** and **Score*
 | `G` / `R` | Split a band / raise a war party |
 | `U` / `K` / `Z` | Upgrade / board or leave a ship / promote |
 | `T` `V` `P` `D` `I` `H` `N` `O` `A` `L` | Technology, evolution, traditions, diplomacy, tribes, religion, World Council, empire, advisors, event log |
-| `Ctrl+S` / `Ctrl+L` | Save / load |
+| `Ctrl+S` / `Ctrl+L` | Save / load (named saves, plus three rotating autosaves) |
+| `F5` / `F9` | Quicksave / quickload |
 | `Ctrl +` / `Ctrl -` / `Ctrl 0` | Interface size |
 | `F1` | How to play |
 | `Esc` | Menu / close a window |
