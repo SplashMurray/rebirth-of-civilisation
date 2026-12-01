@@ -1,0 +1,2 @@
+# Saves are written byte for byte (strings are length-prefixed): never convert their line endings
+*.roc binary
