@@ -1040,6 +1040,8 @@ public:
     std::string saveSummary() const;
     static bool peekSave(const std::string& path, int& version, std::string& summary);  // the summary line at the front of a save
     static int saveVersion();
+    static bool canLoadVersion(int v);
+    void fixupAfterLoad();
 };
 
 const char* orderName(int o);

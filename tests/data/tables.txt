@@ -1,0 +1,292 @@
+[beliefs]
+Communal Prayer
+Sacred Groves
+Temple Builders
+Dawn Chorus
+Monastic Scribes
+Devout Masses
+Warrior Monks
+Tithes
+Pilgrimage
+World Church
+Holy Warriors
+Orthodoxy
+Inquisition
+Natural Philosophy
+[buildings]
+Nest Hall
+Food Cache
+Totem
+Elder Circle
+Tool Shed
+Palisade
+Training Ground
+Shrine
+Salvage Yard
+Knowledge Hut
+Stone Walls
+Market
+Archive of Humanity
+Aqueduct
+Temple
+University
+Printing House
+Bank
+Hospital
+Cathedral
+Arena
+Steam Workshop
+Bastion
+Factory
+Power Station
+Stadium
+Broadcast Tower
+Research Lab
+Gene Clinic
+Great Canopy
+Festival Grounds
+Monolith of Bones
+The First Library
+Hall of Human Relics
+Restored Observatory
+Rebirth Project
+[features]
+
+Floodplain
+Marsh
+Oasis
+Volcano
+Reef
+Lake
+
+[improvements]
+
+Farm
+Mine
+Lumber Camp
+Trading Post
+Pasture
+[naturals]
+Thundering Falls
+Elder Baobab
+Crystal Caverns
+Coral Gardens
+Mirror Salt Flats
+Steaming Springs
+Ember Crown
+Sky Mesa
+[primates]
+Chimpanzee
+Bonobo
+Orangutan
+Gorilla
+Baboon
+Capuchin
+Gibbon
+Japanese Macaque
+[resources]
+
+Wild Fruit
+Fish
+Game
+Stone
+Iron
+Horses
+Oil
+Scrap Metal
+Copper
+Tin
+Coal
+Uranium
+Gold Ore
+Wheat
+Rice
+Maize
+Honey
+Cacao
+Spices
+Grapes
+Salt
+Pearls
+Furs
+Gems
+[roads]
+
+Worn Track
+Dirt Road
+Cobblestone Road
+Paved Road
+Tarmac Road
+[techs]
+Fire
+Foraging
+Stone Tools
+Cooking
+Woodcraft
+Storytelling
+Cultivation
+Digging
+Spearcraft
+Rafts
+Symbols
+Salvaging
+Archery
+Animal Taming
+Masonry
+Bronze Working
+Tribal Law
+Writing
+Smelting
+Bartering
+Currency
+Mathematics
+Deciphering
+Philosophy
+Construction
+Steel
+Navigation
+Theology
+Education
+Mechanics
+Chemistry
+Printing
+Reverse Engineering
+Gunpowder
+Radiology
+Banking
+Steam Power
+Rifling
+Industrialisation
+Electricity
+Combustion
+Ballistics
+Mass Media
+Computing
+Motorised Warfare
+Nuclear Fission
+Genetics
+Rocketry
+Rebirth
+Flight
+Jet Engines
+[terrain]
+Ocean
+Coast
+Grassland
+Plains
+Desert
+Tundra
+Snow
+[traditions]
+Grooming Circles
+Communal Feeding
+Craft Lore
+Elder Wisdom
+Alpha Hierarchy
+Scavenger Code
+Nomad Spirit
+Fortified Nests
+Spreading Canopy
+Warrior Bands
+Merchant Troops
+Free Thought
+Festival Songs
+Mutual Grooming
+Public Festivals
+Rally Calls
+Field Medicine
+Industrial Will
+Open Archives
+[traits]
+Enlarged Neocortex
+Expressive Gestures
+Proto-Speech
+Speech
+Advanced Speech
+Abstract Thought
+Precision Grip
+Spatial Reasoning
+Master Toolmakers
+Pair Bonding
+Extended Childhood
+Collective Learning
+Pack Hunters
+Ambush Instinct
+Apex Predators
+Radiation Tolerance
+Accelerated Healing
+Fallout-Adapted
+[tribes]
+Ring-tailed Lemurs
+Mandrills
+Howler Monkeys
+Spider Monkeys
+Tarsiers
+Proboscis Monkeys
+Geladas
+Colobus Monkeys
+Marmosets
+Snub-nosed Monkeys
+Uakaris
+Hanuman Langurs
+Drills
+Squirrel Monkeys
+[units]
+Roaming Band
+Elder Troop
+Gatherer
+Tinkerer
+Scout
+Song Scout
+Warband
+Silverback Guard
+Stone Thrower
+Spear Troop
+Hunting Party
+Bronze Phalanx
+Bow Troop
+Peacekeepers
+Beast Riders
+Baboon Raiders
+Iron Blades
+Onsen Guard
+Siege Sling
+Spotter Tower
+Crossbows
+Canopy Stalkers
+Armoured Riders
+Salvaged Rifles
+Bombard
+Observation Balloon
+Riflemen
+Field Guns
+Infantry
+Spotter Drone
+Rebuilt Tanks
+Nuclear Warhead
+Dugout Canoe
+War Galley
+Archer Galley
+Caravel
+Frigate
+Salvaged Freighter
+Ironclad
+River Gunboat
+Salvaged Destroyer
+Salvaged Battleship
+Salvaged Fighter
+Salvaged Bomber
+Jet Fighter
+Jet Bomber
+Exo-Primates
+Caravan
+Great Thinker
+Great Artisan
+Great Merchant
+Great Storyteller
+Great Warleader
+Missionary
+The Last Human
+Feral Dogs
+Mutant Hounds
+Rogue Machines

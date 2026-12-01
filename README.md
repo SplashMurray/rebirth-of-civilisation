@@ -12,7 +12,7 @@
 
 * **Download** `RebirthOfCivilisation-windows-x64.zip` from the [Releases](../../releases) page.
 * **Install:** none. Unzip and run `RebirthOfCivilisation.exe` (Windows 7 to 11, 64-bit). Keep the `assets` folder next to it for music and sound.
-* **Saves** go to `%APPDATA%\RebirthOfCivilisation`; the game also autosaves every 5 turns.
+* **Saves** go to `%APPDATA%\RebirthOfCivilisation`; the game also autosaves every 5 turns. Saves from version 0.41 onwards keep loading in later versions.
 * **Privacy:** the game never connects to the internet and collects no data.
 * **Code signing:** free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (in progress - current downloads are unsigned, so Windows 11 Smart App Control may block them). See the [code signing policy](CODE_SIGNING_POLICY.md).
 
@@ -196,7 +196,7 @@ Most balance changes only need `src/core/Data.cpp`.
 
 ## Contributing
 
-Pull requests are welcome - balance, new primates, AI, graphics, sound and ports. Please run `ctest` before submitting. Ideas:
+Pull requests are welcome - balance, new primates, AI, graphics, sound and ports. Please run `ctest` before submitting. Saves must keep loading in later versions, so read the rules at the top of `src/core/Save.cpp` before changing saved data: new fields are read only from saves new enough to have them, and the data tables (units, buildings, techs...) only ever grow at the end. The `save_compatibility` test checks both against `tests/data/`. Ideas:
 
 * Hand-drawn unit sprites
 * Air units

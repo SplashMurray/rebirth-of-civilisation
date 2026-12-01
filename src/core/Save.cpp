@@ -1,5 +1,14 @@
 // Rebirth of Civilisation - save games (simple versioned text format)
 // SPDX-License-Identifier: MIT
+// SAVE COMPATIBILITY - saves must keep loading in later versions. The rules:
+//  1. Never remove, reorder or change the meaning of anything ioGame() reads or writes.
+//  2. A new field goes at the end of its group, read only from saves new enough to have it:
+//         if (a.since(41)) a.io(c.newThing);      // older saves keep the default
+//     and SAVE_VERSION goes up by one. MIN_SAVE_VERSION stays where it is.
+//  3. The data tables (units, buildings, techs, traditions, resources, improvements, traits, terrain...) are
+//     append-only: new entries go at the END, so the indices stored in saves keep their meaning.
+//     tests/savecompat.cpp checks this against tests/data/tables.txt, and loads every save in tests/data.
+//  4. Per-table arrays are grown to the current table sizes after loading (fixupAfterLoad).
 #include "Game.h"
 #include <ctime>
 #include <fstream>
@@ -7,6 +16,7 @@
 
 namespace {
 const int SAVE_VERSION = 40;
+const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
     bool writing;
@@ -24,6 +34,8 @@ struct Archive {
         if (start == pos) { ok = false; return 0; }
         return std::stoll(buf.substr(start, pos - start));
     }
+    int version = 0;  // the save's version: when reading, an older save may lack newer fields
+    bool since(int v) const { return writing || version >= v; }
     void num(long long& v) {
         if (writing) { buf += std::to_string(v); buf += ' '; }
         else v = readNum();
@@ -241,6 +253,7 @@ void ioGame(Archive& a, Game& g) {
 bool Game::save(const std::string& path) const {
     Archive a(true);
     a.buf = "REBIRTH-OF-CIVILISATION ";
+    a.version = SAVE_VERSION;
     long long v = SAVE_VERSION;
     a.num(v);
     std::string sum = saveSummary();  // read by the load screen without loading the game
@@ -264,7 +277,8 @@ bool Game::load(const std::string& path) {
     a.pos = magic.size();
     long long v = 0;
     a.num(v);
-    if (v != SAVE_VERSION) return false;
+    if (v < MIN_SAVE_VERSION || v > SAVE_VERSION) return false;
+    a.version = (int)v;
     std::string sum;
     a.io(sum);
     initData();
@@ -272,6 +286,7 @@ bool Game::load(const std::string& path) {
     ioGame(a, tmp);
     if (!a.ok || tmp.W <= 0 || (int)tmp.tiles.size() != tmp.W * tmp.H) return false;
     *this = tmp;
+    fixupAfterLoad();
     resDirty = true;
     for (size_t c = 0; c < civs.size(); c++) refreshTraitFx((int)c);
     nukeAnimPending = false;
@@ -308,3 +323,18 @@ bool Game::peekSave(const std::string& path, int& version, std::string& summary)
 }
 
 int Game::saveVersion() { return SAVE_VERSION; }
+
+// A save from before a building, technology, tradition or trait was added has shorter per-table arrays:
+// grow them to today's tables (rule 4 above).
+void Game::fixupAfterLoad() {
+    wonderCity.resize(g_buildings.size(), -1);
+    for (auto& c : cities) c.has.resize(g_buildings.size(), 0);
+    for (auto& cv : civs) {
+        cv.techs.resize(g_techs.size(), 0);
+        cv.techProgress.resize(g_techs.size(), 0);
+        cv.policies.resize(g_policies.size(), 0);
+        cv.traits.resize(g_traits.size(), 0);
+        if (cv.palace.size() != PAL_COUNT) cv.palace.resize(PAL_COUNT, 0);
+    }
+}
+bool Game::canLoadVersion(int v) { return v >= MIN_SAVE_VERSION && v <= SAVE_VERSION; }

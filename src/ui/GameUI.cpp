@@ -1609,6 +1609,7 @@ void GameUI::renderCity() {
             tip += " Under attack: can be started in " + std::to_string(wait) + (wait == 1 ? " turn" : " turns") + " if the city is not hit again.";
         rows.push_back({BK_PROJECT, PRJ_REPAIR_WALLS, "Repair Walls (" + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) + ")", "", tip});
     }
+    std::vector<size_t> groupEnds{rows.size()};
     for (int u : g.availableUnits(g.player)) {
         if (!g.canBuild(c, BK_UNIT, u) && g_units[u].cls != UnitClass::Settler) continue;
         const UnitDef& d = g_units[u];
@@ -1618,17 +1619,20 @@ void GameUI::renderCity() {
         if (!d.needs.empty()) tip += " Uses " + needsText(d.needs) + ".";
         rows.push_back({BK_UNIT, u, d.name, "", tip});
     }
+    groupEnds.push_back(rows.size());
     for (size_t u = 0; u < g_units.size(); u++) {  // known but missing strategic resources
         const UnitDef& d = g_units[u];
         if (!g.unitBelongsTo(g.player, (int)u) || !g.hasTech(g.player, d.techId) || g.hasNeeds(g.player, d.needs)) continue;
         rows.push_back({BK_UNIT, (int)u, d.name, "", d.name + ": " + d.desc + " Strength " + std::to_string(d.str) + ". Requires " + needsText(d.needs) +
                        " inside your borders."});
     }
+    groupEnds.push_back(rows.size());
     for (size_t b = 0; b < g_buildings.size(); b++) {
         const BuildingDef& bd = g_buildings[b];
         if (bd.needs.empty() || c.has[b] || !g.hasTech(g.player, bd.techId) || g.hasNeeds(g.player, bd.needs)) continue;
         rows.push_back({BK_BUILDING, (int)b, bd.name, "", bd.name + ": requires " + needsText(bd.needs) + " inside your borders."});
     }
+    groupEnds.push_back(rows.size());
     for (int b : g.availableBuildings(c)) {
         const BuildingDef& bd = g_buildings[b];
         std::string eff;
@@ -1643,6 +1647,11 @@ void GameUI::renderCity() {
         if (!bd.needs.empty()) eff += ". Uses " + needsText(bd.needs);
         rows.push_back({BK_BUILDING, b, bd.name + (bd.wonder ? " (Wonder)" : ""), "", bd.name + ": " + eff});
     }
+    // cheapest first within each group, so entries appended to the data tables (saves need them appended) still list in a sensible place
+    groupEnds.push_back(rows.size());
+    for (size_t k = 0; k + 1 < groupEnds.size(); k++)
+        std::stable_sort(rows.begin() + groupEnds[k], rows.begin() + groupEnds[k + 1], [&](const Row& x, const Row& y2) {
+            return g.cityBuildCost(c, x.kind, x.id) < g.cityBuildCost(c, y2.kind, y2.id); });
     int listTop = y, listH = ph - (y - py) - 110;
     cv->text(px + 16, y - 2, "Projects, units, buildings and wonders", 12, C_DIM);
     listTop += 16;

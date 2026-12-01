@@ -178,7 +178,7 @@ void GameUI::renderSaveLoad() {
     for (int i = slScroll; i < (int)slList.size() && i < slScroll + rows; i++) {
         const SaveEntry& e = slList[i];
         int ry = listTop + (i - slScroll) * rowH;
-        bool ok = e.version == Game::saveVersion();
+        bool ok = Game::canLoadVersion(e.version);
         bool sel = e.file == slSelected;
         bool hv = over(px + 16, ry, pw - 32, rowH - 6);
         Color bg = sel ? rgb(52, 70, 96) : hv ? rgb(40, 50, 66) : rgb(30, 36, 48);

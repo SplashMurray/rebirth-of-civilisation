@@ -7,3 +7,4 @@ cmake-build-*/
 *.svg
 !res/*.svg
 saves/
+!tests/data/*.roc
