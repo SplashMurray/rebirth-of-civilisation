@@ -127,13 +127,15 @@ Four victories: **Rebirth** (science), **Domination**, **Cultural** and **Score*
 | ![Start](docs/screenshots/04_start_map.png) | ![A roaming band foraging](docs/screenshots/05_roaming_band.png) |
 | ![Evolution](docs/screenshots/11b_evolution_mid.png) | ![Tech tree](docs/screenshots/10_tech_tree.png) |
 | ![The first settlement](docs/screenshots/07b_first_settlement.png) | ![City screen](docs/screenshots/13_city_midgame.png) |
-| ![Rivers, lakes and marshes](docs/screenshots/26_rivers.png) | ![Boats up the river](docs/screenshots/27_river_boats.png) |
-| ![Combat](docs/screenshots/22_combat.png) | ![A fleet in harbour](docs/screenshots/19_naval.png) |
-| ![Caravans and trade routes](docs/screenshots/24_trade_routes.png) | ![Diplomacy](docs/screenshots/20_diplomacy.png) |
-| ![The Tribes screen](docs/screenshots/30_tribes.png) | ![Religion](docs/screenshots/41_religion.png) |
-| ![World Council](docs/screenshots/42_council.png) | ![Empire overview](docs/screenshots/36_empire.png) |
-| ![Advisors](docs/screenshots/34_advisors.png) | ![The tutorial](docs/screenshots/33_tutorial.png) |
-| ![Map types](docs/screenshots/39_map_types.png) | ![Late game](docs/screenshots/16_lategame.png) |
+| ![Rivers, lakes and marshes](docs/screenshots/26_rivers.png) | ![Battle, with unit flags](docs/screenshots/22_combat.png) |
+| ![A fleet in harbour](docs/screenshots/19_naval.png) | ![Caravans and trade routes](docs/screenshots/24_trade_routes.png) |
+| ![Diplomacy](docs/screenshots/20_diplomacy.png) | ![The Tribes screen](docs/screenshots/30_tribes.png) |
+| ![Religion](docs/screenshots/41_religion.png) | ![World Council](docs/screenshots/42_council.png) |
+| ![Empire overview](docs/screenshots/36_empire.png) | ![Advisors](docs/screenshots/34_advisors.png) |
+| ![The tutorial](docs/screenshots/33_tutorial.png) | ![Map types and sea levels](docs/screenshots/39_map_types.png) |
+| ![The end-of-game timeline](docs/screenshots/44_timeline.png) | ![Power graphs](docs/screenshots/44b_timeline_graphs.png) |
+| ![The palace](docs/screenshots/45_palace.png) | ![Saved games](docs/screenshots/46_saves.png) |
+| ![Late game](docs/screenshots/16_lategame.png) | |
 
 ## Building from source
 

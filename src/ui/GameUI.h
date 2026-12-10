@@ -10,6 +10,7 @@
 #include <unordered_map>
 
 class GameUI {
+    friend struct ScreenTour;  // tests/screens.cpp: renders every window for the README screenshots
 public:
     GameUI();
     // ---- platform interface
