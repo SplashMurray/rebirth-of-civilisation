@@ -99,7 +99,8 @@ void GameUI::renderEmpire() {
     for (auto* c : cs) totPop += c->pop;
     std::string sum = std::to_string(cs.size()) + (cs.size() == 1 ? " city" : " cities") + ", population " + std::to_string(totPop) + "   |   Science +" +
                       std::to_string(me.sciencePerTurn) + "   Culture +" + std::to_string(me.culturePerTurn);
-    if (gold) sum += "   Gold " + std::string(me.goldPerTurn >= 0 ? "+" : "") + std::to_string(me.goldPerTurn) + " (" + std::to_string(me.gold) + " banked)";
+    sum += std::string(gold ? "   Gold " : "   Food stores ") + (me.goldPerTurn >= 0 ? "+" : "") + std::to_string(me.goldPerTurn) + " (" + std::to_string(me.gold) +
+           (gold ? " banked" : " in store") + (g.unitUpkeep(p) > 0 ? ", army upkeep " + std::to_string(g.unitUpkeep(p)) : "") + ")";
     sum += "   |   Trade routes " + std::to_string(g.routesOf(p)) + "/" + std::to_string(g.tradeCapacity(p));
     cv->text(px + 20, py + 46, sum, 13, C_DIM);
 
@@ -158,14 +159,14 @@ void GameUI::renderEmpire() {
                         break;
                     }
                     std::string nm = g.buildName(c.buildKind, c.buildId);
-                    std::string tl = std::to_string(g.turnsToBuild(c));
+                    std::string tl = c.buildKind == BK_PROJECT && c.buildId == PRJ_PROSPERITY ? "-" : std::to_string(g.turnsToBuild(c));
                     int tw = cv->textWidth(tl, 13);
                     while (nm.size() > 3 && cv->textWidth(nm, 13) > bw - tw - 26) nm = nm.substr(0, nm.size() - 3) + "..";
                     cv->text(x, y, nm, 13, C_TEXT);
                     cv->text(x + bw - 14, y, tl, 13, C_DIM, AL_RIGHT);
                     int cost = std::max(1, g.cityBuildCost(c, c.buildKind, c.buildId));
                     cv->fillRect(x, y + 17, bw - 14, 2, rgb(50, 56, 66));
-                    int done = c.buildKind == BK_PROJECT ? (bw - 14) * c.walls / std::max(1, g.wallMax(c)) : (bw - 14) * c.prod / cost;  // repairs: the walls themselves
+                    int done = c.buildKind == BK_PROJECT && c.buildId == PRJ_PROSPERITY ? bw - 14 : c.buildKind == BK_PROJECT ? (bw - 14) * c.walls / std::max(1, g.wallMax(c)) : (bw - 14) * c.prod / cost;  // repairs: the walls themselves
                     cv->fillRect(x, y + 17, std::min(bw - 14, done), 2, C_PROD);
                     break;
                 }

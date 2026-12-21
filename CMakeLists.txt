@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(RebirthOfCivilisation VERSION 0.41.2 LANGUAGES C CXX)
+project(RebirthOfCivilisation VERSION 0.42.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ add_library(rebirth_game STATIC
   src/core/Conquest.cpp
   src/core/History.cpp
   src/core/Palace.cpp
+  src/core/Economy.cpp
   src/core/Transport.cpp
   src/core/Diplomacy.cpp
   src/core/Trade.cpp

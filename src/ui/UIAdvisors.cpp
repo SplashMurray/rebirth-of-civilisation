@@ -205,6 +205,14 @@ std::vector<GameUI::Advice> GameUI::gatherAdvice() {
                 add(2, 75, "Feral " + g_units[u.type].name + " are close to our band. Move away, or fight them with the warband.", showTile(u.x, u.y), "Show");
                 break;
             }
+    if (me.goldPerTurn < 0 && g.numCities(p) > 0) {  // the army is emptying the treasury
+        int turns = me.gold / std::max(1, -me.goldPerTurn);
+        bool coin = g.hasGold(p);
+        add(2, turns < 10 ? 80 : 50, "Our army costs " + std::to_string(g.unitUpkeep(p)) + " a turn and the " + (coin ? "treasury" : "food stores") +
+                                         (turns < 1 ? (coin ? " is" : " are") + std::string(" empty: units will be sent home.")
+                                                    : " will be empty in " + std::to_string(turns) + " turns. Disband some units, or put a city to work for Prosperity."),
+            open(OV_EMPIRE), "Empire");
+    }
     int myPow = g.militaryPower(p) + 1;
     for (int o = FIRST_PRIMATE_CIV; o < (int)g.civs.size(); o++) {
         if (o == p || !g.civs[o].alive || !me.met[o]) continue;

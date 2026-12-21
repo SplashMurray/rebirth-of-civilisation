@@ -110,7 +110,7 @@ extern std::vector<PromotionDef> g_promotions;
 inline bool hasPromo(const Unit& u, int p) { return (u.promos >> p) & 1u; }
 
 enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2, BK_PROJECT = 3 };
-enum ProjectId { PRJ_REPAIR_WALLS = 0 };  // city projects: work that makes nothing new
+enum ProjectId { PRJ_REPAIR_WALLS = 0, PRJ_PROSPERITY = 1 };  // city projects: work that makes nothing new (append only: saved)
 
 // The fate a conqueror chooses for a city's people (Conquest.cpp), and how the city is ruled afterwards
 enum CityFate { FATE_ASK = -1, FATE_OCCUPY = 0, FATE_ENSLAVE, FATE_GENOCIDE, FATE_LIBERATE };
@@ -230,6 +230,7 @@ struct Civ {
     std::vector<int> lastOffer;       // AI: last turn we proposed something to them
     std::vector<int> embargo;         // 1: we refuse all trade with them
     int dealsMade = 0, backstabs = 0;
+    int slavesBought = 0, slavesSold = 0;  // citizens traded as slaves (saved from v41)
     int lessons = 0;                  // the War Chief's lessons already given (bits; see UIAdvisors.cpp)
     std::vector<int> palace = std::vector<int>(PAL_COUNT, 0);  // each part's style (an era; 0: not built)
     int palaceFavours = 0;            // additions the people wish to make, waiting for the leader's choice
@@ -270,7 +271,8 @@ struct Civ {
 };
 
 // ---- the World Council (see Council.cpp)
-enum ResolutionKind { RS_NONPROLIF, RS_ARCHIVES, RS_TRADE, RS_SECULAR, RS_TRIBES, RS_RECLAIM, RS_SANCTIONS, RS_PEACE, RS_COUNT };
+enum ResolutionKind { RS_NONPROLIF, RS_ARCHIVES, RS_TRADE, RS_SECULAR, RS_TRIBES, RS_RECLAIM, RS_SANCTIONS, RS_PEACE, RS_ABOLITION, RS_COUNT };  // append only
+static const int RES_FOREVER = 1 << 28;  // ActiveResolution::until of a resolution that never lapses
 struct ResolutionDef {
     const char* name;
     const char* desc;
@@ -347,7 +349,8 @@ struct Agreement {
     int until = 0;       // the turn it ends
     int value = 0;       // resource id, or gold per turn
 };
-enum DealItemKind { DI_GOLD, DI_GPT, DI_RESOURCE, DI_OPEN_BORDERS, DI_RESEARCH, DI_DEFENSIVE, DI_FRIENDSHIP, DI_PEACE, DI_WAR_ON, DI_CITY, DI_COUNT };
+// append only (saved in pending offers). DI_SLAVES: one citizen of the giver's city (value) moves to the taker's capital
+enum DealItemKind { DI_GOLD, DI_GPT, DI_RESOURCE, DI_OPEN_BORDERS, DI_RESEARCH, DI_DEFENSIVE, DI_FRIENDSHIP, DI_PEACE, DI_WAR_ON, DI_CITY, DI_SLAVES, DI_COUNT };
 struct DealItem {
     int kind = 0;
     int from = -1;   // the side giving it; -1 for mutual agreements
@@ -492,7 +495,7 @@ public:
     // Bigger maps give each species more room and bigger empires, so (as in Civilization) research,
     // traditions and the Rebirth Project cost more on them. Derived from the map size, not saved.
     int mapCostPct() const { static const int P[] = {100, 130, 170}; return P[std::clamp(settings.mapSize, 0, 2)]; }
-    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 124 / 10000); }  // +24%: Great Primates (born and bought), happier cities and the World Council speed things up
+    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 129 / 10000); }  // +29%: Great Primates (born and bought), happier cities, the World Council and fewer wars (army upkeep) speed things up
     int techCost(int t) const { return researchCost(g_techs[t].cost); }
     int traitCost(int t, int k) const { return sc(g_traits[t].cost[k]); }
     int statWars = 0, statCaptures = 0, statRazes = 0, statNukes = 0;  // diagnostics only (not saved)
@@ -519,6 +522,18 @@ public:
     Civ& civ(int i) { return civs[i]; }
     bool hasTech(int c, int t) const { return t < 0 || civs[c].techs[t]; }
     bool hasGold(int c) const { return hasTech(c, ID.tCurrency); }
+    // the treasury and the upkeep of armies (Economy.cpp): before Currency, civ.gold holds FOOD STORES
+    bool paysUpkeep(const Unit& u) const;
+    int upkeepOf(const Unit& u) const;
+    int unitSupply(int c) const;                 // units supported for free
+    int unitUpkeep(int c) const;                 // per turn, for all units beyond the free ones
+    int storesIncome(const City& city) const;    // food put into store each turn, before Currency
+    int prosperityOf(const City& city) const;    // treasury from a city working for Prosperity
+    std::string treasuryName(int c) const;       // "Gold" or "Food stores"
+    std::string treasuryAmount(int c, int amount) const;  // "40 gold" / "40 food"
+    void payUpkeep(int c);
+    int extraUpkeep(int c, int unitType) const;
+    void aiTrimArmy(int c);
     bool hasPolicy(int c, int p) const { return civs[c].policies[p] != 0; }
     int policyPct(int c, PolicyEffect e) const;
     bool ownsWonderSpecial(int c, BSpecial s) const;
@@ -611,6 +626,7 @@ public:
     bool splitBand(Unit& u);
     bool raiseWarParty(Unit& u);
     bool sendScout(Unit& u);
+    int scoutCount(int c) const;  // Recon units: a wandering people sends out only one at a time
     bool hurtBand(Unit& u, int loss, const std::string& why);  // true if the band was wiped out
     bool bandSpawnSpot(const Unit& u, bool military, Pt& out) const;
     void processBands(int c, int& sci, int& cult);
@@ -1041,7 +1057,7 @@ public:
     static bool peekSave(const std::string& path, int& version, std::string& summary);  // the summary line at the front of a save
     static int saveVersion();
     static bool canLoadVersion(int v);
-    void fixupAfterLoad();
+    void fixupAfterLoad(int version);
 };
 
 const char* orderName(int o);

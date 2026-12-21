@@ -396,7 +396,7 @@ void Game::newGame(const GameSettings& s) {
     costPct = SPEED_COST[settings.speed];
     maxTurns = SPEED_TURNS[settings.speed];
     rng.seed(s.seed * 2654435761ull + 12345);
-    static const int SW[] = {60, 74, 84}, SH[] = {38, 46, 54}, NCIV[] = {4, 6, 8};  // about 570 tiles per species, like Civilization VI
+    static const int SW[] = {74, 90, 104}, SH[] = {46, 56, 64}, NCIV[] = {4, 6, 8};  // about 840 tiles per species: room to grow before meeting the neighbours
     W = SW[s.mapSize];
     H = SH[s.mapSize];
     int humans = 1 + (int)s.hotseat.size();
@@ -502,14 +502,8 @@ void Game::newGame(const GameSettings& s) {
         int bid = spawnUnit(c, ID.uBand, p.x, p.y);
         units[bid].band = 4;
         spawnUnit(c, uniqueFor(c, ID.uWarband), p.x, p.y);
-        // scout on a neighbouring land tile
-        Pt nb[6];
-        int n = neighbors(p.x, p.y, nb);
-        Pt sp = p;
-        for (int k = 0; k < n; k++)
-            if (!isWater(nb[k].x, nb[k].y) && !at(nb[k].x, nb[k].y).mountain) { sp = nb[k]; break; }
-        spawnUnit(c, uniqueFor(c, ID.uScout), sp.x, sp.y);
-        if (sp.x == p.x && sp.y == p.y) units.back().alive = false;  // nowhere to put it
+        // no scout: a wandering people knows only what its band and warriors see, so the neighbours stay strangers
+        // for a long while (scouts can be raised once there is a city to raise them)
         // everyone can see the lights of the human cities
         for (auto& s2 : sites)
             if (s2.type == RUIN_CITY)

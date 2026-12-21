@@ -8,14 +8,15 @@
 //  3. The data tables (units, buildings, techs, traditions, resources, improvements, traits, terrain...) are
 //     append-only: new entries go at the END, so the indices stored in saves keep their meaning.
 //     tests/savecompat.cpp checks this against tests/data/tables.txt, and loads every save in tests/data.
-//  4. Per-table arrays are grown to the current table sizes after loading (fixupAfterLoad).
+//  4. Per-table arrays are grown to the current table sizes after loading (fixupAfterLoad, which can also patch up
+//     what an older save could not know - see the v41 grace stockpile there).
 #include "Game.h"
 #include <ctime>
 #include <fstream>
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 40;
+const int SAVE_VERSION = 41;  // 41: Civ.slavesBought, slavesSold
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -160,6 +161,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(c.festivalUntil); a.io(c.preservation); a.io(c.metCassandra); a.io(c.greatEarned); a.io(c.patronBought[0]); a.io(c.patronBought[1]);
         a.io(c.faith); a.io(c.faithPerTurn); a.io(c.faithTotal); a.io(c.sciRawPerTurn); a.io(c.zeal); a.io(c.zealPenalty); a.io(c.founded);
         a.io(c.missionariesBought); a.io(c.festivalsHeld); a.io(c.lastAggression); a.io(c.termsAsChair); a.io(c.playerName);
+        if (a.since(41)) { a.io(c.slavesBought); a.io(c.slavesSold); }
     }
     if (!a.writing) g.allyResTurn = -1;
     long long nu = (long long)g.units.size();
@@ -286,7 +288,7 @@ bool Game::load(const std::string& path) {
     ioGame(a, tmp);
     if (!a.ok || tmp.W <= 0 || (int)tmp.tiles.size() != tmp.W * tmp.H) return false;
     *this = tmp;
-    fixupAfterLoad();
+    fixupAfterLoad(a.version);
     resDirty = true;
     for (size_t c = 0; c < civs.size(); c++) refreshTraitFx((int)c);
     nukeAnimPending = false;
@@ -326,7 +328,7 @@ int Game::saveVersion() { return SAVE_VERSION; }
 
 // A save from before a building, technology, tradition or trait was added has shorter per-table arrays:
 // grow them to today's tables (rule 4 above).
-void Game::fixupAfterLoad() {
+void Game::fixupAfterLoad(int version) {
     wonderCity.resize(g_buildings.size(), -1);
     for (auto& c : cities) c.has.resize(g_buildings.size(), 0);
     for (auto& cv : civs) {
@@ -336,5 +338,8 @@ void Game::fixupAfterLoad() {
         cv.traits.resize(g_traits.size(), 0);
         if (cv.palace.size() != PAL_COUNT) cv.palace.resize(PAL_COUNT, 0);
     }
+    if (version < 41)  // armies were free before 0.42: a stockpile of 20 turns' upkeep, so nobody is disbanded on the first turn
+        for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)
+            if (civs[c].alive && !civs[c].minor) civs[c].gold += 20 * unitUpkeep(c);
 }
 bool Game::canLoadVersion(int v) { return v >= MIN_SAVE_VERSION && v <= SAVE_VERSION; }

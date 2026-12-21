@@ -192,8 +192,14 @@ bool Game::raiseWarParty(Unit& u) {
     return true;
 }
 
+int Game::scoutCount(int c) const {
+    int n = 0;
+    for (auto& o : units) if (o.alive && o.owner == c && g_units[o.type].cls == UnitClass::Recon) n++;
+    return n;
+}
+
 bool Game::sendScout(Unit& u) {
-    if (g_units[u.type].cls != UnitClass::Band || u.band < 3 || u.moves <= 0) return false;
+    if (g_units[u.type].cls != UnitClass::Band || u.band < 3 || u.moves <= 0 || scoutCount(u.owner) > 0) return false;
     Pt spot;
     if (!bandSpawnSpot(u, true, spot)) return false;
     int owner = u.owner;

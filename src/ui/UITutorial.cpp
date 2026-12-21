@@ -82,10 +82,12 @@ GameUI::TutInfo GameUI::tutorialInfo() {
             break;
         case TS_SCOUT:
             t.title = "Exploring";
-            t.text = "Your Scout moves fast and sees far. Select it and send it into the unknown: you will find food, resources, ruins, other "
-                     "species and the minor tribes.";
-            pointAtUnit(scout);
-            t.done = !scout || explored >= tutRefCount + 25;
+            t.text = scout ? "Your Scout moves fast and sees far. Select it and send it into the unknown: you will find food, resources, ruins, "
+                             "the minor tribes and, in time, other species - the world is wide, and the neighbours are far away."
+                           : "Your band can send one member ahead as a Scout (Send Scout): fast, and sharp-eyed. A wandering people can spare "
+                             "only one at a time. Or keep everyone together and explore with the band itself.";
+            pointAtUnit(scout ? scout : band);
+            t.done = explored >= tutRefCount + 25;
             break;
         case TS_FALL:
             t.title = "The Fall";

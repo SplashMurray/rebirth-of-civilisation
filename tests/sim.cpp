@@ -65,8 +65,10 @@ static void invariants(Game& g) {
         CHECK(g.civs[c].faith >= 0, "negative faith");
         CHECK(g.civs[c].zealPenalty >= 0 && g.civs[c].zealPenalty <= 50, "zeal penalty out of range");
     }
-    for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++)
-        if (!g.hasGold(c)) CHECK(g.civs[c].gold == 0, "civ has gold before currency");
+    for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++) {
+        CHECK(g.civs[c].gold >= 0, "negative treasury");  // upkeep that cannot be paid disbands units instead
+        if (g.civs[c].minor && !g.hasGold(c)) CHECK(g.civs[c].gold == 0, "a tribe keeps food stores");
+    }
 }
 
 int unitIndex(const std::string& n);

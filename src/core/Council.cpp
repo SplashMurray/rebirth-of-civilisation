@@ -28,6 +28,7 @@ const ResolutionDef g_resolutions[RS_COUNT] = {
     {"Wasteland Reclamation", "Decontaminating fallout takes half as long", 0, 60},
     {"Sanctions", "No one may trade with them: their trade routes and trade deals end, and they earn 10% less Gold", 1, 30},
     {"Call for Peace", "The two peoples must make peace, and keep it for 20 turns", 2, 30},
+    {"Abolition of Slavery", "No people may ever again trade its citizens as slaves", 0, -1},  // -1: for ever
 };
 const char* CHAIR_POWER_NAMES[CP_COUNT] = {"Mediate Peace", "Council Levy", "Emergency Sanctions", "Censure"};
 
@@ -308,7 +309,8 @@ void Game::holdSession() {
         council.lastResults.push_back(line);
         if (pass) {
             ActiveResolution r;
-            r.kind = p.kind; r.t1 = p.t1; r.t2 = p.t2; r.until = turn + dur(g_resolutions[p.kind].duration);
+            r.kind = p.kind; r.t1 = p.t1; r.t2 = p.t2;
+            r.until = g_resolutions[p.kind].duration < 0 ? RES_FOREVER : turn + dur(g_resolutions[p.kind].duration);
             council.active.push_back(r);
             passResolution(r);
         }
@@ -419,6 +421,9 @@ int Game::aiResolutionValue(int c, const Proposal& p) const {
             for (auto& rt : routes)
                 if (rt.from >= 0 && rt.to >= 0 && ((rt.owner == c && cities[rt.to].owner == p.t1) || (rt.owner == p.t1 && cities[rt.to].owner == c))) v -= 6;
             for (auto& ag : agreements) if (ag.until > turn && ((ag.a == c && ag.b == p.t1) || (ag.a == p.t1 && ag.b == c))) v -= 5;
+            break;
+        case RS_ABOLITION:  // the kind-hearted want it; the greedy, and the slavers, do not
+            v = 4 + (pd ? pd->friendliness / 2 : 0) - greed / 2 - civs[c].slavesBought / 2 + (pd && pd->name == "Bonobo" ? 10 : 0);
             break;
         case RS_PEACE:
             if (p.t1 == c || p.t2 == c) {

@@ -245,25 +245,31 @@ void Game::processCiv(int c) {
     }
     if (isMajor(c)) { wearinessTurn(c); palaceTurn(c); }
     int sci = 0, cult = 0, gold = 0, prod = 0, faith = 0, sciRaw = 0;
+    bool coin = hasGold(c);
     for (auto& ci : cities) {
         if (!ci.alive || ci.owner != c) continue;
         processCity(ci);
         if (!ci.alive || ci.owner != c) continue;
+        if (!coin) gold += storesIncome(ci);  // before Currency, the treasury is food put by
+        gold += prosperityOf(ci);
         faith += ci.yields.faith;
         sciRaw += ci.sciRaw;
         sci += ci.yields.sci;
         cult += ci.yields.cult;
-        gold += ci.yields.gold;
+        if (coin) gold += ci.yields.gold;
         prod += ci.yields.prod;
     }
     processBands(c, sci, cult);
     cv.sciencePerTurn = sci;
     cv.culturePerTurn = cult;
-    cv.goldPerTurn = hasGold(c) ? gold : 0;
+    cv.goldPerTurn = cv.minor && !coin ? 0 : gold - unitUpkeep(c);  // tribes keep no food stores
     addScience(c, sci);
     cv.culture += cult;
     cv.cultureTotal += cult;
     cv.gold += cv.goldPerTurn;
+    if (!coin && cv.gold > 0) cv.gold -= cv.gold * 3 / 100;  // stored food spoils: 3% a turn, so the stores level off
+    payUpkeep(c);
+    if (!cv.minor && !cv.player && !human(c)) aiTrimArmy(c);
     cv.faithPerTurn = faith;
     cv.faith += faith;
     cv.faithTotal += faith;
@@ -317,6 +323,8 @@ void Game::processCity(City& city) {
                 city.buildId = -1;
                 startNextInQueue(city);
             }
+        } else if (city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY) {
+            city.prod = 0;  // the work went into the treasury (prosperityOf, counted with the civ's income)
         } else if (city.buildKind == BK_PROJECT) {
             // Repair Walls works like healing: each turn's production goes straight into the walls
             if (repairWait(city) > 0) {

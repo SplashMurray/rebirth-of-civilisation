@@ -262,7 +262,10 @@ void Game::grantTech(int c, int t, bool announce) {
         for (auto& im : g_improvements)
             if (im.techId == t && !im.name.empty()) unlocks += (unlocks.empty() ? "" : ", ") + im.name;
         std::string extra;
-        if (t == ID.tCurrency) extra = "\n\nYour civilisation now earns GOLD. Gold can be used to purchase units and buildings in cities.";
+        if (t == ID.tCurrency) {
+            extra = "\n\nYour civilisation now earns GOLD. Gold can be used to purchase units and buildings in cities.";
+            if (cv.gold > 0) extra += " Your " + std::to_string(cv.gold) + " food in store becomes your first " + std::to_string(cv.gold) + " gold.";
+        }
         if (t == ID.tLaw)
             extra = "\n\nYOUR BORDERS ARE NOW CLOSED. In peacetime, other civilisations' armies may no longer enter your lands unless you "
                     "open your borders to them in a deal. You can also impose embargoes from the Diplomacy screen.";
@@ -866,12 +869,14 @@ int Game::repairPerTurn(const City& city, int prod) const {
 std::string Game::buildName(int kind, int id) const {
     if (kind == BK_UNIT && id >= 0 && id < (int)g_units.size()) return g_units[id].name;
     if (kind == BK_BUILDING && id >= 0 && id < (int)g_buildings.size()) return g_buildings[id].name;
-    if (kind == BK_PROJECT) return "Repair Walls";
+    if (kind == BK_PROJECT) return id == PRJ_PROSPERITY ? "Prosperity" : "Repair Walls";
     return "";
 }
 
 const char* Game::projectDesc(int id) {
-    (void)id;
+    if (id == PRJ_PROSPERITY)
+        return "Put the city to work for the treasury: a quarter of its production becomes gold each turn - or, before Currency, food for the stores. "
+               "It never finishes: choose something else when there is something worth building.";
     return "Mend the city's broken walls. Each turn, the city's production goes straight into the walls (more production, faster repairs), "
            "so they grow stronger every turn until fully rebuilt. Walls are never mended on their own. The work cannot be started while "
            "the city is under attack, and pauses if the city is hit again, until it goes a few turns without being hit (3 at normal speed). Mending fallen walls costs three quarters of what they cost to build, and at most an eighth of the walls can be raised in a turn.";
@@ -993,6 +998,7 @@ std::vector<int> Game::availableBuildings(const City& city) const {
 bool Game::canBuild(const City& city, int kind, int id) const {
     int c = city.owner;
     if (kind == BK_PROJECT) {
+        if (id == PRJ_PROSPERITY) return c >= FIRST_PRIMATE_CIV && !civs[c].minor;
         if (id != PRJ_REPAIR_WALLS || city.walls >= wallMax(city)) return false;  // nothing to mend
         bool started = city.buildKind == BK_PROJECT && city.buildId == id;  // work already begun only pauses under fire
         return started || repairWait(city) == 0;  // no masons on the walls while the city is under attack
@@ -1092,6 +1098,7 @@ void Game::enqueue(City& city, int kind, int id) {
 int Game::turnsToBuild(const City& city) const {
     if (city.buildKind == BK_NONE) return 0;
     int p = std::max(1, city.yields.prod);
+    if (city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY) return 0;  // never done
     if (city.buildKind == BK_PROJECT) {  // one turn's work at a time
         int missing = std::max(0, wallMax(city) - city.walls), per = std::max(1, repairPerTurn(city, p));
         return std::max(1, repairWait(city) + (missing + per - 1) / per);

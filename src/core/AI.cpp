@@ -182,7 +182,7 @@ void Game::aiDiplomacy(int c) {
         }
         if (civs[o].minor) continue;  // tribes are handled in aiTribes
         if (turn < dur(25) || wars > 0) continue;
-        if (turn - cv.warSince[o] < dur(20)) continue;  // recent peace
+        if (turn - cv.warSince[o] < dur(30)) continue;  // recent peace
         if (!canDeclareWar(c, o)) continue;              // peace treaty
         // proximity
         int closest = 99;
@@ -226,6 +226,7 @@ void Game::aiDiplomacy(int c) {
                     int x = ag.a == o ? ag.b : ag.a;
                     if (x != c && militaryPower(x) + theirPow > myPow * (sk >= 2 ? 1 : 2)) chance *= 0.2;
                 }
+        if (cv.goldPerTurn < 0) chance *= 0.3;  // an army the treasury cannot feed is in no state to march
         if (rng.chance(chance)) {
             declareWar(c, o);
             return;
@@ -352,7 +353,8 @@ void Game::aiCity(City& city) {
         return best;
     };
 
-    bool keep = city.buildKind != BK_NONE && canBuild(city, city.buildKind, city.buildId);
+    bool keep = city.buildKind != BK_NONE && canBuild(city, city.buildKind, city.buildId) &&
+                !(city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY);  // Prosperity only fills time: look again every turn
     // a finished unit that had no room to step out of the city: build something else meanwhile
     bool blocked = keep && city.buildKind == BK_UNIT && g_units[city.buildId].cls != UnitClass::Nuke &&
                    city.prod >= buildCost(c, BK_UNIT, city.buildId);
@@ -460,23 +462,31 @@ void Game::aiCity(City& city) {
         for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++)
             if (o != c && civs[o].alive && cv.met[o] && militaryPower(o) > militaryPower(c) * 3 / 2) neighbourThreat = true;
     int milWant = 1 + myCities + (sk >= 2 && neighbourThreat ? (myCities + 1) / 2 : 0);
+    int warlike = pd && pd->aggression > 4 ? myCities * (pd->aggression - 4) / 2 : 0;  // as far as the treasury allows
     int workWant = sk >= 2 ? std::max(1, myCities) : std::max(1, (myCities + 1) * 2 / 3);
     int settlerSlots = sk >= 3 && myCities >= 2 ? 2 : 1;
     bool wantWalls = sk >= 2 && (threat > 0 || neighbourThreat);
+    // can the treasury feed one more soldier? (upkeep beyond the free ones; a full treasury can run a deficit a while)
+    auto afford = [&](int u) {
+        if (u < 0) return false;
+        int net = cv.goldPerTurn - extraUpkeep(c, u);
+        return net >= 0 || cv.gold + net * dur(20) > 0;
+    };
 
     int kind = BK_NONE, id = -1;
     if (canBuild(city, BK_BUILDING, ID.bRebirth)) { kind = BK_BUILDING; id = ID.bRebirth; }
     else if (blocked) {}  // straight to the buildings below
     else if (threat > 0 && !garrison) { kind = BK_UNIT; id = bestMilitary(false); }
-    else if (atWarAny && siege < std::min(sk >= 2 ? 4 : 2, 1 + mil / (sk >= 2 ? 6 : 10)) && aiBestSiege(c) >= 0 && mil >= 3) {
+    else if (atWarAny && siege < std::min(sk >= 2 ? 4 : 2, 1 + mil / (sk >= 2 ? 6 : 10)) && aiBestSiege(c) >= 0 && mil >= 3 && afford(aiBestSiege(c))) {
         kind = BK_UNIT;  // siege engines to break walls
         id = aiBestSiege(c);
     }
-    else if (atWarAny && sk >= 1 && shooters >= 3 && spotters < (sk >= 2 ? std::min(3, shooters / 3) : 1) && aiBestSpotter(c) >= 0) {
+    else if (atWarAny && sk >= 1 && shooters >= 3 && spotters < (sk >= 2 ? std::min(3, shooters / 3) : 1) && aiBestSpotter(c) >= 0 && afford(aiBestSpotter(c))) {
         kind = BK_UNIT;  // a spotter, so the archers and engines can stand further from the walls
         id = aiBestSpotter(c);
     }
     else if (mil < milWant) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }
+    else if (mil < milWant + warlike && afford(bestMilitary(false)) && rng.chance(0.5)) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }  // warlike peoples keep a bigger army
     else if (scouts < aiScoutWant(c) && canBuild(city, BK_UNIT, uniqueFor(c, ID.uScout))) { kind = BK_UNIT; id = uniqueFor(c, ID.uScout); }  // someone to look around
     else if (workers < workWant && city.pop >= 2) { kind = BK_UNIT; id = uniqueFor(c, ID.uGatherer); }
     else if (city.pop >= 3 && canBuild(city, BK_UNIT, uniqueFor(c, ID.uCaravan)) && rng.chance(sk == 0 ? 0.35 : sk == 1 ? 0.55 : 0.75)) {
@@ -488,18 +498,18 @@ void Game::aiCity(City& city) {
         kind = BK_UNIT;
         id = aiNeedsTransport(city);
     }
-    else if (isCoastal(city.x, city.y) && ships < aiShipWant(c, atWarAny) && aiBestShip(c, ships % 2 == 1) >= 0 && rng.chance(sk >= 2 ? 0.8 : 0.5)) {
+    else if (isCoastal(city.x, city.y) && ships < aiShipWant(c, atWarAny) && afford(aiBestShip(c, ships % 2 == 1)) && rng.chance(sk >= 2 ? 0.8 : 0.5)) {
         kind = BK_UNIT;
         id = aiBestShip(c, ships % 2 == 1);
     }
-    else if (!isCoastal(city.x, city.y) && hasRiver(city.x, city.y) && ships < aiShipWant(c, atWarAny) && aiBestShip(c, ships % 2 == 1, true) >= 0 &&
+    else if (!isCoastal(city.x, city.y) && hasRiver(city.x, city.y) && ships < aiShipWant(c, atWarAny) && afford(aiBestShip(c, ships % 2 == 1, true)) &&
              rng.chance(sk >= 2 ? 0.4 : 0.2)) {
         kind = BK_UNIT;  // a river boat to patrol the river
         id = aiBestShip(c, ships % 2 == 1, true);
     }
     else if (planes < aiAirWant(c, atWarAny) && airUnitsAt(city.x, city.y, c) < AIR_CAP &&
              rng.chance(atWarAny ? 0.7 : 0.35) &&
-             aiBestAir(c, fighters * 3 < planes + 1 || aiEnemyFlies(c)) >= 0) {
+             afford(aiBestAir(c, fighters * 3 < planes + 1 || aiEnemyFlies(c)))) {
         kind = BK_UNIT;  // aircraft: about one fighter in three, more if the enemy flies
         id = aiBestAir(c, fighters * 3 < planes + 1 || aiEnemyFlies(c));
     }
@@ -507,7 +517,7 @@ void Game::aiCity(City& city) {
         kind = BK_UNIT;
         id = ID.uNuke;
     }
-    else if (atWarAny && mil < myCities * 3 && rng.chance(0.6)) {
+    else if (atWarAny && mil < myCities * 3 && afford(bestMilitary(false)) && rng.chance(0.6)) {
         kind = BK_UNIT;
         id = bestMilitary(rng.chance(0.35));
         if (sk >= 2) {  // a real army brings siege engines
@@ -551,7 +561,7 @@ void Game::aiCity(City& city) {
             if (v > bs) { bs = v; best = b; }
         }
         if (best >= 0) { kind = BK_BUILDING; id = best; }
-        else { kind = BK_UNIT; id = bestMilitary(rng.chance(0.3)); }
+        else { kind = BK_PROJECT; id = PRJ_PROSPERITY; }  // nothing left worth building: work for the treasury, not for a bigger army
     }
     if (id >= 0) setProduction(city, kind, id);
     if (sk > 0 && hasGold(c) && city.buildKind == BK_UNIT && buyCost(city) > 0 && cv.gold > buyCost(city) * 2) buy(city);

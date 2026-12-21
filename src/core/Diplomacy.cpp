@@ -213,12 +213,12 @@ bool Game::dealItemValid(const Deal& d, const DealItem& it, std::string* why) co
     if ((it.kind == DI_GOLD || it.kind == DI_GPT || it.kind == DI_RESOURCE || it.kind == DI_RESEARCH) && embargoed(a, b))
         return fail("Trade is under embargo");
     switch (it.kind) {
-        case DI_GOLD:
-            if (!hasGold(giver) || !hasGold(taker)) return fail("Both sides need Currency to exchange gold");
-            if (it.value <= 0 || civs[giver].gold < it.value) return fail("Not enough gold");
+        case DI_GOLD:  // gold - or, before Currency, food from the stores (worth the same: the stores become the first gold)
+            if (giver < FIRST_PRIMATE_CIV || taker < FIRST_PRIMATE_CIV) return fail("Not possible");
+            if (it.value <= 0 || civs[giver].gold < it.value) return fail(hasGold(giver) ? "Not enough gold" : "Not enough food in store");
             return true;
         case DI_GPT:
-            if (!hasGold(giver) || !hasGold(taker)) return fail("Both sides need Currency to exchange gold");
+            if (giver < FIRST_PRIMATE_CIV || taker < FIRST_PRIMATE_CIV) return fail("Not possible");
             if (it.value <= 0 || civs[giver].goldPerTurn < it.value) return fail("Not enough income");
             return true;
         case DI_RESOURCE: {
@@ -261,6 +261,17 @@ bool Game::dealItemValid(const Deal& d, const DealItem& it, std::string* why) co
             if (!peace) return fail("Add peace: cities change hands only in a peace treaty");
             return true;
         }
+        case DI_SLAVES: {
+            if (resolutionActive(RS_ABOLITION)) return fail("The World Council has abolished slavery");
+            if (it.value < 0 || it.value >= (int)cities.size()) return fail("Not possible");
+            const City& ci = cities[it.value];
+            if (!ci.alive || ci.owner != giver) return fail("That city is no longer theirs");
+            int same = 0;
+            for (auto& o : d.items) if (o.kind == DI_SLAVES && o.value == it.value) same++;
+            if (ci.pop - same < 2) return fail("The city is too small to give up its people");
+            if (civs[taker].capital < 0 || !cities[civs[taker].capital].alive) return fail("They have no capital to take them to");
+            return true;
+        }
         case DI_WAR_ON: {
             int x = it.value;
             if (x == a || x == b || x < FIRST_PRIMATE_CIV || !civs[x].alive) return fail("Not possible");
@@ -288,6 +299,7 @@ double Game::peaceValue(int c, int o) const {
         if (ci.owner == c && ci.origOwner == o) v -= 25;
     }
     if (pd && pd->name == "Bonobo") v += 60;
+    if (civs[c].goldPerTurn < 0) v += 40;  // the war is emptying the treasury
     if (len < dur(4)) v -= 80;  // too soon
     return v;
 }
@@ -369,6 +381,13 @@ double Game::dealValue(int c, const Deal& d, std::string* why) const {
                 v += 10 + (pd ? pd->friendliness : 0);
                 break;
             case DI_PEACE: v += peaceValue(c, o); break;
+            case DI_SLAVES: {  // a worker for the capital - bought by the greedy, sold only by the desperate
+                if (pd && pd->name == "Bonobo") return refuse("We will not trade in our kin");
+                int worth = 40 + 10 * era(c);
+                if (gets) v += worth * (0.6 + greed / 10.0);
+                else v -= worth * 1.6 + cities[it.value].pop * 4;
+                break;
+            }
             case DI_CITY: {
                 const City& ci = cities[it.value];
                 double w = cityWorth(c, ci);
@@ -453,6 +472,18 @@ bool Game::executeDeal(const Deal& d) {
             case DI_FRIENDSHIP: agreements.push_back({AG_FRIENDSHIP, a, b, turn + dur(50), 0}); break;
             case DI_PEACE: makePeace(a, b); break;
             case DI_WAR_ON: declareWar(giver, it.value); break;
+            case DI_SLAVES: {
+                City& from = cities[it.value];
+                City& to = cities[civs[taker].capital];
+                from.pop--;
+                from.food = std::min(from.food, growthThreshold(from.pop) - 1);
+                to.pop++;
+                civs[giver].slavesSold++;
+                civs[taker].slavesBought++;
+                notify(giver, "A citizen of " + from.name + " was taken to " + to.name + " as a slave of the " + civs[taker].name + ".", from.x, from.y);
+                notify(taker, "A slave from " + from.name + " now works in " + to.name + ".", to.x, to.y);
+                break;
+            }
         }
     }
     markResourcesDirty();
@@ -469,8 +500,8 @@ std::string Game::dealItemText(const DealItem& it, int viewer) const {
     std::string who = it.from < 0 ? "" : it.from == viewer ? "You give " : "They give ";
     int t = dealTurns();
     switch (it.kind) {
-        case DI_GOLD: return who + std::to_string(it.value) + " gold";
-        case DI_GPT: return who + std::to_string(it.value) + " gold per turn (" + std::to_string(t) + " turns)";
+        case DI_GOLD: return who + treasuryAmount(it.from, it.value);
+        case DI_GPT: return who + treasuryAmount(it.from, it.value) + " per turn (" + std::to_string(t) + " turns)";
         case DI_RESOURCE: return who + "access to " + g_resources[it.value].name + " (" + std::to_string(t) + " turns)";
         case DI_OPEN_BORDERS:
             return (it.from == viewer ? std::string("You open your borders to them") : std::string("They open their borders to you")) + " (" + std::to_string(t) + " turns)";
@@ -482,6 +513,7 @@ std::string Game::dealItemText(const DealItem& it, int viewer) const {
             const City& ci = cities[it.value];
             return who + "the city of " + ci.name + " (size " + std::to_string(ci.pop) + ")";
         }
+        case DI_SLAVES: return who + "a citizen of " + cities[it.value].name + " as a slave";
         case DI_WAR_ON:
             return (it.from == viewer ? std::string("You declare war on the ") : std::string("They declare war on the ")) + civs[it.value].name;
     }
@@ -561,7 +593,7 @@ void Game::diplomacyTurn() {
             if (!civs[ag.a].alive || civs[ag.a].gold < ag.value) {
                 ag.until = turn;
                 civs[ag.b].grievance[ag.a] += 10;
-                for (int v : {ag.a, ag.b}) notify(v, "A gold-per-turn deal between the " + civs[ag.a].name + " and the " + civs[ag.b].name + " collapsed: the payer ran out of gold.");
+                for (int v : {ag.a, ag.b}) notify(v, "A tribute-per-turn deal between the " + civs[ag.a].name + " and the " + civs[ag.b].name + " collapsed: the payer ran out of " + (hasGold(ag.a) ? "gold." : "food."));
             } else {
                 civs[ag.a].gold -= ag.value;
                 civs[ag.b].gold += ag.value;
@@ -673,13 +705,18 @@ void Game::aiOfferTo(int c, int p) {
             if (skillOf(c) >= 1 && th > my * 2 && !mine.empty() && cityReturns(cities[mine[0]], p) && rng.chance(0.5))
                 mk({{DI_PEACE, -1, 0}, {DI_CITY, c, mine[0]}});
             std::vector<DealItem> items = {{DI_PEACE, -1, 0}};
-            if (th > my * 3 / 2 && hasGold(c) && hasGold(p) && civs[c].gold >= 40) items.push_back({DI_GOLD, c, civs[c].gold / 5});
+            if (th > my * 3 / 2 && civs[c].gold >= 40) items.push_back({DI_GOLD, c, civs[c].gold / 5});
             mk(items);
+            if (th > my * 2 && civs[c].gold < 40 && !resolutionActive(RS_ABOLITION)) {  // nothing else to give: people
+                const City* big = nullptr;
+                for (auto& ci : cities) if (ci.alive && ci.owner == c && !ci.capital && (!big || ci.pop > big->pop)) big = &ci;
+                if (big && big->pop >= 5) mk({{DI_PEACE, -1, 0}, {DI_SLAVES, c, big->id}});
+            }
         }
     } else {
         int att = attitude(c, p);
         int my = militaryPower(c) + 5, th = militaryPower(p) + 5;
-        if (aggr >= 7 && att <= 0 && my > th * 2 && hasGold(p) && hasGold(c) && civs[p].gold >= 60 && rng.chance(0.3))
+        if (aggr >= 7 && att <= 0 && my > th * 2 && civs[p].gold >= 60 && rng.chance(0.3))
             mk({{DI_GOLD, p, std::min(civs[p].gold / 3, sc(120))}}, true);
         if (att >= 1) mk({{DI_FRIENDSHIP, -1, 0}});
         if (att >= 2 && (pd ? pd->pactLove : 5) >= 5) mk({{DI_DEFENSIVE, -1, 0}});
@@ -691,7 +728,7 @@ void Game::aiOfferTo(int c, int p) {
         for (int x = FIRST_PRIMATE_CIV; x < (int)civs.size(); x++) {
             if (x == c || x == p || !civs[x].alive || civs[x].minor || !civs[c].war[x] || !civs[p].met[x] || civs[p].war[x]) continue;
             std::vector<DealItem> items = {{DI_WAR_ON, p, x}};
-            if (hasGold(c) && hasGold(p) && civs[c].gold >= 50) items.push_back({DI_GOLD, c, civs[c].gold / 3});
+            if (civs[c].gold >= 50) items.push_back({DI_GOLD, c, civs[c].gold / 3});
             mk(items);
             break;
         }
@@ -778,7 +815,25 @@ bool Game::aiPeaceWithTerms(int from, int to, bool give) {
         d.items.push_back({DI_CITY, giver, city});
         cands.push_back(d);
     };
+    auto tribute = [&](int giver, bool slaves) {  // peace bought with the treasury - or, with nothing in it, with people
+        Deal d;
+        d.a = from; d.b = to;
+        d.items.push_back({DI_PEACE, -1, 0});
+        if (!slaves) {
+            if (civs[giver].gold < 30) return;
+            d.items.push_back({DI_GOLD, giver, civs[giver].gold / 3});
+        } else {
+            const City* big = nullptr;
+            for (auto& ci : cities) if (ci.alive && ci.owner == giver && !ci.capital && (!big || ci.pop > big->pop)) big = &ci;
+            if (!big || big->pop < 5) return;
+            d.items.push_back({DI_SLAVES, giver, big->id});
+        }
+        cands.push_back(d);
+    };
     auto mine = cessionCandidates(from, to), theirs = cessionCandidates(to, from);
+    int giver = give ? from : to;
+    tribute(giver, false);
+    if (!resolutionActive(RS_ABOLITION)) tribute(giver, true);
     if (give && !mine.empty()) mk(from, mine[0]);       // we give one up
     if (!give && !theirs.empty()) mk(to, theirs[0]);    // or ask for one (back)
     for (auto& d : cands) {

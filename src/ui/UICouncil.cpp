@@ -169,7 +169,7 @@ void GameUI::renderCouncil() {
         any = true;
         Proposal tmp;
         tmp.kind = r.kind; tmp.t1 = r.t1; tmp.t2 = r.t2;
-        std::string s = g.proposalText(tmp, p) + "  (" + std::to_string(r.until - g.turn) + " turns)";
+        std::string s = g.proposalText(tmp, p) + (r.until >= RES_FOREVER ? "  (for ever)" : "  (" + std::to_string(r.until - g.turn) + " turns)");
         cv->text(rx, ry, s, 12, rgb(170, 220, 170));
         hot(rx, ry - 2, rw, 16, nullptr, g_resolutions[r.kind].desc);
         ry += 17;

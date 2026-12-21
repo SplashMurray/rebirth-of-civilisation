@@ -38,14 +38,15 @@
 
 ### A people that evolves
 * **Eight playable primates**, each with its own strengths, a unique unit, a diplomatic personality and its own voice.
-* **A nomadic beginning:** roaming bands forage, grow, split and send out war parties until they can settle.
+* **A nomadic beginning:** roaming bands forage, grow, split and send out war parties and a scout until they can settle. The world is wide: the other species are far away, and meeting them takes time.
 * **Evolution:** four kinds of evolutionary pressure - social, ecological, conflict and mutation - drive a branching tree of traits, from the Enlarged Neocortex and Speech to strands such as Master Toolmakers, Apex Predators or Fallout-Adapted. Your species earns no science at all until its brain is ready.
 * **Disasters** - wildfires, droughts, floods, epidemics, earthquakes, harsh winters, reactor leaks and predator migrations - that strike where you live and push evolution on.
 
 ### Building a civilisation
 * 49 technologies across nine eras, from the Awakening to the Rebirth.
 * Cities that grow, claim land, work tiles and build from 28 buildings and six world wonders.
-* Gold only once your people discover Currency.
+* **Food stores, then gold:** before Currency your treasury is food put by in your cities - it feeds your army and can be traded in deals, above all to buy peace - and with Currency it becomes your first gold.
+* **Army upkeep:** two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home. Cities with nothing left to build work for Prosperity.
 * **Happiness and luxuries:** crowded cities and war-weary peoples grow discontent; luxuries, buildings and festivals keep them content or celebrating.
 * **Traditions** bought with culture.
 * **Trade caravans** over land, rivers and sea, and roads that improve from worn tracks to tarmac.
@@ -55,6 +56,7 @@
 Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beliefs, and spread it with Missionaries and trade. Faith buys festivals and buildings, calls Great Primates - and, for a zealous enough people, buys soldiers of the faith. But a people devoted too heavily to its faith grows **zealous** and resists new ideas: high zeal costs science.
 
 ### War
+* **Slaves:** a citizen of one of your cities can be traded in any deal - until the World Council abolishes slavery for good.
 * Over 30 unit types, from Warbands and Stone Throwers to Salvaged Rifles, Rebuilt Tanks and Exo-Primates.
 * Experience and promotions for veteran units, and unit upgrades as your technology advances.
 * Navies from dugout canoes to salvaged battleships, with transports and river gunboats.

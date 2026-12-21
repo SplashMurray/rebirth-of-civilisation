@@ -679,10 +679,23 @@ void GameUI::renderTopBar() {
         }
         item(label, col, tip, [this] { overlay = OV_EVO; });
     }
-    if (g.hasGold(g.player))
-        item("Gold " + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")", C_GOLD, "Gold in the treasury (per turn). Spend it to buy units and buildings in your cities.");
-    else
-        item(compact ? "Gold ?" : "Gold: unknown", rgb(130, 120, 90), "Your people do not yet understand money. Research Currency to unlock Gold income.");
+    {
+        int upkeep = g.unitUpkeep(g.player), paid = 0, supply = g.unitSupply(g.player);
+        for (auto& u : g.units) if (u.owner == g.player && g.paysUpkeep(u)) paid++;
+        std::string army = "\nArmy: " + std::to_string(paid) + " units, " + std::to_string(std::min(paid, supply)) + " of them supported for free (2, and 2 per city)" +
+                           (upkeep > 0 ? "; the rest cost " + std::to_string(upkeep) + " a turn." : ".") +
+                           " If the treasury runs dry, units are disbanded. A city with nothing to build can work for Prosperity.";
+        if (g.hasGold(g.player))
+            item("Gold " + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")", me.goldPerTurn < 0 ? rgb(240, 120, 90) : C_GOLD,
+                 "Gold in the treasury (per turn, after the army's upkeep). Spend it to buy units and buildings, or in deals." + army);
+        else if (g.numCities(g.player) > 0 || me.gold > 0)
+            item((compact ? "Stores " : "Food stores ") + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")",
+                 me.goldPerTurn < 0 ? rgb(240, 120, 90) : rgb(200, 220, 120),
+                 "Food put by (per turn, after the army's upkeep): each city stores 1, and 1 more for every 3 citizens. Before money, the stores are your "
+                 "treasury - they feed your soldiers and can be offered in deals, above all to buy peace. With Currency they become your first gold." + army);
+        else
+            item(compact ? "Gold ?" : "Gold: unknown", rgb(130, 120, 90), "Your people do not yet understand money. Until Currency, your cities will keep food stores instead." + army);
+    }
     if (me.faithTotal > 0 || g.numCities(g.player) > 0) {
         std::string fl = (compact ? "Faith " : "Faith ") + std::to_string(me.faith) + " (+" + std::to_string(me.faithPerTurn) + ")";
         if (me.zealPenalty > 0) fl += compact ? " -" + std::to_string(me.zealPenalty) + "%" : "  Zeal -" + std::to_string(me.zealPenalty) + "% Sci";
@@ -1046,8 +1059,10 @@ void GameUI::renderUnitPanel() {
                         u.band >= 4 ? "Half the band leaves to forage on its own" : "The band needs at least 4 members to split"});
         acts.push_back({"War Party (R)", u.band >= 3 && u.moves > 0, [this] { unitCommand('R'); },
                         u.band >= 3 ? "Two members become a " + g_units[g.uniqueFor(u.owner, ID.uWarband)].name + " to guard the band" : "The band needs at least 3 members"});
-        acts.push_back({"Send Scout", u.band >= 3 && u.moves > 0, [this, uid] { game->sendScout(game->units[uid]); afterUnitAction(); },
-                        u.band >= 3 ? "One member becomes a " + g_units[g.uniqueFor(u.owner, ID.uScout)].name : "The band needs at least 3 members"});
+        bool scouting = g.scoutCount(u.owner) > 0;
+        acts.push_back({"Send Scout", u.band >= 3 && u.moves > 0 && !scouting, [this, uid] { game->sendScout(game->units[uid]); afterUnitAction(); },
+                        scouting ? "Your people already have a scout out: a wandering people can spare only one" :
+                        u.band >= 3 ? "One member becomes a " + g_units[g.uniqueFor(u.owner, ID.uScout)].name + " (only one scout at a time)" : "The band needs at least 3 members"});
     }
     if (d.cls == UnitClass::Settler) {
         std::string why;
@@ -1543,7 +1558,10 @@ void GameUI::renderCity() {
         std::string nm = g.buildName(c.buildKind, c.buildId);
         int cost = g.cityBuildCost(c, c.buildKind, c.buildId);
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
-        if (c.buildKind == BK_PROJECT) {  // repairs land every turn: show the walls themselves
+        if (c.buildKind == BK_PROJECT && c.buildId == PRJ_PROSPERITY) {
+            std::string what = g.hasGold(g.player) ? " gold" : " food for the stores";
+            cv->text(px + 20, y + 26, "+" + std::to_string(g.prosperityOf(c)) + what + " a turn (a quarter of the city's production)", 13, C_DIM);
+        } else if (c.buildKind == BK_PROJECT) {  // repairs land every turn: show the walls themselves
             int wm = std::max(1, g.wallMax(c)), per = g.repairPerTurn(c, c.yields.prod);
             bool paused = g.repairWait(c) > 0;
             cv->text(px + 20, y + 26, "Walls " + std::to_string(c.walls) + "/" + std::to_string(wm) + "  -  " +
@@ -1652,6 +1670,11 @@ void GameUI::renderCity() {
     for (size_t k = 0; k + 1 < groupEnds.size(); k++)
         std::stable_sort(rows.begin() + groupEnds[k], rows.begin() + groupEnds[k + 1], [&](const Row& x, const Row& y2) {
             return g.cityBuildCost(c, x.kind, x.id) < g.cityBuildCost(c, y2.kind, y2.id); });
+    {   // always there, at the end: work for the treasury
+        int half = std::max(0, c.yields.prod) / 4;
+        rows.push_back({BK_PROJECT, PRJ_PROSPERITY, std::string("Prosperity (+") + std::to_string(half) + (g.hasGold(g.player) ? " gold)" : " food)"), "",
+                        std::string("Prosperity: ") + Game::projectDesc(PRJ_PROSPERITY)});
+    }
     int listTop = y, listH = ph - (y - py) - 110;
     cv->text(px + 16, y - 2, "Projects, units, buildings and wonders", 12, C_DIM);
     listTop += 16;
@@ -1674,12 +1697,13 @@ void GameUI::renderCity() {
         Color kc = r.kind == BK_PROJECT ? rgb(170, 160, 140) : r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
         cv->fillRect(px + 10, ry, 4, rh - 2, kc);
         int cost = g.cityBuildCost(c, r.kind, r.id);
-        int turns = r.kind == BK_PROJECT ? g.repairWait(c) + (g.wallMax(c) - c.walls + std::max(1, g.repairPerTurn(c, c.yields.prod)) - 1) / std::max(1, g.repairPerTurn(c, c.yields.prod))
+        int turns = r.kind == BK_PROJECT && r.id == PRJ_PROSPERITY ? 0 : r.kind == BK_PROJECT ? g.repairWait(c) + (g.wallMax(c) - c.walls + std::max(1, g.repairPerTurn(c, c.yields.prod)) - 1) / std::max(1, g.repairPerTurn(c, c.yields.prod))
                                          : std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
         cv->text(px + 22, ry + 7, r.name, 13, ok ? C_TEXT : C_DIM, AL_LEFT, true);
         bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
         if (needLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "needs " + needsText(r.kind == BK_UNIT ? g_units[r.id].needs : g_buildings[r.id].needs), 11, rgb(220, 130, 100));
-        cv->text(pw - 20, ry + 7, std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
+        if (r.kind == BK_PROJECT && r.id == PRJ_PROSPERITY) cv->text(pw - 20, ry + 7, "every turn", 13, C_DIM, AL_RIGHT);
+        else cv->text(pw - 20, ry + 7, std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
         int queued = 0;  // its place in the queue, if it is there
         for (size_t q = 0; q + 1 < c.queue.size(); q += 2) if (c.queue[q] == r.kind && c.queue[q + 1] == r.id) { queued = (int)q / 2 + 1; break; }
         if (queued) cv->text(pw - 138, ry + 8, "#" + std::to_string(queued), 12, C_GOLD, AL_RIGHT, true);
@@ -2072,7 +2096,6 @@ void GameUI::balanceDraft() {
     if (v < -1e8) { toast = why; toastMs = 2500; return; }
     double need = (g.skillOf(c) >= 2 ? 5 : 0) - v;
     if (need <= 0) { toast = "They already like this deal."; toastMs = 2000; return; }
-    if (!g.hasGold(p) || !g.hasGold(c)) { toast = "Without Currency there is no gold to sweeten the deal."; toastMs = 2500; return; }
     DealItem* gi = draftItem(DI_GOLD, p);
     int have = g.civs[p].gold - (gi ? gi->value : 0);
     int add = (int)std::ceil(need);
@@ -2174,6 +2197,13 @@ void GameUI::renderTrade() {
                 }
                 break;
             }
+            case DI_SLAVES: {  // a figure, and a chain at its wrists
+                cv->fillCircle(cx, cy - r / 2, r / 3, ink);
+                int body[8] = {cx - r / 2, cy + r, cx - r / 3, cy - r / 8, cx + r / 3, cy - r / 8, cx + r / 2, cy + r};
+                cv->fillPoly(body, 4, ink);
+                for (int k = -1; k <= 1; k++) cv->circle(cx + k * r / 3, cy + r / 3, r / 6 + 1, rgb(190, 190, 200), 2);
+                break;
+            }
             default: cv->fillCircle(cx, cy, r * 2 / 3, ink); break;
         }
     };
@@ -2210,21 +2240,21 @@ void GameUI::renderTrade() {
     auto side = [&](int col, int giver) {
         int taker = giver == p ? c : p;
         int x = cols[col] + 10, y = top + 40, w = colW - 20;
-        if (g.hasGold(p) && g.hasGold(c) && !g.embargoed(p, c)) {
+        if (!g.embargoed(p, c)) {
             DealItem* gi = draftItem(DI_GOLD, giver);
-            cv->text(x, y + 7, "Gold: " + std::to_string(gi ? gi->value : 0) + " / " + std::to_string(g.civs[giver].gold), 13, C_GOLD);
+            bool coin = g.hasGold(giver);
+            cv->text(x, y + 7, (coin ? "Gold: " : "Food stores: ") + std::to_string(gi ? gi->value : 0) + " / " + std::to_string(g.civs[giver].gold), 13,
+                     coin ? C_GOLD : rgb(200, 220, 120));
             button(x + w - 130, y, 40, 28, "-50", true, [this, giver] { adjustDraftGold(DI_GOLD, giver, -50); });
             button(x + w - 86, y, 40, 28, "+10", true, [this, giver] { adjustDraftGold(DI_GOLD, giver, 10); });
             button(x + w - 42, y, 42, 28, "+50", true, [this, giver] { adjustDraftGold(DI_GOLD, giver, 50); });
             y += 34;
             DealItem* gp = draftItem(DI_GPT, giver);
-            cv->text(x, y + 7, "Gold per turn: " + std::to_string(gp ? gp->value : 0) + " / " + std::to_string(g.civs[giver].goldPerTurn), 13, C_GOLD);
+            cv->text(x, y + 7, (coin ? "Gold per turn: " : "Food per turn: ") + std::to_string(gp ? gp->value : 0) + " / " + std::to_string(g.civs[giver].goldPerTurn), 13,
+                     coin ? C_GOLD : rgb(200, 220, 120));
             button(x + w - 86, y, 40, 28, "-1", true, [this, giver] { adjustDraftGold(DI_GPT, giver, -1); });
             button(x + w - 42, y, 42, 28, "+1", true, [this, giver] { adjustDraftGold(DI_GPT, giver, 1); });
             y += 40;
-        } else if (!g.embargoed(p, c)) {
-            cv->text(x, y, "No gold: both sides need Currency.", 12, C_DIM);
-            y += 24;
         }
         {  // borders
             DealItem probe{DI_OPEN_BORDERS, giver, 0};
@@ -2256,6 +2286,28 @@ void GameUI::renderTrade() {
                  DI_RESOURCE, r);
             y += 34;
             if (y > top + ph - 220) break;
+        }
+        if (!g.embargoed(p, c) && !g.resolutionActive(RS_ABOLITION) && y <= top + ph - 260) {  // people, as slaves: one citizen at a time
+            std::vector<int> towns;
+            for (auto& ci : g.cities) if (ci.alive && ci.owner == giver && ci.pop >= 2) towns.push_back(ci.id);
+            std::stable_sort(towns.begin(), towns.end(), [&](int a2, int b2) { return g.cities[a2].pop > g.cities[b2].pop; });
+            if (towns.size() > 3) towns.resize(3);
+            for (auto& it : draft.items)  // keep chosen ones visible
+                if (it.kind == DI_SLAVES && it.from == giver && std::find(towns.begin(), towns.end(), it.value) == towns.end()) towns.push_back(it.value);
+            bool header = false;
+            for (int id : towns) {
+                DealItem probe{DI_SLAVES, giver, id};
+                std::string why;
+                bool valid = g.dealItemValid(draft, probe, &why);
+                bool on = draftItem(DI_SLAVES, giver, id) != nullptr;
+                if (!valid && !on) continue;
+                if (!header) { cv->text(x, y + 4, "Slaves:", 13, C_TEXT, AL_LEFT, true); y += 24; header = true; }
+                const City& ci = g.cities[id];
+                chip(x, y, w, "A citizen of " + ci.name + " (size " + std::to_string(ci.pop) + ")", on, valid, [this, giver, id] { toggleDraft(DI_SLAVES, giver, id); },
+                     valid ? "One citizen leaves " + ci.name + " to work in the other side's capital, as a slave. Until the World Council abolishes slavery." : why,
+                     DI_SLAVES, id);
+                y += 34;
+            }
         }
         if (g.civs[p].war[c]) {  // cities, in a peace treaty
             auto cand = g.cessionCandidates(giver, taker);
@@ -2565,7 +2617,7 @@ const char* GameUI::helpText() {
         "will struggle to become predators. A species may commit to only two strands, and can only ever have one final adaptation.\n"
         "NOMADS  Your people begin as Roaming Bands. A band forages the land around it (one tile per member, plus one); foraged land is picked "
         "over and recovers slowly, so keep the band moving to fresh forest, jungle and grassland. A well-fed band grows to at most 8 members. Split "
-        "a big band in two (G), or turn members into a War Party (R) or a Scout to guard and explore. Bands that go hungry lose members. Only once "
+        "a big band in two (G), or turn members into a War Party (R) or a Scout to guard and explore (one scout at a time - the other species are far away, and meeting them takes a while). Bands that go hungry lose members. Only once "
         "your species has evolved Speech and discovered Cultivation can a band settle (B) and found a city - the end of the wandering age.\n"
         "DIPLOMACY  Every civilisation has a personality and an opinion of you, built from visible reasons (borders, wars, gifts, treaties, "
         "the company you keep) - see them on the Diplomacy screen (D). Negotiate deals of gold, gold per turn, resources (shared for 30 turns), "
@@ -2635,6 +2687,14 @@ const char* GameUI::helpText() {
         "change hands together with peace. Handing a city back to the people it was taken from counts as peacekeeping; taking land "
         "by treaty counts a little towards warmongering. Computer players ask for cities when they are winning, give back what they "
         "took when they are losing, and settle their own wars the same way.\n"
+        "THE TREASURY AND UPKEEP  Before Currency your treasury is food: every city stores 1 food a turn, and 1 more for every 3 citizens "
+        "(3% of the stores spoil each turn). The stores pay your army and can be offered in any deal - above all to buy peace - and with "
+        "Currency they become your first gold. Soldiers, ships, aircraft and spotters cost upkeep: 2 units, and 2 more per city, are free; "
+        "each one beyond costs 1 a turn (more for the dearer units of later ages). If the treasury runs dry, the costliest units go home. "
+        "A city with nothing left worth building can work for Prosperity: a quarter of its production goes into the treasury every turn.\n"
+        "SLAVES  Any deal can include a citizen of one of your cities (size 2 or more), who goes to work in the other side's capital - one "
+        "citizen per city in a deal. It can buy peace when you have nothing else to give. Bonobos will have no part in it, and once the "
+        "World Council passes the Abolition of Slavery, no one may trade in slaves again.\n"
         "AIR WARFARE  Flight brings Salvaged Fighters and Salvaged Bombers; Jet Engines brings Jet Fighters and Jet Bombers (both need Oil). "
         "Aircraft are based in your cities, up to 4 in each, and fly one mission a turn: select one and click an enemy within its range to strike "
         "it, or one of your cities within twice its range to rebase there. Bombers hit hardest, above all against cities. Fighters strike more "
@@ -2690,7 +2750,7 @@ const char* GameUI::helpText() {
         "and with each one sponsored the same way, and does not touch the points towards the next birth.\n"
         "WORLD COUNCIL (N)  Called together by a people that knows Philosophy and has met every other living species - or, failing that, by the first with Mass Media; meets every 45 turns (standard speed). Each people has a "
         "delegate, plus one per allied tribe. Each session votes on two resolutions (the chair proposes one) - treaties, sanctions, calls for "
-        "peace - and every second session elects a chair. Being chair never wins the game, but gives 2 more delegates, a place on the agenda, "
+        "peace, and the Abolition of Slavery, which holds for ever - and every second session elects a chair. Being chair never wins the game, but gives 2 more delegates, a place on the agenda, "
         "+10% Culture and +1 Happiness everywhere, and four powers (each once a term): Mediate Peace, Council Levy, Emergency Sanctions, "
         "Censure. Self-serving use - and declaring war on a member or using a nuclear weapon while chair - is abuse of power; at 3 the chair "
         "may not stand for re-election. Vote and choose your chair on the Council screen before the session.\n"
