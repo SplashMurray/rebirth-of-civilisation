@@ -44,7 +44,7 @@
 
 ### Building a civilisation
 * 49 technologies across nine eras, from the Awakening to the Rebirth.
-* Cities that grow, claim land, work tiles and build from 39 buildings and six world wonders - and, with nothing left to build, work on never-ending projects for gold, science, culture or faith.
+* Cities that grow, claim land, work tiles and build from 44 buildings and six world wonders - and, with nothing left to build, work on never-ending projects for gold, science, culture or faith. Gold can also fund research.
 * **Food stores, then gold:** before Currency your treasury is food put by in your cities (once you have a Food Cache to keep it in) - it feeds your army and can be traded in deals, above all to buy peace - and with Currency it becomes your first gold.
 * **Army upkeep:** two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home.
 * **Happiness and luxuries:** crowded cities and war-weary peoples grow discontent; luxuries, buildings and festivals keep them content or celebrating.
@@ -56,7 +56,7 @@
 Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beliefs, and spread it with Missionaries and trade. Faith buys festivals and buildings, calls Great Primates - and, for a zealous enough people, buys soldiers of the faith. But a people devoted too heavily to its faith grows **zealous** and resists new ideas: high zeal costs science.
 
 ### War
-* **Slaves:** a citizen of one of your cities can be traded in any deal - until the World Council abolishes slavery for good.
+* **Slaves:** a citizen of one of your cities can be traded in any deal - until the World Council abolishes slavery for good, frees the slaves and remembers who traded in them.
 * Over 30 unit types, from Warbands and Stone Throwers to Salvaged Rifles, Rebuilt Tanks and Exo-Primates.
 * Experience and promotions for veteran units, and unit upgrades as your technology advances.
 * Navies from dugout canoes to salvaged battleships, with transports and river gunboats.

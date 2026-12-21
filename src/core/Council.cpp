@@ -28,7 +28,7 @@ const ResolutionDef g_resolutions[RS_COUNT] = {
     {"Wasteland Reclamation", "Decontaminating fallout takes half as long", 0, 60},
     {"Sanctions", "No one may trade with them: their trade routes and trade deals end, and they earn 10% less Gold", 1, 30},
     {"Call for Peace", "The two peoples must make peace, and keep it for 20 turns", 2, 30},
-    {"Abolition of Slavery", "No people may ever again trade its citizens as slaves", 0, -1},  // -1: for ever
+    {"Abolition of Slavery", "No people may ever again trade its citizens as slaves. Slave-holders' freed slaves leave their capitals, and the world thinks less of those who traded in them", 0, -1},  // -1: for ever
 };
 const char* CHAIR_POWER_NAMES[CP_COUNT] = {"Mediate Peace", "Council Levy", "Emergency Sanctions", "Censure"};
 
@@ -218,6 +218,17 @@ void Game::passResolution(const ActiveResolution& r) {
                 cancelRoutesBetween(o, r.t1, "the World Council's sanctions on the " + civs[r.t1].name);
             }
             markResourcesDirty();
+            break;
+        case RS_ABOLITION:  // the slaves are freed, and many go home: each slave-holder's capital loses up to 3 people
+            for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++) {
+                if (!isMajor(c) || !civs[c].alive || civs[c].slavesBought <= 0 || civs[c].capital < 0) continue;
+                City& cap = cities[civs[c].capital];
+                int freed = std::min({civs[c].slavesBought, 3, cap.pop - 1});
+                if (freed <= 0) continue;
+                cap.pop -= freed;
+                cap.food = std::min(cap.food, growthThreshold(cap.pop) - 1);
+                notify(c, "Slavery is abolished: " + std::to_string(freed) + (freed == 1 ? " freed slave has" : " freed slaves have") + " left " + cap.name + " for home.", cap.x, cap.y);
+            }
             break;
         case RS_TRIBES:
             for (int a = FIRST_PRIMATE_CIV; a < (int)civs.size(); a++)
@@ -423,7 +434,7 @@ int Game::aiResolutionValue(int c, const Proposal& p) const {
             for (auto& ag : agreements) if (ag.until > turn && ((ag.a == c && ag.b == p.t1) || (ag.a == p.t1 && ag.b == c))) v -= 5;
             break;
         case RS_ABOLITION:  // the kind-hearted want it; the greedy, and the slavers, do not
-            v = 4 + (pd ? pd->friendliness / 2 : 0) - greed / 2 - civs[c].slavesBought / 2 + (pd && pd->name == "Bonobo" ? 10 : 0);
+            v = 4 + (pd ? pd->friendliness / 2 : 0) - greed / 2 - civs[c].slavesBought * 4 + (pd && pd->name == "Bonobo" ? 10 : 0);  // slavers would lose them
             break;
         case RS_PEACE:
             if (p.t1 == c || p.t2 == c) {

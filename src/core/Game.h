@@ -110,7 +110,7 @@ extern std::vector<PromotionDef> g_promotions;
 inline bool hasPromo(const Unit& u, int p) { return (u.promos >> p) & 1u; }
 
 enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2, BK_PROJECT = 3 };
-// city projects: work that makes nothing new (append only: saved). From Prosperity on they never finish: a quarter of the
+// city projects: work that makes nothing new (append only: saved). From Prosperity on they never finish: a fifth of the
 // city's production becomes treasury, science, culture or faith every turn (isConversion)
 enum ProjectId { PRJ_REPAIR_WALLS = 0, PRJ_PROSPERITY = 1, PRJ_SCHOLARSHIP = 2, PRJ_FESTIVITIES = 3, PRJ_OFFERINGS = 4, PRJ_COUNT };
 inline bool isConversion(int id) { return id >= PRJ_PROSPERITY && id < PRJ_COUNT; }
@@ -234,6 +234,7 @@ struct Civ {
     std::vector<int> embargo;         // 1: we refuse all trade with them
     int dealsMade = 0, backstabs = 0;
     int slavesBought = 0, slavesSold = 0;  // citizens traded as slaves (saved from v41)
+    int grantTurn = -1, granted = 0;        // research grants bought this turn (not saved)
     int lessons = 0;                  // the War Chief's lessons already given (bits; see UIAdvisors.cpp)
     std::vector<int> palace = std::vector<int>(PAL_COUNT, 0);  // each part's style (an era; 0: not built)
     int palaceFavours = 0;            // additions the people wish to make, waiting for the leader's choice
@@ -498,7 +499,7 @@ public:
     // Bigger maps give each species more room and bigger empires, so (as in Civilization) research,
     // traditions and the Rebirth Project cost more on them. Derived from the map size, not saved.
     int mapCostPct() const { static const int P[] = {100, 130, 170}; return P[std::clamp(settings.mapSize, 0, 2)]; }
-    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 152 / 10000); }  // +52%: Great Primates (born and bought), happier cities, the World Council, fewer wars (army upkeep), more buildings and Scholarship speed things up
+    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 140 / 10000); }  // +40%: Great Primates (born and bought), happier cities, the World Council, fewer wars and more buildings speed things up
     int techCost(int t) const { return researchCost(g_techs[t].cost); }
     int traitCost(int t, int k) const { return sc(g_traits[t].cost[k]); }
     int statWars = 0, statCaptures = 0, statRazes = 0, statNukes = 0;  // diagnostics only (not saved)
@@ -541,6 +542,12 @@ public:
     void payUpkeep(int c);
     int extraUpkeep(int c, int unitType) const;
     void aiTrimArmy(int c);
+    void aiSpend(int c);
+    void meltdowns(int c);
+    // research grants: gold buys science at GRANT_RATE gold each, up to a fifth of the civ's own science a turn
+    static const int GRANT_RATE = 5;
+    int grantRoom(int c) const;       // science that can still be bought this turn
+    bool fundResearch(int c, int science);  // a treasury beyond what it needs to keep buys buildings
     bool hasPolicy(int c, int p) const { return civs[c].policies[p] != 0; }
     int policyPct(int c, PolicyEffect e) const;
     bool ownsWonderSpecial(int c, BSpecial s) const;

@@ -774,6 +774,10 @@ void Game::computeCity(City& city) {
     if (mood == MOOD_UNREST) { pct.prod -= 25; pct.sci -= 25; pct.cult -= 25; pct.gold -= 25; }
     if (city.rule == RULE_OCCUPIED) pct.prod -= 30;                                     // an occupied city works sullenly
     if (city.rule == RULE_ENSLAVED) { pct.prod += 20; pct.sci -= 25; pct.cult -= 25; }  // forced labour, and no thought for anything else
+    {   // the Launch Site: a quarter more work on the Rebirth Project
+        static const int launch = buildingIndex("Launch Site");
+        if (city.has[launch] && city.buildKind == BK_BUILDING && city.buildId == ID.bRebirth) pct.prod += 25;
+    }
     total.food = applyPct(total.food, pct.food);
     total.prod = applyPct(total.prod, pct.prod);
     // zeal: a devout people resists ideas that contradict the faith (see Religion.cpp)
@@ -784,8 +788,8 @@ void Game::computeCity(City& city) {
     total.faith = std::max(0, total.faith);
     total.cult = applyPct(total.cult, pct.cult);
     total.gold = hasGold(c) ? applyPct(total.gold, pct.gold) : 0;
-    if (city.buildKind == BK_PROJECT && isConversion(city.buildId) && city.buildId != PRJ_PROSPERITY) {  // a quarter of the work, turned to
-        int q = std::max(0, total.prod) / 4;
+    if (city.buildKind == BK_PROJECT && isConversion(city.buildId) && city.buildId != PRJ_PROSPERITY) {  // a fifth of the work, turned to
+        int q = std::max(0, total.prod) / 5;
         if (city.buildId == PRJ_SCHOLARSHIP && total.sci + q > 0 && (c < FIRST_PRIMATE_CIV || hasTrait(c, TR_NEOCORTEX))) { total.sci += q; city.sciRaw += q; }
         else if (city.buildId == PRJ_FESTIVITIES) total.cult += q;
         else if (city.buildId == PRJ_OFFERINGS) total.faith += q;
@@ -881,11 +885,11 @@ std::string Game::buildName(int kind, int id) const {
 
 const char* Game::projectDesc(int id) {
     if (id == PRJ_PROSPERITY)
-        return "Put the city to work for the treasury: a quarter of its production becomes gold each turn - or, before Currency, food for the stores "
+        return "Put the city to work for the treasury: a fifth of its production becomes gold each turn - or, before Currency, food for the stores "
                "(once you have a Food Cache). It never finishes: choose something else when there is something worth building.";
-    if (id == PRJ_SCHOLARSHIP) return "Put the city to work for learning: a quarter of its production becomes Science each turn. It never finishes.";
-    if (id == PRJ_FESTIVITIES) return "Feasts, songs and stories: a quarter of the city's production becomes Culture each turn. It never finishes.";
-    if (id == PRJ_OFFERINGS) return "Gifts for the shrines: a quarter of the city's production becomes Faith each turn. It never finishes.";
+    if (id == PRJ_SCHOLARSHIP) return "Put the city to work for learning: a fifth of its production becomes Science each turn. It never finishes.";
+    if (id == PRJ_FESTIVITIES) return "Feasts, songs and stories: a fifth of the city's production becomes Culture each turn. It never finishes.";
+    if (id == PRJ_OFFERINGS) return "Gifts for the shrines: a fifth of the city's production becomes Faith each turn. It never finishes.";
     return "Mend the city's broken walls. Each turn, the city's production goes straight into the walls (more production, faster repairs), "
            "so they grow stronger every turn until fully rebuilt. Walls are never mended on their own. The work cannot be started while "
            "the city is under attack, and pauses if the city is hit again, until it goes a few turns without being hit (3 at normal speed). Mending fallen walls costs three quarters of what they cost to build, and at most an eighth of the walls can be raised in a turn.";
@@ -1488,7 +1492,14 @@ bool Game::stepUnit(Unit& u, int nx, int ny) {
     u.acted = true;
     if (u.order == ORD_FORTIFY || u.order == ORD_SLEEP) u.order = ORD_NONE;
     u.fortTurns = 0;
-    if (u.owner >= FIRST_PRIMATE_CIV) revealAround(*this, u.owner, nx, ny, sightRange(u));
+    if (u.owner >= FIRST_PRIMATE_CIV) {
+        bool band = g_units[u.type].cls == UnitClass::Band;
+        int before = 0;
+        auto view = ring(nx, ny, sightRange(u));
+        if (band) for (auto& p : view) before += civs[u.owner].explored[idx(p.x, p.y)];
+        revealAround(*this, u.owner, nx, ny, sightRange(u));
+        if (band) u.bandFood += ((int)view.size() - before) / 2;  // wanderers' luck: new land is unpicked land, and a band that explores eats well
+    }
     return true;
 }
 

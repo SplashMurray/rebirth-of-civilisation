@@ -1563,10 +1563,10 @@ void GameUI::renderCity() {
         int cost = g.cityBuildCost(c, c.buildKind, c.buildId);
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
         if (c.buildKind == BK_PROJECT && isConversion(c.buildId)) {
-            int q = std::max(0, c.yields.prod) / 4;
+            int q = std::max(0, c.yields.prod) / 5;
             std::string what = c.buildId == PRJ_PROSPERITY ? (g.hasGold(g.player) ? " gold" : g.hasTreasury(g.player) ? " food for the stores" : " food - lost: build a Food Cache to keep stores")
                              : c.buildId == PRJ_SCHOLARSHIP ? " Science" : c.buildId == PRJ_FESTIVITIES ? " Culture" : " Faith";
-            cv->text(px + 20, y + 26, "+" + std::to_string(q) + what + " a turn (a quarter of the city's production)", 13, C_DIM);
+            cv->text(px + 20, y + 26, "+" + std::to_string(q) + what + " a turn (a fifth of the city's production)", 13, C_DIM);
         } else if (c.buildKind == BK_PROJECT) {  // repairs land every turn: show the walls themselves
             int wm = std::max(1, g.wallMax(c)), per = g.repairPerTurn(c, c.yields.prod);
             bool paused = g.repairWait(c) > 0;
@@ -1677,7 +1677,7 @@ void GameUI::renderCity() {
         std::stable_sort(rows.begin() + groupEnds[k], rows.begin() + groupEnds[k + 1], [&](const Row& x, const Row& y2) {
             return g.cityBuildCost(c, x.kind, x.id) < g.cityBuildCost(c, y2.kind, y2.id); });
     {   // always there, at the end: work for the treasury, learning, culture or faith
-        int q = std::max(0, c.yields.prod) / 4;
+        int q = std::max(0, c.yields.prod) / 5;
         for (int id = PRJ_PROSPERITY; id < PRJ_COUNT; id++) {
             if (!g.canBuild(c, BK_PROJECT, id)) continue;
             const char* what = id == PRJ_PROSPERITY ? (g.hasGold(g.player) ? " gold)" : " food)") : id == PRJ_SCHOLARSHIP ? " science)" : id == PRJ_FESTIVITIES ? " culture)" : " faith)";
@@ -1837,6 +1837,14 @@ void GameUI::renderTech() {
     cv->fillRect(0, H - 34, W, 34, rgb(20, 24, 31));
     cv->text(16, H - 25, "Click a technology to research it (or set it as a goal). Scroll with the mouse wheel or arrow keys.", 13, C_DIM);
     button(W - 110, H - 30, 100, 26, "Close", true, [this] { overlay = OV_NONE; });
+    if (g.hasGold(g.player)) {  // research grants
+        int room = g.grantRoom(g.player), afford = std::min(room, me.gold / Game::GRANT_RATE);
+        std::string tip = "Research grants: gold buys science for the current research, " + std::to_string(Game::GRANT_RATE) +
+                          " gold each, up to a fifth of your own science each turn (" + std::to_string(room) + " more this turn).";
+        button(W - 420, H - 30, 300, 26, afford > 0 ? "Fund research: " + std::to_string(afford * Game::GRANT_RATE) + " gold for +" + std::to_string(afford)
+                                                    : std::string("Fund research (nothing more this turn)"),
+               afford > 0, [this, afford] { game->fundResearch(game->player, afford); }, tip, rgb(46, 66, 96), 13);
+    }
 }
 
 // ============================================================ traditions
@@ -2626,7 +2634,9 @@ const char* GameUI::helpText() {
         "will struggle to become predators. A species may commit to only two strands, and can only ever have one final adaptation.\n"
         "NOMADS  Your people begin as Roaming Bands. A band forages the land around it (one tile per member, plus one); foraged land is picked "
         "over and recovers slowly, so keep the band moving to fresh forest, jungle and grassland. A well-fed band grows to at most 8 members. Split "
-        "a big band in two (G), or turn members into a War Party (R) or a Scout to guard and explore (one scout at a time - the other species are far away, and meeting them takes a while). Bands that go hungry lose members. Only once "
+        "a big band in two (G), or turn members into a War Party (R) or a Scout to guard and explore (one scout at a time - the other species are far away, and meeting them takes a while). A band that "
+        "walks into land nobody has seen finds it unpicked: it gains food for every new tile it sees, and wanderers who find a natural wonder "
+        "before they settle make twice as much of it. Bands that go hungry lose members. Only once "
         "your species has evolved Speech and discovered Cultivation can a band settle (B) and found a city - the end of the wandering age.\n"
         "DIPLOMACY  Every civilisation has a personality and an opinion of you, built from visible reasons (borders, wars, gifts, treaties, "
         "the company you keep) - see them on the Diplomacy screen (D). Negotiate deals of gold, gold per turn, resources (shared for 30 turns), "
@@ -2700,11 +2710,13 @@ const char* GameUI::helpText() {
         "from then on every city stores 1 food a turn, and 1 more for every 3 citizens (3% of the stores spoil each turn); Storehouses add 3 more. The stores pay your army and can be offered in any deal - above all to buy peace - and with "
         "Currency they become your first gold. Soldiers, ships, aircraft and spotters cost upkeep: 2 units, and 2 more per city, are free; "
         "each one beyond costs 1 a turn (more for the dearer units of later ages) - but only once you have a treasury. If it runs dry, the "
-        "costliest units go home. A city with nothing left worth building can work on a never-ending project, turning a quarter of its production "
-        "into treasury (Prosperity), Science (Scholarship, from Writing), Culture (Festivities, from Storytelling) or Faith (Offerings, from Symbols).\n"
+        "costliest units go home. A city with nothing left worth building can work on a never-ending project, turning a fifth of its production "
+        "into treasury (Prosperity), Science (Scholarship, from Writing), Culture (Festivities, from Storytelling) or Faith (Offerings, from Symbols). "
+        "With Currency, gold can also fund research (Tech screen): 5 gold for each point of science, up to a fifth of your own science a turn.\n"
         "SLAVES  Any deal can include a citizen of one of your cities (size 2 or more), who goes to work in the other side's capital - one "
         "citizen per city in a deal. It can buy peace when you have nothing else to give. Bonobos will have no part in it, and once the "
-        "World Council passes the Abolition of Slavery, no one may trade in slaves again.\n"
+        "World Council passes the Abolition of Slavery, no one may trade in slaves again: slave-holders' freed slaves (up to 3) leave their "
+        "capitals, and every people thinks less of those who traded in them.\n"
         "AIR WARFARE  Flight brings Salvaged Fighters and Salvaged Bombers; Jet Engines brings Jet Fighters and Jet Bombers (both need Oil). "
         "Aircraft are based in your cities, up to 4 in each, and fly one mission a turn: select one and click an enemy within its range to strike "
         "it, or one of your cities within twice its range to rebase there. Bombers hit hardest, above all against cities. Fighters strike more "

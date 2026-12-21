@@ -138,6 +138,8 @@ int Game::opinion(int c, int o, std::vector<std::pair<std::string, int>>* why) c
     if (cv.grievance.size() > (size_t)o && cv.grievance[o] > 0) add("Remembered wrongs", -std::min(60, cv.grievance[o]));
     if (cv.goodwill.size() > (size_t)o && cv.goodwill[o] > 0) add("Gifts and fair dealing", std::min(30, cv.goodwill[o]));
     if (hasAgreement(AG_FRIENDSHIP, c, o)) add("Declaration of friendship", 15);
+    if (resolutionActive(RS_ABOLITION) && civs[o].slavesBought + civs[o].slavesSold > 0)  // the world has turned against it
+        add("Traded in slaves", -std::min(15, 5 + 2 * (civs[o].slavesBought + civs[o].slavesSold)));
     if (hasAgreement(AG_DEFENSIVE, c, o)) add("Defensive pact", 15);
     if (hasAgreement(AG_OPEN_BORDERS, c, o) || hasAgreement(AG_OPEN_BORDERS, o, c)) add("Open borders", 4);
     if (ov.embargo.size() > (size_t)c && ov.embargo[c]) add("They embargo us", -15);

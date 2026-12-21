@@ -61,6 +61,11 @@ Lyceum
 Harbour
 Apothecary
 Refinery
+Military Academy
+Airport
+Assembly Plant
+Nuclear Plant
+Launch Site
 [features]
 
 Floodplain

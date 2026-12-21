@@ -373,7 +373,8 @@ void Game::discoverNaturals(int c, int x, int y, int r) {
         s.found[c] = 1;
         if (turn <= 1 && !first) continue;
         const NaturalDef& nd = g_naturals[s.type];
-        int cult = first ? 20 : 8;
+        bool nomads = numCities(c) == 0;  // wanderers find the wonders of the world first - and remember them in their songs
+        int cult = (first ? 20 : 8) * (nomads ? 2 : 1);
         int sci = first ? 15 : 0;
         civs[c].culture += cult;
         if (sci) addScience(c, sci);

@@ -8,8 +8,8 @@
 // every unit beyond that costs 1 a turn, more for the costly ones of later ages (1 + cost / 120). A treasury that
 // runs dry cannot feed its army: the costliest units are disbanded until the books balance.
 //
-// A city with nothing left to build can work for PROSPERITY: a quarter of its production goes into the treasury - or, from
-// Writing, Storytelling and Symbols, for SCHOLARSHIP, FESTIVITIES or OFFERINGS: a quarter as science, culture or faith.
+// A city with nothing left to build can work for PROSPERITY: a fifth of its production goes into the treasury - or, from
+// Writing, Storytelling and Symbols, for SCHOLARSHIP, FESTIVITIES or OFFERINGS: a fifth as science, culture or faith.
 // Until a people has somewhere to keep its stores (or coin), its soldiers cost nothing.
 // SPDX-License-Identifier: MIT
 #include "Game.h"
@@ -64,7 +64,7 @@ int Game::projectTech(int id) {
 }
 
 int Game::prosperityOf(const City& city) const {
-    return city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY ? std::max(0, city.yields.prod) / 4 : 0;
+    return city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY ? std::max(0, city.yields.prod) / 5 : 0;
 }
 
 std::string Game::treasuryName(int c) const { return hasGold(c) ? "Gold" : "Food stores"; }
@@ -124,4 +124,63 @@ void Game::aiTrimArmy(int c) {
         if (!weakest || std::max(d.str, d.rstr) < std::max(g_units[weakest->type].str, g_units[weakest->type].rstr)) weakest = &u;
     }
     if (weakest) killUnit(*weakest);
+}
+
+// the AI: gold beyond a reserve (more in wartime, more for a big army) is spent finishing buildings, cheapest first -
+// a hoard wins nothing
+void Game::aiSpend(int c) {
+    Civ& cv = civs[c];
+    int sk = skillOf(c);
+    if (sk == 0 || !hasGold(c)) return;
+    bool war = false;
+    for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) if (cv.war[o] && civs[o].alive && !civs[o].minor) war = true;
+    int reserve = sc(100) + 80 * era(c) + 15 * unitUpkeep(c) + (war ? sc(150) : 0) + (sk == 1 ? sc(150) : 0);
+    for (int guard = 0; guard < 6; guard++) {
+        City* best = nullptr;
+        int bc = 0;
+        for (auto& ci : cities) {
+            if (!ci.alive || ci.owner != c || ci.buildKind != BK_BUILDING) continue;
+            if (g_buildings[ci.buildId].wonder || g_buildings[ci.buildId].special == BSpecial::Victory) continue;
+            int cost = buyCost(ci);
+            if (cost <= 0 || cv.gold - cost < reserve) continue;
+            if (!best || cost < bc) { best = &ci; bc = cost; }
+        }
+        if (!best || !buy(*best)) break;
+    }
+    // what is still left beyond half again the reserve funds research
+    int spare = cv.gold - reserve * 3 / 2;
+    if (spare > 0 && cv.research >= 0) fundResearch(c, std::min(grantRoom(c), spare / GRANT_RATE));
+}
+
+// a Nuclear Plant melts down now and then: fallout on the land around the city
+void Game::meltdowns(int c) {
+    static const int plant = buildingIndex("Nuclear Plant");
+    for (auto& ci : cities) {
+        if (!ci.alive || ci.owner != c || !ci.has[plant] || !rng.chance(0.003 * 100 / std::max(1, speedPct))) continue;
+        for (auto& p : ring(ci.x, ci.y, 1)) {
+            if (isWater(p.x, p.y) || (p.x == ci.x && p.y == ci.y)) continue;
+            Tile& t = at(p.x, p.y);
+            if (t.fallout < 2) t.fallout = 2;
+        }
+        for (int v : viewers())
+            if (v == c || civs[v].met[c]) notify(v, "MELTDOWN: the Nuclear Plant of " + ci.name + " has melted down. Fallout covers the land around the city.", ci.x, ci.y);
+    }
+}
+
+int Game::grantRoom(int c) const {
+    const Civ& cv = civs[c];
+    if (!hasGold(c) || cv.research < 0 || (c >= FIRST_PRIMATE_CIV && !hasTrait(c, TR_NEOCORTEX))) return 0;
+    int used = cv.grantTurn == turn ? cv.granted : 0;
+    return std::max(0, std::min(cv.sciencePerTurn / 5 - used, techCost(cv.research) - cv.techProgress[cv.research]));
+}
+
+bool Game::fundResearch(int c, int science) {
+    Civ& cv = civs[c];
+    science = std::min(science, grantRoom(c));
+    if (science <= 0 || cv.gold < science * GRANT_RATE) return false;
+    cv.gold -= science * GRANT_RATE;
+    if (cv.grantTurn != turn) { cv.grantTurn = turn; cv.granted = 0; }
+    cv.granted += science;
+    addScience(c, science);
+    return true;
 }

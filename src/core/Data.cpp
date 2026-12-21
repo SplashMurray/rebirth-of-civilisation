@@ -550,11 +550,17 @@ void initData() {
         {"Storehouse", 60, "Bartering", Y(0, 0, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "+3 to the treasury a turn: food in store, gold after Currency"},
         {"Moot Hall", 80, "Tribal Law", Y(0, 0, 0, 2, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Where the elders settle disputes"},
         {"Bronze Foundry", 90, "Bronze Working", Y(0, 2, 0, 0, 0), Y(0, 10, 0, 0, 0), 0, 0, false, BSpecial::None, ""},
-        {"Counting House", 100, "Mathematics", Y(0, 0, 2, 0, 1), Y(0, 0, 0, 0, 10), 0, 0, false, BSpecial::None, "Tallies, weights and measures"},
-        {"Lyceum", 130, "Philosophy", Y(0, 0, 2, 2, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Why did they destroy themselves? Discuss."},
+        {"Counting House", 100, "Mathematics", Y(0, 0, 1, 0, 1), Y(0, 0, 0, 0, 10), 0, 0, false, BSpecial::None, "Tallies, weights and measures"},
+        {"Lyceum", 130, "Philosophy", Y(0, 0, 1, 2, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Why did they destroy themselves? Discuss."},
         {"Harbour", 120, "Navigation", Y(2, 0, 0, 0, 2), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Coastal cities only"},
         {"Apothecary", 160, "Chemistry", Y(2, 0, 1, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Remedies for the sick and the wounded"},
         {"Refinery", 300, "Combustion", Y(0, 3, 0, 0, 2), Y(0, 10, 0, 0, 0), 0, 0, false, BSpecial::None, ""},
+        {"Military Academy", 260, "Ballistics", Y(0, 1, 2, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Officers schooled in the science of war"},
+        {"Airport", 320, "Flight", Y(0, 0, 0, 1, 3), Y(0, 0, 0, 0, 10), 0, 0, false, BSpecial::None, "Travellers, trade and news from afar"},
+        {"Assembly Plant", 380, "Motorised Warfare", Y(0, 4, 0, 0, 0), Y(0, 10, 0, 0, 0), 0, 0, false, BSpecial::None, ""},
+        {"Nuclear Plant", 420, "Nuclear Fission", Y(0, 4, 0, 0, 0), Y(0, 15, 0, 0, 0), 0, 0, false, BSpecial::None,
+         "Cheap, clean power - unless it melts down (a small chance every turn): fallout around the city"},
+        {"Launch Site", 400, "Rocketry", Y(0, 2, 1, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "+25% Production towards the Rebirth Project here"},
     };
     for (auto& b : g_buildings) b.techId = needTech(b.tech);
     // happiness from buildings
@@ -622,6 +628,7 @@ void initData() {
     needB("Factory", {R_COAL});
     needB("Power Station", {R_COAL});
     needB("Refinery", {R_OIL});
+    needB("Nuclear Plant", {R_URANIUM});
     // global production pacing
     for (auto& u : g_units) if (u.cls != UC::Recon && u.cls != UC::Worker) u.cost = u.cost * 3 / 2;
     for (auto& b : g_buildings) if (b.special != BSpecial::Victory) b.cost = b.cost * 3 / 2;

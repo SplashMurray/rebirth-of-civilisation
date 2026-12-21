@@ -200,9 +200,10 @@ void Game::aiDiplomacy(int c) {
             for (auto& u : units) if (u.alive && u.owner == c && g_units[u.type].landMilitary() && g_units[u.type].cls != UnitClass::Recon) mil++;
             bool busy = false;  // the target is already fighting someone else
             for (int q = FIRST_PRIMATE_CIV; q < (int)civs.size(); q++) if (q != c && civs[o].war[q] && civs[q].alive) busy = true;
-            double need = sk >= 3 ? 1.4 : 1.6;
+            double need = sk >= 3 ? 1.35 : 1.5;
             if (busy) need -= 0.2;
-            if (closest > 10 || mil < 3 + numCities(c) || myPow < theirPow * need) chance = 0;
+            if (casusBelli(c, o) != CB_NONE || opinion(c, o) <= -20) need -= 0.1;  // an old score to settle
+            if (closest > 12 || mil < 3 + numCities(c) || myPow < theirPow * need) chance = 0;
             else chance = aggr * (sk >= 3 ? 0.010 : 0.007) * (busy ? 2 : 1);
         } else if (myPow > theirPow * 1.5) chance *= 2.5;
         else if (myPow < theirPow) chance *= 0.2;
@@ -314,6 +315,7 @@ void Game::aiTurn(int c) {
     aiAssessSieges(c);
     for (size_t i = 0; i < cities.size(); i++)
         if (cities[i].alive && cities[i].owner == c) aiCity(cities[i]);
+    aiSpend(c);
     aiPatronage(c);
     // units: iterate by index since vectors may grow
     size_t n = units.size();
