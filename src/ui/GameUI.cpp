@@ -688,6 +688,10 @@ void GameUI::renderTopBar() {
         if (g.hasGold(g.player))
             item("Gold " + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")", me.goldPerTurn < 0 ? rgb(240, 120, 90) : C_GOLD,
                  "Gold in the treasury (per turn, after the army's upkeep). Spend it to buy units and buildings, or in deals." + army);
+        else if (g.numCities(g.player) > 0 && !g.hasTreasury(g.player) && me.gold <= 0)
+            item(compact ? "Stores -" : "No food stores", rgb(150, 140, 110),
+                 "Your people eat what they gather and keep nothing back. Build a Food Cache (Foraging) in any city to start keeping food stores: "
+                 "they become your treasury, pay for your soldiers (until then, they cost nothing) and can be traded in deals." + army);
         else if (g.numCities(g.player) > 0 || me.gold > 0)
             item((compact ? "Stores " : "Food stores ") + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")",
                  me.goldPerTurn < 0 ? rgb(240, 120, 90) : rgb(200, 220, 120),
@@ -1558,9 +1562,11 @@ void GameUI::renderCity() {
         std::string nm = g.buildName(c.buildKind, c.buildId);
         int cost = g.cityBuildCost(c, c.buildKind, c.buildId);
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
-        if (c.buildKind == BK_PROJECT && c.buildId == PRJ_PROSPERITY) {
-            std::string what = g.hasGold(g.player) ? " gold" : " food for the stores";
-            cv->text(px + 20, y + 26, "+" + std::to_string(g.prosperityOf(c)) + what + " a turn (a quarter of the city's production)", 13, C_DIM);
+        if (c.buildKind == BK_PROJECT && isConversion(c.buildId)) {
+            int q = std::max(0, c.yields.prod) / 4;
+            std::string what = c.buildId == PRJ_PROSPERITY ? (g.hasGold(g.player) ? " gold" : g.hasTreasury(g.player) ? " food for the stores" : " food - lost: build a Food Cache to keep stores")
+                             : c.buildId == PRJ_SCHOLARSHIP ? " Science" : c.buildId == PRJ_FESTIVITIES ? " Culture" : " Faith";
+            cv->text(px + 20, y + 26, "+" + std::to_string(q) + what + " a turn (a quarter of the city's production)", 13, C_DIM);
         } else if (c.buildKind == BK_PROJECT) {  // repairs land every turn: show the walls themselves
             int wm = std::max(1, g.wallMax(c)), per = g.repairPerTurn(c, c.yields.prod);
             bool paused = g.repairWait(c) > 0;
@@ -1670,10 +1676,13 @@ void GameUI::renderCity() {
     for (size_t k = 0; k + 1 < groupEnds.size(); k++)
         std::stable_sort(rows.begin() + groupEnds[k], rows.begin() + groupEnds[k + 1], [&](const Row& x, const Row& y2) {
             return g.cityBuildCost(c, x.kind, x.id) < g.cityBuildCost(c, y2.kind, y2.id); });
-    {   // always there, at the end: work for the treasury
-        int half = std::max(0, c.yields.prod) / 4;
-        rows.push_back({BK_PROJECT, PRJ_PROSPERITY, std::string("Prosperity (+") + std::to_string(half) + (g.hasGold(g.player) ? " gold)" : " food)"), "",
-                        std::string("Prosperity: ") + Game::projectDesc(PRJ_PROSPERITY)});
+    {   // always there, at the end: work for the treasury, learning, culture or faith
+        int q = std::max(0, c.yields.prod) / 4;
+        for (int id = PRJ_PROSPERITY; id < PRJ_COUNT; id++) {
+            if (!g.canBuild(c, BK_PROJECT, id)) continue;
+            const char* what = id == PRJ_PROSPERITY ? (g.hasGold(g.player) ? " gold)" : " food)") : id == PRJ_SCHOLARSHIP ? " science)" : id == PRJ_FESTIVITIES ? " culture)" : " faith)";
+            rows.push_back({BK_PROJECT, id, std::string(Game::projectName(id)) + " (+" + std::to_string(q) + what, "", std::string(Game::projectName(id)) + ": " + Game::projectDesc(id)});
+        }
     }
     int listTop = y, listH = ph - (y - py) - 110;
     cv->text(px + 16, y - 2, "Projects, units, buildings and wonders", 12, C_DIM);
@@ -1697,12 +1706,12 @@ void GameUI::renderCity() {
         Color kc = r.kind == BK_PROJECT ? rgb(170, 160, 140) : r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
         cv->fillRect(px + 10, ry, 4, rh - 2, kc);
         int cost = g.cityBuildCost(c, r.kind, r.id);
-        int turns = r.kind == BK_PROJECT && r.id == PRJ_PROSPERITY ? 0 : r.kind == BK_PROJECT ? g.repairWait(c) + (g.wallMax(c) - c.walls + std::max(1, g.repairPerTurn(c, c.yields.prod)) - 1) / std::max(1, g.repairPerTurn(c, c.yields.prod))
+        int turns = r.kind == BK_PROJECT && isConversion(r.id) ? 0 : r.kind == BK_PROJECT ? g.repairWait(c) + (g.wallMax(c) - c.walls + std::max(1, g.repairPerTurn(c, c.yields.prod)) - 1) / std::max(1, g.repairPerTurn(c, c.yields.prod))
                                          : std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
         cv->text(px + 22, ry + 7, r.name, 13, ok ? C_TEXT : C_DIM, AL_LEFT, true);
         bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
         if (needLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "needs " + needsText(r.kind == BK_UNIT ? g_units[r.id].needs : g_buildings[r.id].needs), 11, rgb(220, 130, 100));
-        if (r.kind == BK_PROJECT && r.id == PRJ_PROSPERITY) cv->text(pw - 20, ry + 7, "every turn", 13, C_DIM, AL_RIGHT);
+        if (r.kind == BK_PROJECT && isConversion(r.id)) cv->text(pw - 20, ry + 7, "every turn", 13, C_DIM, AL_RIGHT);
         else cv->text(pw - 20, ry + 7, std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
         int queued = 0;  // its place in the queue, if it is there
         for (size_t q = 0; q + 1 < c.queue.size(); q += 2) if (c.queue[q] == r.kind && c.queue[q + 1] == r.id) { queued = (int)q / 2 + 1; break; }
@@ -2687,11 +2696,12 @@ const char* GameUI::helpText() {
         "change hands together with peace. Handing a city back to the people it was taken from counts as peacekeeping; taking land "
         "by treaty counts a little towards warmongering. Computer players ask for cities when they are winning, give back what they "
         "took when they are losing, and settle their own wars the same way.\n"
-        "THE TREASURY AND UPKEEP  Before Currency your treasury is food: every city stores 1 food a turn, and 1 more for every 3 citizens "
-        "(3% of the stores spoil each turn). The stores pay your army and can be offered in any deal - above all to buy peace - and with "
+        "THE TREASURY AND UPKEEP  Before Currency your treasury is food - once you have built a Food Cache somewhere to keep it in: "
+        "from then on every city stores 1 food a turn, and 1 more for every 3 citizens (3% of the stores spoil each turn); Storehouses add 3 more. The stores pay your army and can be offered in any deal - above all to buy peace - and with "
         "Currency they become your first gold. Soldiers, ships, aircraft and spotters cost upkeep: 2 units, and 2 more per city, are free; "
-        "each one beyond costs 1 a turn (more for the dearer units of later ages). If the treasury runs dry, the costliest units go home. "
-        "A city with nothing left worth building can work for Prosperity: a quarter of its production goes into the treasury every turn.\n"
+        "each one beyond costs 1 a turn (more for the dearer units of later ages) - but only once you have a treasury. If it runs dry, the "
+        "costliest units go home. A city with nothing left worth building can work on a never-ending project, turning a quarter of its production "
+        "into treasury (Prosperity), Science (Scholarship, from Writing), Culture (Festivities, from Storytelling) or Faith (Offerings, from Symbols).\n"
         "SLAVES  Any deal can include a citizen of one of your cities (size 2 or more), who goes to work in the other side's capital - one "
         "citizen per city in a deal. It can buy peace when you have nothing else to give. Bonobos will have no part in it, and once the "
         "World Council passes the Abolition of Slavery, no one may trade in slaves again.\n"

@@ -159,14 +159,14 @@ void GameUI::renderEmpire() {
                         break;
                     }
                     std::string nm = g.buildName(c.buildKind, c.buildId);
-                    std::string tl = c.buildKind == BK_PROJECT && c.buildId == PRJ_PROSPERITY ? "-" : std::to_string(g.turnsToBuild(c));
+                    std::string tl = c.buildKind == BK_PROJECT && isConversion(c.buildId) ? "-" : std::to_string(g.turnsToBuild(c));
                     int tw = cv->textWidth(tl, 13);
                     while (nm.size() > 3 && cv->textWidth(nm, 13) > bw - tw - 26) nm = nm.substr(0, nm.size() - 3) + "..";
                     cv->text(x, y, nm, 13, C_TEXT);
                     cv->text(x + bw - 14, y, tl, 13, C_DIM, AL_RIGHT);
                     int cost = std::max(1, g.cityBuildCost(c, c.buildKind, c.buildId));
                     cv->fillRect(x, y + 17, bw - 14, 2, rgb(50, 56, 66));
-                    int done = c.buildKind == BK_PROJECT && c.buildId == PRJ_PROSPERITY ? bw - 14 : c.buildKind == BK_PROJECT ? (bw - 14) * c.walls / std::max(1, g.wallMax(c)) : (bw - 14) * c.prod / cost;  // repairs: the walls themselves
+                    int done = c.buildKind == BK_PROJECT && isConversion(c.buildId) ? bw - 14 : c.buildKind == BK_PROJECT ? (bw - 14) * c.walls / std::max(1, g.wallMax(c)) : (bw - 14) * c.prod / cost;  // repairs: the walls themselves
                     cv->fillRect(x, y + 17, std::min(bw - 14, done), 2, C_PROD);
                     break;
                 }

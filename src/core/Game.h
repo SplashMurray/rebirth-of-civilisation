@@ -110,7 +110,10 @@ extern std::vector<PromotionDef> g_promotions;
 inline bool hasPromo(const Unit& u, int p) { return (u.promos >> p) & 1u; }
 
 enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2, BK_PROJECT = 3 };
-enum ProjectId { PRJ_REPAIR_WALLS = 0, PRJ_PROSPERITY = 1 };  // city projects: work that makes nothing new (append only: saved)
+// city projects: work that makes nothing new (append only: saved). From Prosperity on they never finish: a quarter of the
+// city's production becomes treasury, science, culture or faith every turn (isConversion)
+enum ProjectId { PRJ_REPAIR_WALLS = 0, PRJ_PROSPERITY = 1, PRJ_SCHOLARSHIP = 2, PRJ_FESTIVITIES = 3, PRJ_OFFERINGS = 4, PRJ_COUNT };
+inline bool isConversion(int id) { return id >= PRJ_PROSPERITY && id < PRJ_COUNT; }
 
 // The fate a conqueror chooses for a city's people (Conquest.cpp), and how the city is ruled afterwards
 enum CityFate { FATE_ASK = -1, FATE_OCCUPY = 0, FATE_ENSLAVE, FATE_GENOCIDE, FATE_LIBERATE };
@@ -495,7 +498,7 @@ public:
     // Bigger maps give each species more room and bigger empires, so (as in Civilization) research,
     // traditions and the Rebirth Project cost more on them. Derived from the map size, not saved.
     int mapCostPct() const { static const int P[] = {100, 130, 170}; return P[std::clamp(settings.mapSize, 0, 2)]; }
-    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 129 / 10000); }  // +29%: Great Primates (born and bought), happier cities, the World Council and fewer wars (army upkeep) speed things up
+    int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 152 / 10000); }  // +52%: Great Primates (born and bought), happier cities, the World Council, fewer wars (army upkeep), more buildings and Scholarship speed things up
     int techCost(int t) const { return researchCost(g_techs[t].cost); }
     int traitCost(int t, int k) const { return sc(g_traits[t].cost[k]); }
     int statWars = 0, statCaptures = 0, statRazes = 0, statNukes = 0;  // diagnostics only (not saved)
@@ -527,7 +530,11 @@ public:
     int upkeepOf(const Unit& u) const;
     int unitSupply(int c) const;                 // units supported for free
     int unitUpkeep(int c) const;                 // per turn, for all units beyond the free ones
-    int storesIncome(const City& city) const;    // food put into store each turn, before Currency
+    bool hasTreasury(int c) const;               // Currency, or at least one Food Cache to keep food stores in
+    int storesIncome(const City& city) const;    // food put into store each turn, before Currency (with a treasury)
+    int buildingStores(const City& city) const;  // Storehouses and the like: to the treasury every turn
+    static const char* projectName(int id);
+    static int projectTech(int id);
     int prosperityOf(const City& city) const;    // treasury from a city working for Prosperity
     std::string treasuryName(int c) const;       // "Gold" or "Food stores"
     std::string treasuryAmount(int c, int amount) const;  // "40 gold" / "40 food"

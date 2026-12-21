@@ -50,6 +50,17 @@ The First Library
 Hall of Human Relics
 Restored Observatory
 Rebirth Project
+Flint Workshop
+Fishing Weir
+Corral
+Storehouse
+Moot Hall
+Bronze Foundry
+Counting House
+Lyceum
+Harbour
+Apothecary
+Refinery
 [features]
 
 Floodplain

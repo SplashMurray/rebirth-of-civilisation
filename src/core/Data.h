@@ -137,6 +137,8 @@ struct BuildingDef {
     int techId = -1;
     std::vector<int> needs;  // strategic resources required to build it
     int happy = 0;           // happiness in this city
+    int site = 0;            // where it can be built: 0 anywhere, 1 a coastal city, 2 by the coast or a river or lake
+    int stores = 0;          // added to the treasury every turn (food before Currency, gold after)
 };
 
 // ---------------------------------------------------------------- techs

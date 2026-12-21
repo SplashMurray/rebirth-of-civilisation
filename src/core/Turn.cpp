@@ -245,13 +245,15 @@ void Game::processCiv(int c) {
     }
     if (isMajor(c)) { wearinessTurn(c); palaceTurn(c); }
     int sci = 0, cult = 0, gold = 0, prod = 0, faith = 0, sciRaw = 0;
-    bool coin = hasGold(c);
+    bool coin = hasGold(c), treasury = hasTreasury(c);
     for (auto& ci : cities) {
         if (!ci.alive || ci.owner != c) continue;
         processCity(ci);
         if (!ci.alive || ci.owner != c) continue;
-        if (!coin) gold += storesIncome(ci);  // before Currency, the treasury is food put by
-        gold += prosperityOf(ci);
+        if (treasury) {
+            if (!coin) gold += storesIncome(ci);  // before Currency, the treasury is food put by
+            gold += prosperityOf(ci) + buildingStores(ci);
+        }
         faith += ci.yields.faith;
         sciRaw += ci.sciRaw;
         sci += ci.yields.sci;
@@ -323,8 +325,8 @@ void Game::processCity(City& city) {
                 city.buildId = -1;
                 startNextInQueue(city);
             }
-        } else if (city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY) {
-            city.prod = 0;  // the work went into the treasury (prosperityOf, counted with the civ's income)
+        } else if (city.buildKind == BK_PROJECT && isConversion(city.buildId)) {
+            city.prod = 0;  // the work became treasury, science, culture or faith (prosperityOf, computeCity)
         } else if (city.buildKind == BK_PROJECT) {
             // Repair Walls works like healing: each turn's production goes straight into the walls
             if (repairWait(city) > 0) {

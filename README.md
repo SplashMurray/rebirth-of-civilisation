@@ -44,9 +44,9 @@
 
 ### Building a civilisation
 * 49 technologies across nine eras, from the Awakening to the Rebirth.
-* Cities that grow, claim land, work tiles and build from 28 buildings and six world wonders.
-* **Food stores, then gold:** before Currency your treasury is food put by in your cities - it feeds your army and can be traded in deals, above all to buy peace - and with Currency it becomes your first gold.
-* **Army upkeep:** two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home. Cities with nothing left to build work for Prosperity.
+* Cities that grow, claim land, work tiles and build from 39 buildings and six world wonders - and, with nothing left to build, work on never-ending projects for gold, science, culture or faith.
+* **Food stores, then gold:** before Currency your treasury is food put by in your cities (once you have a Food Cache to keep it in) - it feeds your army and can be traded in deals, above all to buy peace - and with Currency it becomes your first gold.
+* **Army upkeep:** two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home.
 * **Happiness and luxuries:** crowded cities and war-weary peoples grow discontent; luxuries, buildings and festivals keep them content or celebrating.
 * **Traditions** bought with culture.
 * **Trade caravans** over land, rivers and sea, and roads that improve from worn tracks to tarmac.

@@ -1,5 +1,6 @@
 // Rebirth of Civilisation - the treasury and the upkeep of armies
-// Before Currency a people keeps its wealth as FOOD STORES: each city puts by 1 food a turn, and 1 more for every 3
+// Before Currency a people keeps its wealth as FOOD STORES - once it has a Food Cache to keep them in, at least one, somewhere:
+// from then on each city puts by 1 food a turn, and 1 more for every 3
 // citizens, and 3% of what is in store spoils every turn. The stores are the treasury - they pay for soldiers and can be traded in deals (peace above all) - and
 // when Currency is discovered they become the first gold, one for one.
 //
@@ -7,7 +8,9 @@
 // every unit beyond that costs 1 a turn, more for the costly ones of later ages (1 + cost / 120). A treasury that
 // runs dry cannot feed its army: the costliest units are disbanded until the books balance.
 //
-// A city with nothing left to build can work for PROSPERITY: a quarter of its production goes into the treasury.
+// A city with nothing left to build can work for PROSPERITY: a quarter of its production goes into the treasury - or, from
+// Writing, Storytelling and Symbols, for SCHOLARSHIP, FESTIVITIES or OFFERINGS: a quarter as science, culture or faith.
+// Until a people has somewhere to keep its stores (or coin), its soldiers cost nothing.
 // SPDX-License-Identifier: MIT
 #include "Game.h"
 #include <algorithm>
@@ -22,8 +25,21 @@ int Game::upkeepOf(const Unit& u) const { return 1 + g_units[u.type].cost / 120;
 
 int Game::unitSupply(int c) const { return 2 + 2 * numCities(c); }
 
+bool Game::hasTreasury(int c) const {
+    if (hasGold(c)) return true;
+    static const int cache = buildingIndex("Food Cache");
+    for (auto& ci : cities) if (ci.alive && ci.owner == c && ci.has[cache]) return true;
+    return false;
+}
+
+int Game::buildingStores(const City& city) const {
+    int n = 0;
+    for (size_t b = 0; b < g_buildings.size(); b++) if (city.has[b]) n += g_buildings[b].stores;
+    return n;
+}
+
 int Game::unitUpkeep(int c) const {
-    if (c < FIRST_PRIMATE_CIV || civs[c].minor || civs[c].feral) return 0;
+    if (c < FIRST_PRIMATE_CIV || civs[c].minor || civs[c].feral || !hasTreasury(c)) return 0;  // no stores, nothing to pay with yet
     std::vector<int> costs;
     for (auto& u : units)
         if (u.owner == c && paysUpkeep(u)) costs.push_back(upkeepOf(u));
@@ -36,6 +52,16 @@ int Game::unitUpkeep(int c) const {
 }
 
 int Game::storesIncome(const City& city) const { return 1 + city.pop / 3; }
+
+const char* Game::projectName(int id) {
+    static const char* N[PRJ_COUNT] = {"Repair Walls", "Prosperity", "Scholarship", "Festivities", "Offerings"};
+    return id >= 0 && id < PRJ_COUNT ? N[id] : "";
+}
+
+int Game::projectTech(int id) {
+    static const int T[PRJ_COUNT] = {-1, -1, techIndex("Writing"), techIndex("Storytelling"), techIndex("Symbols")};
+    return id >= 0 && id < PRJ_COUNT ? T[id] : -1;
+}
 
 int Game::prosperityOf(const City& city) const {
     return city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY ? std::max(0, city.yields.prod) / 4 : 0;

@@ -354,7 +354,7 @@ void Game::aiCity(City& city) {
     };
 
     bool keep = city.buildKind != BK_NONE && canBuild(city, city.buildKind, city.buildId) &&
-                !(city.buildKind == BK_PROJECT && city.buildId == PRJ_PROSPERITY);  // Prosperity only fills time: look again every turn
+                !(city.buildKind == BK_PROJECT && isConversion(city.buildId));  // Prosperity only fills time: look again every turn
     // a finished unit that had no room to step out of the city: build something else meanwhile
     bool blocked = keep && city.buildKind == BK_UNIT && g_units[city.buildId].cls != UnitClass::Nuke &&
                    city.prod >= buildCost(c, BK_UNIT, city.buildId);
@@ -534,7 +534,7 @@ void Game::aiCity(City& city) {
         for (int b : availableBuildings(city)) {
             const BuildingDef& bd = g_buildings[b];
             if (bd.special == BSpecial::Victory) continue;
-            double v = bd.flat.food * 3 + bd.flat.prod * 3 + bd.flat.sci * 3 + bd.flat.cult * 2.5 + bd.flat.gold * 1.5;
+            double v = bd.flat.food * 3 + bd.flat.prod * 3 + bd.flat.sci * 3 + bd.flat.cult * 2.5 + bd.flat.gold * 1.5 + bd.stores * 2;
             v += (bd.pct.food * city.yields.food + bd.pct.prod * city.yields.prod + bd.pct.sci * city.yields.sci +
                   bd.pct.cult * city.yields.cult + bd.pct.gold * city.yields.gold) / 30.0;
             v += bd.defense * (atWarAny ? 1.5 : 0.4) * (wantWalls ? 2.5 : 1.0);
@@ -561,7 +561,18 @@ void Game::aiCity(City& city) {
             if (v > bs) { bs = v; best = b; }
         }
         if (best >= 0) { kind = BK_BUILDING; id = best; }
-        else { kind = BK_PROJECT; id = PRJ_PROSPERITY; }  // nothing left worth building: work for the treasury, not for a bigger army
+        else {  // nothing left worth building: work for the treasury, learning, culture or faith - not for a bigger army
+            kind = BK_PROJECT;
+            int piety = pd ? pd->piety : 5;
+            bool poor = hasTreasury(c) && (cv.goldPerTurn < 5 || cv.gold < 50 + 30 * era(c));
+            if (poor || !hasTreasury(c)) id = PRJ_PROSPERITY;
+            if (!poor) {
+                if (piety >= 7 && canBuild(city, BK_PROJECT, PRJ_OFFERINGS) && rng.chance(0.4)) id = PRJ_OFFERINGS;
+                else if (canBuild(city, BK_PROJECT, PRJ_SCHOLARSHIP) && rng.chance(0.7)) id = PRJ_SCHOLARSHIP;
+                else if (canBuild(city, BK_PROJECT, PRJ_FESTIVITIES)) id = PRJ_FESTIVITIES;
+                else id = PRJ_PROSPERITY;
+            }
+        }
     }
     if (id >= 0) setProduction(city, kind, id);
     if (sk > 0 && hasGold(c) && city.buildKind == BK_UNIT && buyCost(city) > 0 && cv.gold > buyCost(city) * 2) buy(city);

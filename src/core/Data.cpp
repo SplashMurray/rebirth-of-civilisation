@@ -543,12 +543,28 @@ void initData() {
         {"Hall of Human Relics", 420, "Deciphering", Y(0, 0, 4, 4, 0), Y(0, 0, 0, 0, 0), 0, 0, true, BSpecial::RuinBonus, "+100% rewards from human ruins"},
         {"Restored Observatory", 650, "Education", Y(0, 0, 10, 0, 0), Y(0, 0, 25, 0, 0), 0, 0, true, BSpecial::None, "+10 Science, +25% Science here"},
         {"Rebirth Project", 3000, "Rebirth", Y(0, 0, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, true, BSpecial::Victory, "Rebuild civilisation. Completing it wins the game."},
+        // added in 0.43 - the table is append only (saves), the production list sorts them by cost
+        {"Flint Workshop", 45, "Stone Tools", Y(0, 1, 0, 0, 0), Y(0, 10, 0, 0, 0), 0, 0, false, BSpecial::None, "Flint knapped into blades, scrapers and axes"},
+        {"Fishing Weir", 50, "Rafts", Y(2, 0, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Woven traps in the shallows. Coast, river or lake only"},
+        {"Corral", 65, "Animal Taming", Y(1, 1, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Tamed beasts for milk, hides and hauling"},
+        {"Storehouse", 60, "Bartering", Y(0, 0, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "+3 to the treasury a turn: food in store, gold after Currency"},
+        {"Moot Hall", 80, "Tribal Law", Y(0, 0, 0, 2, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Where the elders settle disputes"},
+        {"Bronze Foundry", 90, "Bronze Working", Y(0, 2, 0, 0, 0), Y(0, 10, 0, 0, 0), 0, 0, false, BSpecial::None, ""},
+        {"Counting House", 100, "Mathematics", Y(0, 0, 2, 0, 1), Y(0, 0, 0, 0, 10), 0, 0, false, BSpecial::None, "Tallies, weights and measures"},
+        {"Lyceum", 130, "Philosophy", Y(0, 0, 2, 2, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Why did they destroy themselves? Discuss."},
+        {"Harbour", 120, "Navigation", Y(2, 0, 0, 0, 2), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Coastal cities only"},
+        {"Apothecary", 160, "Chemistry", Y(2, 0, 1, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Remedies for the sick and the wounded"},
+        {"Refinery", 300, "Combustion", Y(0, 3, 0, 0, 2), Y(0, 10, 0, 0, 0), 0, 0, false, BSpecial::None, ""},
     };
     for (auto& b : g_buildings) b.techId = needTech(b.tech);
     // happiness from buildings
     for (auto& hb : std::vector<std::pair<const char*, int>>{{"Totem", 1}, {"Shrine", 1}, {"Market", 1}, {"Temple", 2}, {"Cathedral", 2}, {"Arena", 3},
-                                                             {"Hospital", 1}, {"Stadium", 3}, {"Broadcast Tower", 2}, {"Nest Hall", 1}})
+                                                             {"Hospital", 1}, {"Stadium", 3}, {"Broadcast Tower", 2}, {"Nest Hall", 1},
+                                                             {"Moot Hall", 1}, {"Apothecary", 1}})
         g_buildings[buildingIndex(hb.first)].happy = hb.second;
+    g_buildings[buildingIndex("Fishing Weir")].site = 2;
+    g_buildings[buildingIndex("Harbour")].site = 1;
+    g_buildings[buildingIndex("Storehouse")].stores = 3;
     // strategic resource requirements (unique units inherit those of the unit they replace)
     auto needU = [](const char* u, std::vector<int> r) { g_units[unitIndex(u)].needs = r; };
     auto needB = [](const char* b, std::vector<int> r) { g_buildings[buildingIndex(b)].needs = r; };
@@ -605,6 +621,7 @@ void initData() {
     for (auto& u : g_units) if (u.replacesId >= 0 && u.needs.empty()) u.needs = g_units[u.replacesId].needs;
     needB("Factory", {R_COAL});
     needB("Power Station", {R_COAL});
+    needB("Refinery", {R_OIL});
     // global production pacing
     for (auto& u : g_units) if (u.cls != UC::Recon && u.cls != UC::Worker) u.cost = u.cost * 3 / 2;
     for (auto& b : g_buildings) if (b.special != BSpecial::Victory) b.cost = b.cost * 3 / 2;
