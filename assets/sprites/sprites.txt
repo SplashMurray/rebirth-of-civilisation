@@ -55,3 +55,4 @@ great_artisan.qoi|Great Artisan|1.0|1.1|138|314
 great_merchant.qoi|Great Merchant|1.0|1.1|155|287
 great_storyteller.qoi|Great Storyteller|1.0|1.1|118|289
 great_warleader.qoi|Great Warleader|1.02|1.15|180|317
+the_last_human.qoi|The Last Human|0.68|1.0|68|436

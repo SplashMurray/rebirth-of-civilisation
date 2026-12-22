@@ -2666,8 +2666,7 @@ void GameUI::renderMenu() {
     y += 48;
     button(rx, y, cw, 40, std::string("Painted units: ") + (painted ? "On" : "Off"), !sprites.empty(), [this] { painted = !painted; },
            sprites.empty() ? std::string("The pictures (assets\\sprites, next to the game) are missing")
-                           : "Painted sprites instead of the drawn figures. A preview: " + std::to_string(sprites.count()) + " of " + std::to_string(g_units.size()) +
-                             " units are painted so far, and the shared ones look like chimpanzees whoever owns them", C_PANEL2, 16);
+                           : std::string("Painted sprites instead of the drawn figures. Every people's shared units look like chimpanzees"), C_PANEL2, 16);
     y += 48;
     button(rx, y, cw, 40, std::string("Colour-blind colours: ") + (colourblind ? "On" : "Off"), true, [this] { colourblind = !colourblind; },
            "Give the peoples colours that stay distinct with every common kind of colour-blindness (and patterned lines on the Timeline graphs)", C_PANEL2, 16);
