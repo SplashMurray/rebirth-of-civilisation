@@ -89,7 +89,7 @@ def main():
         for i in range(n):
             if area[i] >= 60:
                 cell[i + 1] = int(centre[i][0] * rows / H) * cols + int(centre[i][1] * cols / W)
-        k = SCALE * CELL * cols / W
+        k = SCALE * CELL * cols / W * sheet.get("scale", 1)
         magenta = np.minimum(r, b) - im[..., 1]
         for u, (name, size, base, *least) in enumerate(sheet["units"]):
             if not name:

@@ -250,3 +250,73 @@ iron_blades_uakaris.qoi|Iron Blades|0.8|1.05|119|315|Uakaris
 iron_blades_hanuman_langurs.qoi|Iron Blades|0.8|1.05|145|299|Hanuman Langurs
 iron_blades_drills.qoi|Iron Blades|0.8|1.05|142|339|Drills
 iron_blades_squirrel_monkeys.qoi|Iron Blades|0.8|1.05|148|307|Squirrel Monkeys
+bronze_phalanx_ring_tailed_lemurs.qoi|Bronze Phalanx|0.82|1.05|126|293|Ring-tailed Lemurs
+bronze_phalanx_mandrills.qoi|Bronze Phalanx|0.82|1.05|142|326|Mandrills
+bronze_phalanx_howler_monkeys.qoi|Bronze Phalanx|0.82|1.05|132|298|Howler Monkeys
+bronze_phalanx_spider_monkeys.qoi|Bronze Phalanx|0.82|1.05|138|297|Spider Monkeys
+bronze_phalanx_tarsiers.qoi|Bronze Phalanx|0.82|1.05|117|256|Tarsiers
+bronze_phalanx_proboscis_monkeys.qoi|Bronze Phalanx|0.82|1.05|116|294|Proboscis Monkeys
+bronze_phalanx_geladas.qoi|Bronze Phalanx|0.82|1.05|133|315|Geladas
+bronze_phalanx_colobus_monkeys.qoi|Bronze Phalanx|0.82|1.05|128|290|Colobus Monkeys
+bronze_phalanx_marmosets.qoi|Bronze Phalanx|0.82|1.05|118|278|Marmosets
+bronze_phalanx_snub_nosed_monkeys.qoi|Bronze Phalanx|0.82|1.05|135|293|Snub-nosed Monkeys
+bronze_phalanx_uakaris.qoi|Bronze Phalanx|0.82|1.05|129|293|Uakaris
+bronze_phalanx_hanuman_langurs.qoi|Bronze Phalanx|0.82|1.05|124|284|Hanuman Langurs
+bronze_phalanx_drills.qoi|Bronze Phalanx|0.82|1.05|144|318|Drills
+bronze_phalanx_squirrel_monkeys.qoi|Bronze Phalanx|0.82|1.05|119|289|Squirrel Monkeys
+riflemen_ring_tailed_lemurs.qoi|Riflemen|0.82|1.05|129|267|Ring-tailed Lemurs
+riflemen_mandrills.qoi|Riflemen|0.82|1.05|108|302|Mandrills
+riflemen_howler_monkeys.qoi|Riflemen|0.82|1.05|132|274|Howler Monkeys
+riflemen_spider_monkeys.qoi|Riflemen|0.82|1.05|134|271|Spider Monkeys
+riflemen_tarsiers.qoi|Riflemen|0.82|1.05|108|236|Tarsiers
+riflemen_proboscis_monkeys.qoi|Riflemen|0.82|1.05|121|272|Proboscis Monkeys
+riflemen_geladas.qoi|Riflemen|0.82|1.05|113|292|Geladas
+riflemen_colobus_monkeys.qoi|Riflemen|0.82|1.05|130|270|Colobus Monkeys
+riflemen_marmosets.qoi|Riflemen|0.82|1.05|124|261|Marmosets
+riflemen_snub_nosed_monkeys.qoi|Riflemen|0.82|1.05|131|272|Snub-nosed Monkeys
+riflemen_uakaris.qoi|Riflemen|0.82|1.05|97|275|Uakaris
+riflemen_hanuman_langurs.qoi|Riflemen|0.82|1.05|122|266|Hanuman Langurs
+riflemen_drills.qoi|Riflemen|0.82|1.05|113|296|Drills
+riflemen_squirrel_monkeys.qoi|Riflemen|0.82|1.05|124|267|Squirrel Monkeys
+infantry_ring_tailed_lemurs.qoi|Infantry|0.82|1.05|129|269|Ring-tailed Lemurs
+infantry_mandrills.qoi|Infantry|0.82|1.05|111|302|Mandrills
+infantry_howler_monkeys.qoi|Infantry|0.82|1.05|133|274|Howler Monkeys
+infantry_spider_monkeys.qoi|Infantry|0.82|1.05|125|271|Spider Monkeys
+infantry_tarsiers.qoi|Infantry|0.82|1.05|107|236|Tarsiers
+infantry_proboscis_monkeys.qoi|Infantry|0.82|1.05|120|270|Proboscis Monkeys
+infantry_geladas.qoi|Infantry|0.82|1.05|115|292|Geladas
+infantry_colobus_monkeys.qoi|Infantry|0.82|1.05|130|270|Colobus Monkeys
+infantry_marmosets.qoi|Infantry|0.82|1.05|122|260|Marmosets
+infantry_snub_nosed_monkeys.qoi|Infantry|0.82|1.05|132|272|Snub-nosed Monkeys
+infantry_uakaris.qoi|Infantry|0.82|1.05|99|274|Uakaris
+infantry_hanuman_langurs.qoi|Infantry|0.82|1.05|122|265|Hanuman Langurs
+infantry_drills.qoi|Infantry|0.82|1.05|114|297|Drills
+infantry_squirrel_monkeys.qoi|Infantry|0.82|1.05|123|267|Squirrel Monkeys
+salvaged_rifles_ring_tailed_lemurs.qoi|Salvaged Rifles|0.82|1.05|126|249|Ring-tailed Lemurs
+salvaged_rifles_mandrills.qoi|Salvaged Rifles|0.82|1.05|106|298|Mandrills
+salvaged_rifles_howler_monkeys.qoi|Salvaged Rifles|0.82|1.05|130|256|Howler Monkeys
+salvaged_rifles_spider_monkeys.qoi|Salvaged Rifles|0.82|1.05|122|256|Spider Monkeys
+salvaged_rifles_tarsiers.qoi|Salvaged Rifles|0.82|1.05|108|214|Tarsiers
+salvaged_rifles_proboscis_monkeys.qoi|Salvaged Rifles|0.82|1.05|116|248|Proboscis Monkeys
+salvaged_rifles_geladas.qoi|Salvaged Rifles|0.82|1.05|113|281|Geladas
+salvaged_rifles_colobus_monkeys.qoi|Salvaged Rifles|0.82|1.05|127|252|Colobus Monkeys
+salvaged_rifles_marmosets.qoi|Salvaged Rifles|0.82|1.05|123|239|Marmosets
+salvaged_rifles_snub_nosed_monkeys.qoi|Salvaged Rifles|0.82|1.05|128|260|Snub-nosed Monkeys
+salvaged_rifles_uakaris.qoi|Salvaged Rifles|0.82|1.05|93|256|Uakaris
+salvaged_rifles_hanuman_langurs.qoi|Salvaged Rifles|0.82|1.05|119|254|Hanuman Langurs
+salvaged_rifles_drills.qoi|Salvaged Rifles|0.82|1.05|109|291|Drills
+salvaged_rifles_squirrel_monkeys.qoi|Salvaged Rifles|0.82|1.05|121|253|Squirrel Monkeys
+beast_riders_ring_tailed_lemurs.qoi|Beast Riders|0.86|1.3|132|288|Ring-tailed Lemurs
+beast_riders_mandrills.qoi|Beast Riders|0.86|1.3|133|309|Mandrills
+beast_riders_howler_monkeys.qoi|Beast Riders|0.86|1.3|132|295|Howler Monkeys
+beast_riders_spider_monkeys.qoi|Beast Riders|0.86|1.3|132|295|Spider Monkeys
+beast_riders_tarsiers.qoi|Beast Riders|0.86|1.3|132|281|Tarsiers
+beast_riders_proboscis_monkeys.qoi|Beast Riders|0.86|1.3|133|284|Proboscis Monkeys
+beast_riders_geladas.qoi|Beast Riders|0.86|1.3|137|303|Geladas
+beast_riders_colobus_monkeys.qoi|Beast Riders|0.86|1.3|133|291|Colobus Monkeys
+beast_riders_marmosets.qoi|Beast Riders|0.86|1.3|133|283|Marmosets
+beast_riders_snub_nosed_monkeys.qoi|Beast Riders|0.86|1.3|133|295|Snub-nosed Monkeys
+beast_riders_uakaris.qoi|Beast Riders|0.86|1.3|133|284|Uakaris
+beast_riders_hanuman_langurs.qoi|Beast Riders|0.86|1.3|133|283|Hanuman Langurs
+beast_riders_drills.qoi|Beast Riders|0.86|1.3|133|295|Drills
+beast_riders_squirrel_monkeys.qoi|Beast Riders|0.86|1.3|133|274|Squirrel Monkeys

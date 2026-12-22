@@ -1,5 +1,5 @@
 {
-  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates or g_tribes).",
+  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates or g_tribes). \"scale\" shrinks what is kept of a sheet with narrow cells.",
   "flag right": ["Stone Thrower", "Missionary", "Exo-Primates"],
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
@@ -107,6 +107,31 @@
       ["Tarsiers", 0.8, 1.05], ["Proboscis Monkeys", 0.8, 1.05], ["Geladas", 0.8, 1.05], ["", 0, 0]]},
     {"file": "tribes06_iron_b.jpg", "cols": 4, "rows": 2, "variants": "Iron Blades", "units": [
       ["Colobus Monkeys", 0.8, 1.05], ["Marmosets", 0.8, 1.05], ["Snub-nosed Monkeys", 0.8, 1.05], ["Uakaris", 0.8, 1.05],
-      ["Hanuman Langurs", 0.8, 1.05], ["Drills", 0.8, 1.05], ["Squirrel Monkeys", 0.8, 1.05], ["", 0, 0]]}
+      ["Hanuman Langurs", 0.8, 1.05], ["Drills", 0.8, 1.05], ["Squirrel Monkeys", 0.8, 1.05], ["", 0, 0]]},
+    {"file": "tribes07_bronze.jpg", "cols": 7, "rows": 2, "scale": 0.72, "variants": "Bronze Phalanx", "units": [
+      ["Ring-tailed Lemurs", 0.82, 1.05], ["Mandrills", 0.82, 1.05], ["Howler Monkeys", 0.82, 1.05], ["Spider Monkeys", 0.82, 1.05],
+      ["Tarsiers", 0.82, 1.05], ["Proboscis Monkeys", 0.82, 1.05], ["Geladas", 0.82, 1.05], ["Colobus Monkeys", 0.82, 1.05],
+      ["Marmosets", 0.82, 1.05], ["Snub-nosed Monkeys", 0.82, 1.05], ["Uakaris", 0.82, 1.05], ["Hanuman Langurs", 0.82, 1.05],
+      ["Drills", 0.82, 1.05], ["Squirrel Monkeys", 0.82, 1.05]]},
+    {"file": "tribes08_riflemen.jpg", "cols": 7, "rows": 2, "scale": 0.72, "variants": "Riflemen", "units": [
+      ["Ring-tailed Lemurs", 0.82, 1.05], ["Mandrills", 0.82, 1.05], ["Howler Monkeys", 0.82, 1.05], ["Spider Monkeys", 0.82, 1.05],
+      ["Tarsiers", 0.82, 1.05], ["Proboscis Monkeys", 0.82, 1.05], ["Geladas", 0.82, 1.05], ["Colobus Monkeys", 0.82, 1.05],
+      ["Marmosets", 0.82, 1.05], ["Snub-nosed Monkeys", 0.82, 1.05], ["Uakaris", 0.82, 1.05], ["Hanuman Langurs", 0.82, 1.05],
+      ["Drills", 0.82, 1.05], ["Squirrel Monkeys", 0.82, 1.05]]},
+    {"file": "tribes09_infantry.jpg", "cols": 7, "rows": 2, "scale": 0.72, "variants": "Infantry", "units": [
+      ["Ring-tailed Lemurs", 0.82, 1.05], ["Mandrills", 0.82, 1.05], ["Howler Monkeys", 0.82, 1.05], ["Spider Monkeys", 0.82, 1.05],
+      ["Tarsiers", 0.82, 1.05], ["Proboscis Monkeys", 0.82, 1.05], ["Geladas", 0.82, 1.05], ["Colobus Monkeys", 0.82, 1.05],
+      ["Marmosets", 0.82, 1.05], ["Snub-nosed Monkeys", 0.82, 1.05], ["Uakaris", 0.82, 1.05], ["Hanuman Langurs", 0.82, 1.05],
+      ["Drills", 0.82, 1.05], ["Squirrel Monkeys", 0.82, 1.05]]},
+    {"file": "tribes10_salvaged.jpg", "cols": 7, "rows": 2, "scale": 0.72, "variants": "Salvaged Rifles", "units": [
+      ["Ring-tailed Lemurs", 0.82, 1.05], ["Mandrills", 0.82, 1.05], ["Howler Monkeys", 0.82, 1.05], ["Spider Monkeys", 0.82, 1.05],
+      ["Tarsiers", 0.82, 1.05], ["Proboscis Monkeys", 0.82, 1.05], ["Geladas", 0.82, 1.05], ["Colobus Monkeys", 0.82, 1.05],
+      ["Marmosets", 0.82, 1.05], ["Snub-nosed Monkeys", 0.82, 1.05], ["Uakaris", 0.82, 1.05], ["Hanuman Langurs", 0.82, 1.05],
+      ["Drills", 0.82, 1.05], ["Squirrel Monkeys", 0.82, 1.05]]},
+    {"file": "tribes11_riders.jpg", "cols": 5, "rows": 3, "scale": 1, "variants": "Beast Riders", "units": [
+      ["Ring-tailed Lemurs", 0.86, 1.3], ["Mandrills", 0.86, 1.3], ["Howler Monkeys", 0.86, 1.3], ["Spider Monkeys", 0.86, 1.3],
+      ["Tarsiers", 0.86, 1.3], ["Proboscis Monkeys", 0.86, 1.3], ["Geladas", 0.86, 1.3], ["Colobus Monkeys", 0.86, 1.3],
+      ["Marmosets", 0.86, 1.3], ["Snub-nosed Monkeys", 0.86, 1.3], ["Uakaris", 0.86, 1.3], ["Hanuman Langurs", 0.86, 1.3],
+      ["Drills", 0.86, 1.3], ["Squirrel Monkeys", 0.86, 1.3], ["", 0, 0]]}
   ]
 }
