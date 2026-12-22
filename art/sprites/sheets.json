@@ -18,6 +18,9 @@
       ["Salvaged Rifles", 0.94, 1.05], ["Bombard", 0.9, 1.4], ["Riflemen", 0.94, 1.0]]},
     {"file": "sheet06_modern.jpg", "cols": 3, "rows": 2, "units": [
       ["Field Guns", 0.9, 1.4], ["Infantry", 0.94, 1.0], ["Rebuilt Tanks", 1.0, 1.45],
-      ["Exo-Primates", 1.1, 1.15], ["Nuclear Warhead", 1.1, 0.9], ["Rogue Machines", 1.05, 1.3]]}
+      ["Exo-Primates", 1.1, 1.15], ["Nuclear Warhead", 1.1, 0.9], ["Rogue Machines", 1.05, 1.3]]},
+    {"file": "sheet07_sail.jpg", "cols": 3, "rows": 2, "units": [
+      ["Dugout Canoe", 0.85, 1.2], ["War Galley", 0.96, 1.4], ["Archer Galley", 0.94, 1.35],
+      ["Caravel", 1.0, 1.3], ["Frigate", 1.06, 1.4], ["Ironclad", 0.95, 1.4]]}
   ]
 }

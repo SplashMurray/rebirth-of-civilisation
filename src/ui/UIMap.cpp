@@ -563,6 +563,7 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
         if (u.band == 0) {
             // its flag, as in Civ: a small badge in its owner's colour with the icon of its kind, above its left shoulder
             int fr = std::max(8, r * (sprite ? 50 : 60) / 100), fx = sprite ? sx - r * 122 / 100 : sx - r + fr / 2, fy = sprite ? sy - r * 70 / 100 : sy - r - fr / 3;
+            if (sprite && d.naval()) fx = sx + r * 125 / 100;  // over the bow, clear of the sails
             if (d.civilian()) {
                 int sh[10] = {fx - fr - 1, fy - fr, fx + fr + 1, fy - fr, fx + fr + 1, fy + fr / 4, fx, fy + fr + 3, fx - fr - 1, fy + fr / 4};
                 if (d.cls == UnitClass::Great) cv->fillPolyGrad(sh, 5, rgb(255, 236, 150), 255, rgb(170, 118, 30), 255, fx, fy - fr, fx, fy + fr + 3);
@@ -630,8 +631,9 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
     }
     if (mark && r >= 9) {
         int ms = std::max(9, r * 6 / 10);
-        cv->fillCircle(sx + r, sy - r, ms * 6 / 10 + 1, rgb(20, 20, 24));
-        cv->text(sx + r, sy - r - ms / 2 - 1, mark, ms, rgb(255, 230, 120), AL_CENTER, true);
+        int mx = d.naval() && painted && r >= 11 && sprites.find(u.type) ? sx - r : sx + r;  // a painted ship has its flag on the right
+        cv->fillCircle(mx, sy - r, ms * 6 / 10 + 1, rgb(20, 20, 24));
+        cv->text(mx, sy - r - ms / 2 - 1, mark, ms, rgb(255, 230, 120), AL_CENTER, true);
     }
 }
 

@@ -467,8 +467,12 @@ bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stri
     bool feral = d.primate == -2 && d.cls != UnitClass::Great;
     if (d.air()) {
         cv->glowEllipse(p.X(0.1), p.Y(1.15), p.L(0.8), p.L(0.18), rgb(0, 0, 0), 90);
-    } else if (d.naval()) baseRing(p, cc, true);
-    else {
+    } else if (d.naval()) {  // foam round the hull, and the water under it in its owner's colour
+        double b = s->base;
+        cv->glowEllipse(p.X(0), p.Y(0.5), p.L(b + 0.3), p.L(0.62), rgb(235, 248, 255), 150);
+        cv->fillEllipseA(p.X(0), p.Y(0.52), p.L(b), p.L(0.44), lighten(cc, 0.45f), 190);
+        cv->fillEllipseA(p.X(0), p.Y(0.52), p.L(b - 0.07), p.L(0.39), darken(cc, 0.85f), 200);
+    } else {
         Color ring = feral ? rgb(120, 120, 120) : cc;
         double b = 0.98 * s->base;
         cv->glowEllipse(p.X(0), p.Y(-0.3), p.L(1.0 * s->base), p.L(1.35), rgb(255, 250, 230), 70);  // a soft light behind, so dark fur shows on dark ground
@@ -484,7 +488,7 @@ bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stri
     const Sprites::Image& im = sprites.painted(type, cc, w, h, key);
     if (im.argb.empty()) return false;
     double hop = stride > 0 ? r * 0.12 : 0;  // a bob in its step
-    cv->image(key, im.argb.data(), w, h, sx - s->footX * k, sy + (d.air() ? 0.35 : 0.9) * r - s->footY * k - hop);
+    cv->image(key, im.argb.data(), w, h, sx - (d.naval() ? s->w / 2.0 : s->footX) * k, sy + (d.air() ? 0.35 : 0.9) * r - s->footY * k - hop);
     return true;
 }
 
