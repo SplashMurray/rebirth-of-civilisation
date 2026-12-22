@@ -21,16 +21,21 @@ public:
     bool open(const std::string& dir);
     bool empty() const { return byUnit.empty(); }
     int count() const { return (int)byUnit.size(); }
-    Sprite* find(int unitType);      // nullptr: this unit has no sprite (or its file is missing or damaged)
+    // The sprite for a unit of this people (an index into g_primates; -1 = no matter whose): their own if there is one, or the
+    // one everybody shares. nullptr: the unit has no sprite (or its file is missing or damaged)
+    Sprite* find(int unitType, int people = -1);
+    bool has(int unitType, int people) const { return byUnit.count(id(unitType, people)) > 0; }  // is there one for just this people?
 
     struct Image { int w = 0, h = 0; std::vector<uint32_t> argb; };  // premultiplied
     // The sprite with its cloth in the owner's colour, w x h pixels. Kept, so asking again is cheap.
-    const Image& painted(int unitType, Color cloth, int w, int h, uint64_t& key);
+    const Image& painted(int unitType, int people, Color cloth, int w, int h, uint64_t& key);
 
     static bool decodeQoi(const std::vector<uint8_t>& data, int& w, int& h, std::vector<uint8_t>& rgba);
 
 private:
+    static int id(int unitType, int people) { return unitType | (people + 1) << 10; }
+    Sprite* read(int id);
     std::string dir;
-    std::unordered_map<int, Sprite> byUnit;
+    std::unordered_map<int, Sprite> byUnit;  // by id()
     std::unordered_map<uint64_t, Image> cache;
 };

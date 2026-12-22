@@ -15,9 +15,11 @@ int main(int argc, char** argv) {
     for (std::string l; std::getline(f, l);) if (!l.empty()) listed++;
     Sprites sp;
     check(sp.open(dir) && sp.count() == listed && listed > 0, "every sprite in the list belongs to a unit, once");
-    for (size_t u = 0; u < g_units.size(); u++) {
-        auto* s = sp.find((int)u);
+    for (size_t u = 0; u < g_units.size(); u++) for (int people = -1; people < (int)g_primates.size(); people++) {
+        if (!sp.has((int)u, people)) continue;
+        auto* s = sp.find((int)u, people);
         if (!s) continue;
+        check(people < 0 || s != sp.find((int)u), g_units[u].name + ": a people's own sprite is not used");
         listed--;
         check(s->footX > 0 && s->footX < s->w && s->footY > 0 && s->footY <= s->h, g_units[u].name + ": feet outside the picture");
         uint64_t kr = 0, kb = 0;
@@ -33,8 +35,8 @@ int main(int argc, char** argv) {
             }
         };
         long r1 = 0, b1 = 0, r2 = 0, b2 = 0;
-        sum(sp.painted((int)u, rgb(230, 20, 20), 60, 70, kr), r1, b1);
-        sum(sp.painted((int)u, rgb(20, 20, 230), 60, 70, kb), r2, b2);
+        sum(sp.painted((int)u, people, rgb(230, 20, 20), 60, 70, kr), r1, b1);
+        sum(sp.painted((int)u, people, rgb(20, 20, 230), 60, 70, kb), r2, b2);
         red = r1 - r2; blue = b2 - b1;
         bool wild = g_units[u].primate == -2;
         check(kr != kb && solid > 1000 && (wild || (red > 3000 && blue > 3000)), g_units[u].name + ": does not show its owner's colour");

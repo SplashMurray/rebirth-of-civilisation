@@ -56,3 +56,11 @@ great_merchant.qoi|Great Merchant|1.0|1.1|155|287
 great_storyteller.qoi|Great Storyteller|1.0|1.1|118|289
 great_warleader.qoi|Great Warleader|1.02|1.15|180|317
 the_last_human.qoi|The Last Human|0.68|1.0|68|436
+warband_chimpanzee.qoi|Warband|0.8|1.05|131|352|Chimpanzee
+warband_bonobo.qoi|Warband|0.8|1.0|127|352|Bonobo
+warband_orangutan.qoi|Warband|0.8|1.1|149|352|Orangutan
+warband_gorilla.qoi|Warband|0.82|1.15|157|359|Gorilla
+warband_baboon.qoi|Warband|0.8|1.05|117|354|Baboon
+warband_capuchin.qoi|Warband|0.8|0.95|94|317|Capuchin
+warband_gibbon.qoi|Warband|0.8|1.0|133|355|Gibbon
+warband_japanese_macaque.qoi|Warband|0.8|1.05|126|352|Japanese Macaque

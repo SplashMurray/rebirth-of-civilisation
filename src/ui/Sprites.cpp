@@ -35,13 +35,23 @@ bool Sprites::open(const std::string& d) {
         s.base = std::clamp(std::atof(f[3].c_str()), 0.2, 4.0);
         s.footX = std::atoi(f[4].c_str());
         s.footY = std::atoi(f[5].c_str());
-        for (size_t u = 0; u < g_units.size(); u++) if (g_units[u].name == f[1]) byUnit[(int)u] = s;
+        int people = -1;  // the seventh field, if any: the one people it is for
+        if (f.size() > 6) {
+            for (size_t k = 0; k < g_primates.size(); k++) if (g_primates[k].name == f[6]) people = (int)k;
+            if (people < 0) continue;
+        }
+        for (size_t u = 0; u < g_units.size(); u++) if (g_units[u].name == f[1]) byUnit[id((int)u, people)] = s;
     }
     return !byUnit.empty();
 }
 
-Sprites::Sprite* Sprites::find(int type) {
-    auto it = byUnit.find(type);
+Sprites::Sprite* Sprites::find(int type, int people) {
+    if (people >= 0) if (Sprite* own = read(id(type, people))) return own;
+    return read(id(type, -1));
+}
+
+Sprites::Sprite* Sprites::read(int which) {
+    auto it = byUnit.find(which);
     if (it == byUnit.end()) return nullptr;
     Sprite& s = it->second;
     if (!s.tried) {
@@ -119,13 +129,14 @@ Weights weights(int from, int to) {
 }
 }  // namespace
 
-const Sprites::Image& Sprites::painted(int type, Color c, int w, int h, uint64_t& key) {
-    key = (uint64_t)type << 48 | (uint64_t)c.r << 40 | (uint64_t)c.g << 32 | (uint64_t)c.b << 24 | (uint64_t)(w & 4095) << 12 | (uint64_t)(h & 4095);
+const Sprites::Image& Sprites::painted(int type, int people, Color c, int w, int h, uint64_t& key) {
+    if (people >= 0 && !has(type, people)) people = -1;
+    key = (uint64_t)id(type, people) << 48 | (uint64_t)c.r << 40 | (uint64_t)c.g << 32 | (uint64_t)c.b << 24 | (uint64_t)(w & 4095) << 12 | (uint64_t)(h & 4095);
     auto it = cache.find(key);
     if (it != cache.end()) return it->second;
     if (cache.size() > 1500) cache.clear();  // many zoom levels visited: start afresh
     Image& im = cache[key];
-    Sprite* s = find(type);
+    Sprite* s = find(type, people);
     if (!s || w <= 0 || h <= 0) return im;
     im.w = w;
     im.h = h;

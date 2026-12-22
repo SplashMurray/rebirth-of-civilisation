@@ -459,7 +459,8 @@ bool GameUI::unitHasFigure(int type) const { return artOf(type) != A_GENERIC; }
 // The unit's painted sprite, standing on its ring: a chimpanzee is 2.5r tall. False if there is none for this unit.
 bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stride) {
     if (!painted) return false;
-    Sprites::Sprite* s = sprites.find(type);
+    int people = owner >= 0 && owner < (int)game->civs.size() ? game->civs[owner].primate : -1;
+    Sprites::Sprite* s = sprites.find(type, people);
     if (!s) return false;
     const UnitDef& d = g_units[type];
     Color cc = owner >= 0 && owner < (int)game->civs.size() ? civColor(owner) : rgb(160, 160, 160);
@@ -486,7 +487,7 @@ bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stri
     double k = 2.5 * r / 235.0 * s->size;  // 235: a standing chimpanzee in the sprite files
     int w = std::max(1, (int)std::lround(s->w * k * px)), h = std::max(1, (int)std::lround(s->h * k * px));
     uint64_t key;
-    const Sprites::Image& im = sprites.painted(type, cc, w, h, key);
+    const Sprites::Image& im = sprites.painted(type, people, cc, w, h, key);
     if (im.argb.empty()) return false;
     double hop = stride > 0 ? r * 0.12 : 0;  // a bob in its step
     cv->image(key, im.argb.data(), w, h, sx - (d.naval() || d.air() ? s->w / 2.0 : s->footX) * k,

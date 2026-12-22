@@ -1,5 +1,5 @@
 {
-  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out.",
+  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates).",
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
       ["Roaming Band", 0.86, 1.35], ["Elder Troop", 0.96, 1.05], ["Gatherer", 0.96, 1.0],
@@ -31,6 +31,9 @@
     {"file": "sheet10_great.jpg", "cols": 3, "rows": 2, "units": [
       ["Great Thinker", 1.0, 1.05], ["Great Artisan", 1.0, 1.1], ["Great Merchant", 1.0, 1.1],
       ["Great Storyteller", 1.0, 1.1], ["Great Warleader", 1.02, 1.15], ["", 0, 0]]},
-    {"file": "sheet10b_last_human.jpg", "cols": 1, "rows": 1, "units": [["The Last Human", 0.68, 1.0]]}
+    {"file": "sheet10b_last_human.jpg", "cols": 1, "rows": 1, "units": [["The Last Human", 0.68, 1.0]]},
+    {"file": "species01_warband.jpg", "cols": 4, "rows": 2, "variants": "Warband", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]}
   ]
 }

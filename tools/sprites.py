@@ -6,6 +6,7 @@ For every unit in art/sprites/sheets.json this writes <unit>.qoi, twice as wide 
 unit with a clear background and its magenta cloth turned to grey light and shade; on the right, in red, how much
 of each pixel is cloth. The game paints that part in the owner's colour. sprites.txt lists them:
     file|unit|size|base width|foot x|foot y      (the last two in pixels of the picture)
+    ... and |people at the end if the picture is for one people only (a "variants" sheet: one unit as each people)
 
 Usage: tools/sprites.py [preview.png]          Needs Python 3 with numpy, scipy and Pillow.
 SPDX-License-Identifier: MIT
@@ -92,6 +93,9 @@ def main():
         for u, (name, size, base, *least) in enumerate(sheet["units"]):
             if not name:
                 continue
+            people = ""
+            if "variants" in sheet:
+                people, name = name, sheet["variants"]
             mine = ndimage.binary_dilation(cell[lab] == u, iterations=3)
             ys, xs = np.where(mine)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -111,11 +115,11 @@ def main():
             low = pa[int(h * 0.8):]                       # where the feet are
             foot = (low.sum(0) * np.arange(w)).sum() / low.sum()
             foot = 0.6 * foot + 0.4 * w / 2
-            file = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") + ".qoi"
+            file = re.sub(r"[^a-z0-9]+", "_", f"{name} {people}".lower()).strip("_") + ".qoi"
             data = qoi(px)
             open(os.path.join(OUT, file), "wb").write(data)
-            lines.append(f"{file}|{name}|{size}|{base}|{foot:.0f}|{h - 6}")
-            print(f"{name:20s} {w}x{h}  cloth {100 * (un(pm) > .5).sum() / (pa > .5).sum():.0f}%  {len(data) // 1024} KB")
+            lines.append(f"{file}|{name}|{size}|{base}|{foot:.0f}|{h - 6}" + (f"|{people}" if people else ""))
+            print(f"{name + ' ' + people:28s} {w}x{h}  cloth {100 * (un(pm) > .5).sum() / (pa > .5).sum():.0f}%  {len(data) // 1024} KB")
             previews.append(Image.fromarray(px[:, :w], "RGBA"))
     open(os.path.join(OUT, "sprites.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     if len(sys.argv) > 1:
