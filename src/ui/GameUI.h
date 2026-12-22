@@ -262,6 +262,7 @@ private:
     void drawTile(int x, int y, int sx, int sy, bool visible);
     void drawTileGround(int x, int y, int sx, int sy);
     void drawPortrait(int primate, int cx, int cy, int r, Color ring);
+    void drawLeaderLarge(int civ, int x, int y, int w, int h);  // a big portrait in the middle of this space, if there is room
     void drawTitleScene();
     void drawFireball(int sx, int sy, int r, double k, int alpha = 255);
     void drawMushroom(int sx, int sy, int big, int rise, int ms, int alpha = 255);

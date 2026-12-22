@@ -118,6 +118,17 @@ void GameUI::drawPortrait(int primate, int cx, int cy, int r, Color ring) {
     cv->glowEllipse(cx - r / 4, cy - r / 2, r / 2, r / 4, rgb(255, 255, 255), 60);  // glassy sheen on the medallion
 }
 
+void GameUI::drawLeaderLarge(int civ, int x, int y, int w, int h) {
+    const Civ& o = game->civs[civ];
+    int r = std::min({150, (w - 16) / 2, (h - 16) / 2});
+    if (r < 44 || o.primate < 0) return;
+    int cx = x + w / 2, cy = y + h / 2;
+    cv->glowEllipse(cx, cy, r * 13 / 10, r * 13 / 10, civColor(civ), 60);
+    cv->fillCircleA(cx + 2, cy + 4, r + 5, rgb(0, 0, 0), 110);
+    cv->fillCircleGrad(cx, cy, r + 4, rgb(250, 232, 180), 255, rgb(96, 72, 40), 255, cx - r / 2, cy - r / 2);  // a broader bronze rim
+    drawPortrait(o.primate, cx, cy, r, civColor(civ));
+}
+
 // The title screen: a ruined city at sunset under a distant mushroom cloud, seen from the jungle.
 void GameUI::drawTitleScene() {
     double t = animMs / 1000.0;

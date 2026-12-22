@@ -14,7 +14,7 @@ grep -v '^wrote' "$tmp/log.txt" || true
 
 # the pictures the README shows (the screenshot tool renders a few more, to check the interface)
 shots="01_title 02_setup 04_start_map 05_roaming_band 06_nuke_anim 07b_first_settlement 10_tech_tree 11b_evolution_mid
-13_city_midgame 16_lategame 19_naval 20_diplomacy 22_combat 24_trade_routes 26_rivers 30_tribes 33_tutorial
+13_city_midgame 16_lategame 19_naval 20_diplomacy 20b_negotiate 22_combat 24_trade_routes 26_rivers 30_tribes 33_tutorial
 34_advisors 36_empire 41_religion 42_council 44_timeline 44b_timeline_graphs 45_palace 46_saves"
 for s in $shots; do
     if [ -f "$tmp/$s.svg" ]; then

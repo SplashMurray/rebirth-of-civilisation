@@ -1,5 +1,5 @@
 {
-  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates or g_tribes). \"scale\" shrinks what is kept of a sheet with narrow cells.",
+  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates or g_tribes). \"scale\" changes how much is kept of a sheet: less for narrow cells, more for the large portraits.",
   "flag right": ["Stone Thrower", "Missionary", "Exo-Primates", "Great Artisan", "Great Merchant", "Siege Sling"],
   "flag left": ["Archer Galley"],
   "sheets": [
@@ -186,7 +186,7 @@
     {"file": "species33_fighter.jpg", "cols": 4, "rows": 2, "variants": "Salvaged Fighter", "units": [
       ["Chimpanzee", 0.86, 1.0], ["Bonobo", 0.86, 1.0], ["Orangutan", 0.86, 1.0], ["Gorilla", 0.86, 1.0],
       ["Baboon", 0.86, 1.0], ["Capuchin", 0.86, 1.0], ["Gibbon", 0.86, 1.0], ["Japanese Macaque", 0.86, 1.0]]},
-    {"file": "leaders.jpg", "cols": 4, "rows": 2, "variants": "Leader", "units": [
+    {"file": "leaders.jpg", "cols": 4, "rows": 2, "scale": 1.7, "variants": "Leader", "units": [
       ["Chimpanzee", 1.0, 1.0], ["Bonobo", 1.0, 1.0], ["Orangutan", 1.0, 1.0], ["Gorilla", 1.0, 1.0],
       ["Baboon", 1.0, 1.0, 1], ["Capuchin", 1.0, 1.0], ["Gibbon", 1.0, 1.0], ["Japanese Macaque", 1.0, 1.0]]}
   ]

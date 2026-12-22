@@ -1972,8 +1972,10 @@ void GameUI::renderDiplomacy() {
         auto cc = [](int v) { return v >= 10 ? rgb(240, 130, 100) : v <= -10 ? rgb(130, 210, 140) : C_DIM; };
         std::string t1 = "Their conduct: " + g.conductName(c), t2 = "Yours: " + g.conductName(p);
         cv->text(dx, y, t1, 12, cc(o.conduct), AL_LEFT, true);
-        cv->text(dx + dw / 2, y, t2, 12, cc(g.civs[p].conduct), AL_LEFT, true);
-        hot(dx, y - 2, dw, 16, nullptr,
+        bool stack = cv->textWidth(t1, 12, true) > dw / 2 - 12;  // a narrow window: one under the other
+        if (stack) y += 16;
+        cv->text(stack ? dx : dx + dw / 2, y, t2, 12, cc(g.civs[p].conduct), AL_LEFT, true);
+        hot(dx, y - (stack ? 18 : 2), dw, stack ? 32 : 16, nullptr,
             "War conduct runs from -100 (peacekeeper) to +100 (warmonger), and every people's opinion of you follows it. Wars with a just cause "
             "(reclaiming your cities, liberating others', defending a friend, enforcing sanctions) count for peace; wars without one, and harsh "
             "treatment of conquered peoples, count for war. Taking back your own cities and liberating others' are the surest way to be seen "
@@ -2042,6 +2044,7 @@ void GameUI::renderDiplomacy() {
     y = textBlock(dx, y, dw, "Could trade you: " + (res.empty() ? std::string("nothing you lack") : res), 12, C_DIM, 3) + 10;
     // actions
     int by = py + ph - 56, bx = dx;
+    drawLeaderLarge(c, dx, y, dw, by - 22 - y);
     bool war = g.civs[p].war[c];
     button(bx, by, 150, 38, "Negotiate", true, [this, c] { openTrade(c); }, "Propose a deal: gold, resources, treaties, pacts", rgb(50, 80, 120), 15);
     bx += 160;
@@ -2446,6 +2449,7 @@ void GameUI::renderTrade() {
             }, valid ? m.tip : why, m.kind);
             y += 38;
         }
+        drawLeaderLarge(c, x, y, w, top + ph - 160 - y);
     }
     // their reaction
     int ry = py + ph - 96;

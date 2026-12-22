@@ -229,6 +229,11 @@ static int run() {
     clean(ui);
     ui.overlay = GameUI::OV_DIPLO;
     shot(ui, "20_diplomacy");
+    ui.openTrade(ui.diploSel);
+    shot(ui, "20b_negotiate");
+    shot(ui, "20c_negotiate_small", 1100, 640);
+    ui.overlay = GameUI::OV_DIPLO;
+    shot(ui, "20d_diplomacy_small", 1100, 640);
     ui.overlay = GameUI::OV_TRIBES;
     shot(ui, "30_tribes");
     ui.overlay = GameUI::OV_ADVISORS;

@@ -138,7 +138,7 @@ Four victories: **Rebirth** (science), **Domination**, **Cultural** and **Score*
 | ![The tutorial](docs/screenshots/33_tutorial.png) | ![Map types and sea levels](docs/screenshots/39_map_types.png) |
 | ![The end-of-game timeline](docs/screenshots/44_timeline.png) | ![Power graphs](docs/screenshots/44b_timeline_graphs.png) |
 | ![The palace](docs/screenshots/45_palace.png) | ![Saved games](docs/screenshots/46_saves.png) |
-| ![Late game](docs/screenshots/16_lategame.png) | |
+| ![Late game](docs/screenshots/16_lategame.png) | ![Negotiating a deal](docs/screenshots/20b_negotiate.png) |
 
 ## Building from source
 
