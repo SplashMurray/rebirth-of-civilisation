@@ -64,3 +64,11 @@ warband_baboon.qoi|Warband|0.8|1.05|117|354|Baboon
 warband_capuchin.qoi|Warband|0.8|0.95|94|317|Capuchin
 warband_gibbon.qoi|Warband|0.8|1.0|133|355|Gibbon
 warband_japanese_macaque.qoi|Warband|0.8|1.05|126|352|Japanese Macaque
+spear_troop_chimpanzee.qoi|Spear Troop|0.8|1.05|117|347|Chimpanzee
+spear_troop_bonobo.qoi|Spear Troop|0.8|1.0|109|347|Bonobo
+spear_troop_orangutan.qoi|Spear Troop|0.8|1.1|135|347|Orangutan
+spear_troop_gorilla.qoi|Spear Troop|0.82|1.15|136|347|Gorilla
+spear_troop_baboon.qoi|Spear Troop|0.8|1.05|118|349|Baboon
+spear_troop_capuchin.qoi|Spear Troop|0.8|0.95|103|334|Capuchin
+spear_troop_gibbon.qoi|Spear Troop|0.8|1.0|118|346|Gibbon
+spear_troop_japanese_macaque.qoi|Spear Troop|0.8|1.05|119|347|Japanese Macaque

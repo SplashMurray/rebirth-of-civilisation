@@ -34,6 +34,9 @@
     {"file": "sheet10b_last_human.jpg", "cols": 1, "rows": 1, "units": [["The Last Human", 0.68, 1.0]]},
     {"file": "species01_warband.jpg", "cols": 4, "rows": 2, "variants": "Warband", "units": [
       ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species02_spear.jpg", "cols": 4, "rows": 2, "variants": "Spear Troop", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
       ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]}
   ]
 }
