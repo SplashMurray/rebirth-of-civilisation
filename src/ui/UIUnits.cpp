@@ -459,7 +459,7 @@ bool GameUI::unitHasFigure(int type) const { return artOf(type) != A_GENERIC; }
 // The unit's painted sprite, standing on its ring: a chimpanzee is 2.5r tall. False if there is none for this unit.
 bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stride) {
     if (!painted) return false;
-    int people = owner >= 0 && owner < (int)game->civs.size() ? game->civs[owner].primate : -1;
+    int people = owner >= 0 && owner < (int)game->civs.size() ? Sprites::peopleOf(game->civs[owner].primate, game->civs[owner].tribe) : -1;
     Sprites::Sprite* s = sprites.find(type, people);
     if (!s) return false;
     const UnitDef& d = g_units[type];

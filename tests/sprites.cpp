@@ -15,7 +15,7 @@ int main(int argc, char** argv) {
     for (std::string l; std::getline(f, l);) if (!l.empty()) listed++;
     Sprites sp;
     check(sp.open(dir) && sp.count() == listed && listed > 0, "every sprite in the list belongs to a unit, once");
-    for (size_t u = 0; u < g_units.size(); u++) for (int people = -1; people < (int)g_primates.size(); people++) {
+    for (size_t u = 0; u < g_units.size(); u++) for (int people = -1; people < Sprites::peoples(); people++) {
         if (!sp.has((int)u, people)) continue;
         auto* s = sp.find((int)u, people);
         if (!s) continue;

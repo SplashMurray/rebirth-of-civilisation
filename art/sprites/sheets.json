@@ -1,5 +1,5 @@
 {
-  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates).",
+  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates or g_tribes).",
   "flag right": ["Stone Thrower", "Missionary", "Exo-Primates"],
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
@@ -89,6 +89,24 @@
       ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
     {"file": "species19_exo.jpg", "cols": 4, "rows": 2, "variants": "Exo-Primates", "units": [
       ["Chimpanzee", 0.88, 1.16], ["Bonobo", 0.88, 1.1], ["Orangutan", 0.88, 1.21], ["Gorilla", 0.9, 1.26],
-      ["Baboon", 0.88, 1.16], ["Capuchin", 0.88, 1.04], ["Gibbon", 0.88, 1.1], ["Japanese Macaque", 0.88, 1.16]]}
+      ["Baboon", 0.88, 1.16], ["Capuchin", 0.88, 1.04], ["Gibbon", 0.88, 1.1], ["Japanese Macaque", 0.88, 1.16]]},
+    {"file": "tribes01_spear_a.jpg", "cols": 4, "rows": 2, "variants": "Spear Troop", "units": [
+      ["Ring-tailed Lemurs", 0.8, 1.05], ["Mandrills", 0.8, 1.05], ["Howler Monkeys", 0.8, 1.05], ["Spider Monkeys", 0.8, 1.05],
+      ["Tarsiers", 0.8, 1.05], ["Proboscis Monkeys", 0.8, 1.05], ["Geladas", 0.8, 1.05], ["", 0, 0]]},
+    {"file": "tribes02_spear_b.jpg", "cols": 4, "rows": 2, "variants": "Spear Troop", "units": [
+      ["Colobus Monkeys", 0.8, 1.05], ["Marmosets", 0.8, 1.05], ["Snub-nosed Monkeys", 0.8, 1.05], ["Uakaris", 0.8, 1.05],
+      ["Hanuman Langurs", 0.8, 1.05], ["Drills", 0.8, 1.05], ["Squirrel Monkeys", 0.8, 1.05], ["", 0, 0]]},
+    {"file": "tribes03_warband_a.jpg", "cols": 4, "rows": 2, "variants": "Warband", "units": [
+      ["Ring-tailed Lemurs", 0.8, 1.05], ["Mandrills", 0.8, 1.05], ["Howler Monkeys", 0.8, 1.05], ["Spider Monkeys", 0.8, 1.05],
+      ["Tarsiers", 0.8, 1.05], ["Proboscis Monkeys", 0.8, 1.05], ["Geladas", 0.8, 1.05], ["", 0, 0]]},
+    {"file": "tribes04_warband_b.jpg", "cols": 4, "rows": 2, "variants": "Warband", "units": [
+      ["Colobus Monkeys", 0.8, 1.05], ["Marmosets", 0.8, 1.05], ["Snub-nosed Monkeys", 0.8, 1.05], ["Uakaris", 0.8, 1.05],
+      ["Hanuman Langurs", 0.8, 1.05], ["Drills", 0.8, 1.05], ["Squirrel Monkeys", 0.8, 1.05], ["", 0, 0]]},
+    {"file": "tribes05_iron_a.jpg", "cols": 4, "rows": 2, "variants": "Iron Blades", "units": [
+      ["Ring-tailed Lemurs", 0.8, 1.05], ["Mandrills", 0.8, 1.05], ["Howler Monkeys", 0.8, 1.05], ["Spider Monkeys", 0.8, 1.05],
+      ["Tarsiers", 0.8, 1.05], ["Proboscis Monkeys", 0.8, 1.05], ["Geladas", 0.8, 1.05], ["", 0, 0]]},
+    {"file": "tribes06_iron_b.jpg", "cols": 4, "rows": 2, "variants": "Iron Blades", "units": [
+      ["Colobus Monkeys", 0.8, 1.05], ["Marmosets", 0.8, 1.05], ["Snub-nosed Monkeys", 0.8, 1.05], ["Uakaris", 0.8, 1.05],
+      ["Hanuman Langurs", 0.8, 1.05], ["Drills", 0.8, 1.05], ["Squirrel Monkeys", 0.8, 1.05], ["", 0, 0]]}
   ]
 }

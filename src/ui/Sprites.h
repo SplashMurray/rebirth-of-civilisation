@@ -22,7 +22,10 @@ public:
     bool open(const std::string& dir);
     bool empty() const { return byUnit.empty(); }
     int count() const { return (int)byUnit.size(); }
-    // The sprite for a unit of this people (an index into g_primates; -1 = no matter whose): their own if there is one, or the
+    // Whose sprites a civ uses: an index into g_primates, or for a minor tribe g_primates.size() + its index into g_tribes; -1 = neither
+    static int peopleOf(int primate, int tribe) { return primate >= 0 ? primate : tribe >= 0 ? (int)g_primates.size() + tribe : -1; }
+    static int peoples() { return (int)(g_primates.size() + g_tribes.size()); }
+    // The sprite for a unit of this people (as above; -1 = no matter whose): their own if there is one, or the
     // one everybody shares. nullptr: the unit has no sprite (or its file is missing or damaged)
     Sprite* find(int unitType, int people = -1);
     bool has(int unitType, int people) const { return byUnit.count(id(unitType, people)) > 0; }  // is there one for just this people?

@@ -208,3 +208,45 @@ exo_primates_baboon.qoi|Exo-Primates|0.88|1.16|127|319|Baboon|right
 exo_primates_capuchin.qoi|Exo-Primates|0.88|1.04|92|276|Capuchin|right
 exo_primates_gibbon.qoi|Exo-Primates|0.88|1.1|113|317|Gibbon|right
 exo_primates_japanese_macaque.qoi|Exo-Primates|0.88|1.16|112|313|Japanese Macaque|right
+spear_troop_ring_tailed_lemurs.qoi|Spear Troop|0.8|1.05|139|347|Ring-tailed Lemurs
+spear_troop_mandrills.qoi|Spear Troop|0.8|1.05|111|347|Mandrills
+spear_troop_howler_monkeys.qoi|Spear Troop|0.8|1.05|145|346|Howler Monkeys
+spear_troop_spider_monkeys.qoi|Spear Troop|0.8|1.05|144|347|Spider Monkeys
+spear_troop_tarsiers.qoi|Spear Troop|0.8|1.05|136|342|Tarsiers
+spear_troop_proboscis_monkeys.qoi|Spear Troop|0.8|1.05|125|334|Proboscis Monkeys
+spear_troop_geladas.qoi|Spear Troop|0.8|1.05|122|346|Geladas
+spear_troop_colobus_monkeys.qoi|Spear Troop|0.8|1.05|140|347|Colobus Monkeys
+spear_troop_marmosets.qoi|Spear Troop|0.8|1.05|136|346|Marmosets
+spear_troop_snub_nosed_monkeys.qoi|Spear Troop|0.8|1.05|146|347|Snub-nosed Monkeys
+spear_troop_uakaris.qoi|Spear Troop|0.8|1.05|126|348|Uakaris
+spear_troop_hanuman_langurs.qoi|Spear Troop|0.8|1.05|143|341|Hanuman Langurs
+spear_troop_drills.qoi|Spear Troop|0.8|1.05|133|350|Drills
+spear_troop_squirrel_monkeys.qoi|Spear Troop|0.8|1.05|139|346|Squirrel Monkeys
+warband_ring_tailed_lemurs.qoi|Warband|0.8|1.05|148|352|Ring-tailed Lemurs
+warband_mandrills.qoi|Warband|0.8|1.05|134|352|Mandrills
+warband_howler_monkeys.qoi|Warband|0.8|1.05|149|353|Howler Monkeys
+warband_spider_monkeys.qoi|Warband|0.8|1.05|150|355|Spider Monkeys
+warband_tarsiers.qoi|Warband|0.8|1.05|131|355|Tarsiers
+warband_proboscis_monkeys.qoi|Warband|0.8|1.05|122|318|Proboscis Monkeys
+warband_geladas.qoi|Warband|0.8|1.05|127|355|Geladas
+warband_colobus_monkeys.qoi|Warband|0.8|1.05|148|352|Colobus Monkeys
+warband_marmosets.qoi|Warband|0.8|1.05|142|352|Marmosets
+warband_snub_nosed_monkeys.qoi|Warband|0.8|1.05|149|353|Snub-nosed Monkeys
+warband_uakaris.qoi|Warband|0.8|1.05|140|356|Uakaris
+warband_hanuman_langurs.qoi|Warband|0.8|1.05|141|356|Hanuman Langurs
+warband_drills.qoi|Warband|0.8|1.05|159|364|Drills
+warband_squirrel_monkeys.qoi|Warband|0.8|1.05|139|355|Squirrel Monkeys
+iron_blades_ring_tailed_lemurs.qoi|Iron Blades|0.8|1.05|153|306|Ring-tailed Lemurs
+iron_blades_mandrills.qoi|Iron Blades|0.8|1.05|118|319|Mandrills
+iron_blades_howler_monkeys.qoi|Iron Blades|0.8|1.05|148|309|Howler Monkeys
+iron_blades_spider_monkeys.qoi|Iron Blades|0.8|1.05|153|313|Spider Monkeys
+iron_blades_tarsiers.qoi|Iron Blades|0.8|1.05|137|286|Tarsiers
+iron_blades_proboscis_monkeys.qoi|Iron Blades|0.8|1.05|128|285|Proboscis Monkeys
+iron_blades_geladas.qoi|Iron Blades|0.8|1.05|128|323|Geladas
+iron_blades_colobus_monkeys.qoi|Iron Blades|0.8|1.05|154|306|Colobus Monkeys
+iron_blades_marmosets.qoi|Iron Blades|0.8|1.05|150|299|Marmosets
+iron_blades_snub_nosed_monkeys.qoi|Iron Blades|0.8|1.05|149|310|Snub-nosed Monkeys
+iron_blades_uakaris.qoi|Iron Blades|0.8|1.05|119|315|Uakaris
+iron_blades_hanuman_langurs.qoi|Iron Blades|0.8|1.05|145|299|Hanuman Langurs
+iron_blades_drills.qoi|Iron Blades|0.8|1.05|142|339|Drills
+iron_blades_squirrel_monkeys.qoi|Iron Blades|0.8|1.05|148|307|Squirrel Monkeys

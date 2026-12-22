@@ -39,6 +39,7 @@ bool Sprites::open(const std::string& d) {
         s.flagRight = f.size() > 7 && f[7] == "right";
         if (f.size() > 6 && !f[6].empty()) {
             for (size_t k = 0; k < g_primates.size(); k++) if (g_primates[k].name == f[6]) people = (int)k;
+            for (size_t k = 0; k < g_tribes.size(); k++) if (g_tribes[k].name == f[6]) people = peopleOf(-1, (int)k);
             if (people < 0) continue;
         }
         for (size_t u = 0; u < g_units.size(); u++) if (g_units[u].name == f[1]) byUnit[id((int)u, people)] = s;

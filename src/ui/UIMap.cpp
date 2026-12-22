@@ -555,7 +555,7 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
     Color cc = civColor(u.owner);
     bool light = (cc.r * 3 + cc.g * 5 + cc.b * 2) / 10 > 150;
     Color ic = light ? rgb(24, 24, 28) : rgb(255, 255, 255);
-    Sprites::Sprite* art = painted ? sprites.find(u.type, u.owner >= 0 && u.owner < (int)game->civs.size() ? game->civs[u.owner].primate : -1) : nullptr;
+    Sprites::Sprite* art = painted ? sprites.find(u.type, u.owner >= 0 && u.owner < (int)game->civs.size() ? Sprites::peopleOf(game->civs[u.owner].primate, game->civs[u.owner].tribe) : -1) : nullptr;
     bool flagRight = art && (d.naval() || art->flagRight);
     if (r >= 11 && unitHasFigure(u.type)) {  // zoomed far out, the plain badge reads better
         // a painted figure on a base in its owner's colour; it strides while moving
