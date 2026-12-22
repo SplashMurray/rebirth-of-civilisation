@@ -15,6 +15,7 @@ public:
         int footX = 0, footY = 0;    // where it stands, in pixels of the picture
         int w = 0, h = 0;
         std::vector<uint8_t> px;     // RGBA, 2w x h: the picture, then how much of each pixel is cloth (in red)
+        bool flagRight = false;      // its unit flag goes on the right: what identifies it is held up on the left
         bool tried = false;
     };
     // Reads the list of sprites; false if there are none. The pictures are read when first needed.

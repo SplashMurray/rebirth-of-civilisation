@@ -6,7 +6,8 @@ For every unit in art/sprites/sheets.json this writes <unit>.qoi, twice as wide 
 unit with a clear background and its magenta cloth turned to grey light and shade; on the right, in red, how much
 of each pixel is cloth. The game paints that part in the owner's colour. sprites.txt lists them:
     file|unit|size|base width|foot x|foot y      (the last two in pixels of the picture)
-    ... and |people at the end if the picture is for one people only (a "variants" sheet: one unit as each people)
+    ... then |people if the picture is for one people only (a "variants" sheet: one unit as each people), and |right if
+    its flag goes on the right ("flag right" in sheets.json: units that hold up on the left what identifies them)
 
 Usage: tools/sprites.py [preview.png]          Needs Python 3 with numpy, scipy and Pillow.
 SPDX-License-Identifier: MIT
@@ -93,7 +94,7 @@ def main():
         for u, (name, size, base, *least) in enumerate(sheet["units"]):
             if not name:
                 continue
-            people = ""
+            people, flag = "", "right" if name in conf["flag right"] or sheet.get("variants") in conf["flag right"] else ""
             if "variants" in sheet:
                 people, name = name, sheet["variants"]
             mine = ndimage.binary_dilation(cell[lab] == u, iterations=3)
@@ -118,7 +119,7 @@ def main():
             file = re.sub(r"[^a-z0-9]+", "_", f"{name} {people}".lower()).strip("_") + ".qoi"
             data = qoi(px)
             open(os.path.join(OUT, file), "wb").write(data)
-            lines.append(f"{file}|{name}|{size}|{base}|{foot:.0f}|{h - 6}" + (f"|{people}" if people else ""))
+            lines.append(f"{file}|{name}|{size}|{base}|{foot:.0f}|{h - 6}" + (f"|{people}" if people or flag else "") + (f"|{flag}" if flag else ""))
             print(f"{name + ' ' + people:28s} {w}x{h}  cloth {100 * (un(pm) > .5).sum() / (pa > .5).sum():.0f}%  {len(data) // 1024} KB")
             previews.append(Image.fromarray(px[:, :w], "RGBA"))
     open(os.path.join(OUT, "sprites.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")

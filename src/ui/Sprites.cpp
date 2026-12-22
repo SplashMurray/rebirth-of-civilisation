@@ -36,7 +36,8 @@ bool Sprites::open(const std::string& d) {
         s.footX = std::atoi(f[4].c_str());
         s.footY = std::atoi(f[5].c_str());
         int people = -1;  // the seventh field, if any: the one people it is for
-        if (f.size() > 6) {
+        s.flagRight = f.size() > 7 && f[7] == "right";
+        if (f.size() > 6 && !f[6].empty()) {
             for (size_t k = 0; k < g_primates.size(); k++) if (g_primates[k].name == f[6]) people = (int)k;
             if (people < 0) continue;
         }

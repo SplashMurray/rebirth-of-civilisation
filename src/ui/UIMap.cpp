@@ -555,6 +555,8 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
     Color cc = civColor(u.owner);
     bool light = (cc.r * 3 + cc.g * 5 + cc.b * 2) / 10 > 150;
     Color ic = light ? rgb(24, 24, 28) : rgb(255, 255, 255);
+    Sprites::Sprite* art = painted ? sprites.find(u.type, u.owner >= 0 && u.owner < (int)game->civs.size() ? game->civs[u.owner].primate : -1) : nullptr;
+    bool flagRight = art && (d.naval() || art->flagRight);
     if (r >= 11 && unitHasFigure(u.type)) {  // zoomed far out, the plain badge reads better
         // a painted figure on a base in its owner's colour; it strides while moving
         int stride = glides.count(u.id) ? ((animMs / 120) % 2 ? 1 : -1) : 0;
@@ -563,7 +565,7 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
         if (u.band == 0) {
             // its flag, as in Civ: a small badge in its owner's colour with the icon of its kind, above its left shoulder
             int fr = std::max(8, r * (sprite ? 50 : 60) / 100), fx = sprite ? sx - r * 122 / 100 : sx - r + fr / 2, fy = sprite ? sy - r * 70 / 100 : sy - r - fr / 3;
-            if (sprite && d.naval()) fx = sx + r * 125 / 100;  // over the bow, clear of the sails
+            if (sprite && flagRight) fx = sx + r * 125 / 100;  // over the bow, clear of the sails
             if (sprite && d.air()) fx = sx - r * 160 / 100, fy = sy - r / 10;  // between the tail and the near wing
             if (d.civilian()) {
                 int sh[10] = {fx - fr - 1, fy - fr, fx + fr + 1, fy - fr, fx + fr + 1, fy + fr / 4, fx, fy + fr + 3, fx - fr - 1, fy + fr / 4};
@@ -632,7 +634,7 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
     }
     if (mark && r >= 9) {
         int ms = std::max(9, r * 6 / 10);
-        int mx = d.naval() && painted && r >= 11 && sprites.find(u.type) ? sx - r : sx + r;  // a painted ship has its flag on the right
+        int mx = flagRight && r >= 11 ? sx - r : sx + r;  // clear of a flag on the right
         cv->fillCircle(mx, sy - r, ms * 6 / 10 + 1, rgb(20, 20, 24));
         cv->text(mx, sy - r - ms / 2 - 1, mark, ms, rgb(255, 230, 120), AL_CENTER, true);
     }
