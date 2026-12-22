@@ -1,6 +1,6 @@
 {
   "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates or g_tribes). \"scale\" shrinks what is kept of a sheet with narrow cells.",
-  "flag right": ["Stone Thrower", "Missionary", "Exo-Primates", "Great Artisan", "Great Merchant"],
+  "flag right": ["Stone Thrower", "Missionary", "Exo-Primates", "Great Artisan", "Great Merchant", "Siege Sling"],
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
       ["Roaming Band", 0.86, 1.35], ["Elder Troop", 0.96, 1.05], ["Gatherer", 0.96, 1.0],
@@ -151,6 +151,27 @@
       ["Baboon", 0.88, 1.05], ["Capuchin", 0.88, 0.95], ["Gibbon", 0.88, 1.0], ["Japanese Macaque", 0.88, 1.05]]},
     {"file": "species22_merchant.jpg", "cols": 4, "rows": 2, "variants": "Great Merchant", "units": [
       ["Chimpanzee", 0.88, 1.05], ["Bonobo", 0.88, 1.0], ["Orangutan", 0.88, 1.1], ["Gorilla", 0.88, 1.15],
-      ["Baboon", 0.88, 1.05], ["Capuchin", 0.88, 0.95], ["Gibbon", 0.88, 1.0], ["Japanese Macaque", 0.88, 1.05]]}
+      ["Baboon", 0.88, 1.05], ["Capuchin", 0.88, 0.95], ["Gibbon", 0.88, 1.0], ["Japanese Macaque", 0.88, 1.05]]},
+    {"file": "species23_storyteller.jpg", "cols": 4, "rows": 2, "variants": "Great Storyteller", "units": [
+      ["Chimpanzee", 0.88, 1.05], ["Bonobo", 0.88, 1.0], ["Orangutan", 0.88, 1.1], ["Gorilla", 0.88, 1.15],
+      ["Baboon", 0.88, 1.05], ["Capuchin", 0.88, 0.95], ["Gibbon", 0.88, 1.0], ["Japanese Macaque", 0.88, 1.05]]},
+    {"file": "species24_warleader.jpg", "cols": 4, "rows": 2, "variants": "Great Warleader", "units": [
+      ["Chimpanzee", 0.88, 1.1], ["Bonobo", 0.88, 1.05], ["Orangutan", 0.88, 1.16], ["Gorilla", 0.88, 1.21],
+      ["Baboon", 0.88, 1.1], ["Capuchin", 0.88, 1.0], ["Gibbon", 0.88, 1.05], ["Japanese Macaque", 0.88, 1.1]]},
+    {"file": "species25_sling.jpg", "cols": 4, "rows": 2, "variants": "Siege Sling", "units": [
+      ["Chimpanzee", 0.9, 1.4], ["Bonobo", 0.9, 1.4], ["Orangutan", 0.9, 1.4], ["Gorilla", 0.9, 1.4],
+      ["Baboon", 0.9, 1.4], ["Capuchin", 0.9, 1.4], ["Gibbon", 0.9, 1.4], ["Japanese Macaque", 0.9, 1.4]]},
+    {"file": "species26_bombard.jpg", "cols": 4, "rows": 2, "variants": "Bombard", "units": [
+      ["Chimpanzee", 0.9, 1.4], ["Bonobo", 0.9, 1.4], ["Orangutan", 0.9, 1.4], ["Gorilla", 0.9, 1.4],
+      ["Baboon", 0.9, 1.4], ["Capuchin", 0.9, 1.4], ["Gibbon", 0.9, 1.4], ["Japanese Macaque", 0.9, 1.4]]},
+    {"file": "species27_fieldguns.jpg", "cols": 4, "rows": 2, "variants": "Field Guns", "units": [
+      ["Chimpanzee", 0.9, 1.4], ["Bonobo", 0.9, 1.4], ["Orangutan", 0.9, 1.4], ["Gorilla", 0.9, 1.4],
+      ["Baboon", 0.9, 1.4], ["Capuchin", 0.9, 1.4], ["Gibbon", 0.9, 1.4], ["Japanese Macaque", 0.9, 1.4]]},
+    {"file": "species28_tower.jpg", "cols": 4, "rows": 2, "variants": "Spotter Tower", "units": [
+      ["Chimpanzee", 0.96, 1.1], ["Bonobo", 0.96, 1.1], ["Orangutan", 0.96, 1.1], ["Gorilla", 0.96, 1.1],
+      ["Baboon", 0.96, 1.1], ["Capuchin", 0.96, 1.1], ["Gibbon", 0.96, 1.1], ["Japanese Macaque", 0.96, 1.1]]},
+    {"file": "species29_balloon.jpg", "cols": 4, "rows": 2, "variants": "Observation Balloon", "units": [
+      ["Chimpanzee", 1.0, 0.9], ["Bonobo", 1.0, 0.9], ["Orangutan", 1.0, 0.9], ["Gorilla", 1.0, 0.9],
+      ["Baboon", 1.0, 0.9], ["Capuchin", 1.0, 0.9], ["Gibbon", 1.0, 0.9], ["Japanese Macaque", 1.0, 0.9]]}
   ]
 }

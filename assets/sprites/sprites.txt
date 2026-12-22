@@ -18,7 +18,7 @@ beast_riders.qoi|Beast Riders|0.86|1.3|132|310
 baboon_raiders.qoi|Baboon Raiders|0.84|1.35|176|323
 iron_blades.qoi|Iron Blades|0.94|1.05|104|279
 onsen_guard.qoi|Onsen Guard|0.94|1.1|111|291
-siege_sling.qoi|Siege Sling|0.9|1.4|151|284
+siege_sling.qoi|Siege Sling|0.9|1.4|151|284||right
 crossbows.qoi|Crossbows|0.94|1.05|90|276
 canopy_stalkers.qoi|Canopy Stalkers|0.94|1.15|124|276
 armoured_riders.qoi|Armoured Riders|0.86|1.3|132|312
@@ -372,3 +372,59 @@ great_merchant_baboon.qoi|Great Merchant|0.88|1.05|133|305|Baboon|right
 great_merchant_capuchin.qoi|Great Merchant|0.88|0.95|111|261|Capuchin|right
 great_merchant_gibbon.qoi|Great Merchant|0.88|1.0|147|300|Gibbon|right
 great_merchant_japanese_macaque.qoi|Great Merchant|0.88|1.05|145|297|Japanese Macaque|right
+great_storyteller_chimpanzee.qoi|Great Storyteller|0.88|1.05|121|290|Chimpanzee
+great_storyteller_bonobo.qoi|Great Storyteller|0.88|1.0|117|298|Bonobo
+great_storyteller_orangutan.qoi|Great Storyteller|0.88|1.1|133|302|Orangutan
+great_storyteller_gorilla.qoi|Great Storyteller|0.88|1.15|134|326|Gorilla
+great_storyteller_baboon.qoi|Great Storyteller|0.88|1.05|123|305|Baboon
+great_storyteller_capuchin.qoi|Great Storyteller|0.88|0.95|133|261|Capuchin
+great_storyteller_gibbon.qoi|Great Storyteller|0.88|1.0|115|299|Gibbon
+great_storyteller_japanese_macaque.qoi|Great Storyteller|0.88|1.05|111|297|Japanese Macaque
+great_warleader_chimpanzee.qoi|Great Warleader|0.88|1.1|154|335|Chimpanzee
+great_warleader_bonobo.qoi|Great Warleader|0.88|1.05|146|342|Bonobo
+great_warleader_orangutan.qoi|Great Warleader|0.88|1.16|134|337|Orangutan
+great_warleader_gorilla.qoi|Great Warleader|0.88|1.21|134|356|Gorilla
+great_warleader_baboon.qoi|Great Warleader|0.88|1.1|136|344|Baboon
+great_warleader_capuchin.qoi|Great Warleader|0.88|1.0|145|299|Capuchin
+great_warleader_gibbon.qoi|Great Warleader|0.88|1.05|125|341|Gibbon
+great_warleader_japanese_macaque.qoi|Great Warleader|0.88|1.1|116|337|Japanese Macaque
+siege_sling_chimpanzee.qoi|Siege Sling|0.9|1.4|158|306|Chimpanzee|right
+siege_sling_bonobo.qoi|Siege Sling|0.9|1.4|159|306|Bonobo|right
+siege_sling_orangutan.qoi|Siege Sling|0.9|1.4|150|306|Orangutan|right
+siege_sling_gorilla.qoi|Siege Sling|0.9|1.4|151|306|Gorilla|right
+siege_sling_baboon.qoi|Siege Sling|0.9|1.4|157|308|Baboon|right
+siege_sling_capuchin.qoi|Siege Sling|0.9|1.4|164|308|Capuchin|right
+siege_sling_gibbon.qoi|Siege Sling|0.9|1.4|157|308|Gibbon|right
+siege_sling_japanese_macaque.qoi|Siege Sling|0.9|1.4|151|308|Japanese Macaque|right
+bombard_chimpanzee.qoi|Bombard|0.9|1.4|140|247|Chimpanzee
+bombard_bonobo.qoi|Bombard|0.9|1.4|138|247|Bonobo
+bombard_orangutan.qoi|Bombard|0.9|1.4|140|248|Orangutan
+bombard_gorilla.qoi|Bombard|0.9|1.4|140|247|Gorilla
+bombard_baboon.qoi|Bombard|0.9|1.4|139|247|Baboon
+bombard_capuchin.qoi|Bombard|0.9|1.4|139|247|Capuchin
+bombard_gibbon.qoi|Bombard|0.9|1.4|139|248|Gibbon
+bombard_japanese_macaque.qoi|Bombard|0.9|1.4|139|247|Japanese Macaque
+field_guns_chimpanzee.qoi|Field Guns|0.9|1.4|164|261|Chimpanzee
+field_guns_bonobo.qoi|Field Guns|0.9|1.4|165|268|Bonobo
+field_guns_orangutan.qoi|Field Guns|0.9|1.4|163|273|Orangutan
+field_guns_gorilla.qoi|Field Guns|0.9|1.4|162|299|Gorilla
+field_guns_baboon.qoi|Field Guns|0.9|1.4|164|273|Baboon
+field_guns_capuchin.qoi|Field Guns|0.9|1.4|166|255|Capuchin
+field_guns_gibbon.qoi|Field Guns|0.9|1.4|165|260|Gibbon
+field_guns_japanese_macaque.qoi|Field Guns|0.9|1.4|164|263|Japanese Macaque
+spotter_tower_chimpanzee.qoi|Spotter Tower|0.96|1.1|120|352|Chimpanzee
+spotter_tower_bonobo.qoi|Spotter Tower|0.96|1.1|120|352|Bonobo
+spotter_tower_orangutan.qoi|Spotter Tower|0.96|1.1|120|352|Orangutan
+spotter_tower_gorilla.qoi|Spotter Tower|0.96|1.1|120|352|Gorilla
+spotter_tower_baboon.qoi|Spotter Tower|0.96|1.1|121|358|Baboon
+spotter_tower_capuchin.qoi|Spotter Tower|0.96|1.1|121|358|Capuchin
+spotter_tower_gibbon.qoi|Spotter Tower|0.96|1.1|121|358|Gibbon
+spotter_tower_japanese_macaque.qoi|Spotter Tower|0.96|1.1|121|358|Japanese Macaque
+observation_balloon_chimpanzee.qoi|Observation Balloon|1.0|0.9|109|363|Chimpanzee
+observation_balloon_bonobo.qoi|Observation Balloon|1.0|0.9|109|363|Bonobo
+observation_balloon_orangutan.qoi|Observation Balloon|1.0|0.9|108|363|Orangutan
+observation_balloon_gorilla.qoi|Observation Balloon|1.0|0.9|108|363|Gorilla
+observation_balloon_baboon.qoi|Observation Balloon|1.0|0.9|108|360|Baboon
+observation_balloon_capuchin.qoi|Observation Balloon|1.0|0.9|108|360|Capuchin
+observation_balloon_gibbon.qoi|Observation Balloon|1.0|0.9|108|360|Gibbon
+observation_balloon_japanese_macaque.qoi|Observation Balloon|1.0|0.9|108|360|Japanese Macaque
