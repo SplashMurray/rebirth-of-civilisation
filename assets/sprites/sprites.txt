@@ -23,8 +23,8 @@ crossbows.qoi|Crossbows|0.94|1.05|90|276
 canopy_stalkers.qoi|Canopy Stalkers|0.94|1.15|124|276
 armoured_riders.qoi|Armoured Riders|0.86|1.3|132|312
 spotter_tower.qoi|Spotter Tower|0.96|1.1|98|303
-observation_balloon.qoi|Observation Balloon|1.0|0.9|92|308
-spotter_drone.qoi|Spotter Drone|0.96|1.0|129|280
-salvaged_rifles.qoi|Salvaged Rifles|0.94|1.05|86|251
+observation_balloon.qoi|Observation Balloon|1.0|0.9|93|309
+spotter_drone.qoi|Spotter Drone|0.96|1.0|129|279
+salvaged_rifles.qoi|Salvaged Rifles|0.94|1.05|89|251
 bombard.qoi|Bombard|0.9|1.4|134|231
-riflemen.qoi|Riflemen|0.94|1.0|85|273
+riflemen.qoi|Riflemen|0.94|1.0|86|273
