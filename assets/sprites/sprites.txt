@@ -460,3 +460,11 @@ salvaged_fighter_baboon.qoi|Salvaged Fighter|0.86|1.0|145|246|Baboon
 salvaged_fighter_capuchin.qoi|Salvaged Fighter|0.86|1.0|141|230|Capuchin
 salvaged_fighter_gibbon.qoi|Salvaged Fighter|0.86|1.0|144|240|Gibbon
 salvaged_fighter_japanese_macaque.qoi|Salvaged Fighter|0.86|1.0|144|243|Japanese Macaque
+leader_chimpanzee.qoi|Leader|1.0|1.0|144|292|Chimpanzee
+leader_bonobo.qoi|Leader|1.0|1.0|143|285|Bonobo
+leader_orangutan.qoi|Leader|1.0|1.0|166|294|Orangutan
+leader_gorilla.qoi|Leader|1.0|1.0|168|305|Gorilla
+leader_baboon.qoi|Leader|1.0|1.0|164|315|Baboon
+leader_capuchin.qoi|Leader|1.0|1.0|129|286|Capuchin
+leader_gibbon.qoi|Leader|1.0|1.0|161|305|Gibbon
+leader_japanese_macaque.qoi|Leader|1.0|1.0|153|303|Japanese Macaque

@@ -41,6 +41,21 @@ int main(int argc, char** argv) {
         bool wild = g_units[u].primate == -2;
         check(kr != kb && solid > 1000 && (wild || (red > 3000 && blue > 3000)), g_units[u].name + ": does not show its owner's colour");
     }
+    for (int p = 0; p < (int)g_primates.size(); p++) {
+        if (!sp.has(Sprites::LEADER, p)) continue;
+        listed--;
+        uint64_t k = 0;
+        for (int d : {24, 48, 108}) {
+            auto& im = sp.portrait(p, rgb(230, 20, 20), d, k);
+            int solid = 0;
+            for (uint32_t a : im.argb) solid += (a >> 24) > 128;
+            check(im.w == d && im.h == d && solid > d * d * 4 / 10, g_primates[p].name + ": no portrait");
+        }
+    }
+    for (int w : {1600, 1024}) {
+        auto& im = sp.title(w, 768);
+        check(im.w == w && im.h == 768 && (im.argb[im.argb.size() / 2] >> 24) == 255, "the title scene is missing");
+    }
     check(listed == 0, "a sprite file is missing or damaged");
     int w, h;
     std::vector<uint8_t> out, junk(40, 0xAB);

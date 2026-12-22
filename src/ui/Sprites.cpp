@@ -19,6 +19,8 @@ bool Sprites::open(const std::string& d) {
     dir = d;
     byUnit.clear();
     cache.clear();
+    titleIm = Image();
+    titleMissing = false;
     std::vector<uint8_t> raw;
     if (!readFile(dir + "sprites.txt", raw)) return false;
     std::istringstream in(std::string(raw.begin(), raw.end()));
@@ -44,6 +46,7 @@ bool Sprites::open(const std::string& d) {
             if (people < 0) continue;
         }
         for (size_t u = 0; u < g_units.size(); u++) if (g_units[u].name == f[1]) byUnit[id((int)u, people)] = s;
+        if (f[1] == "Leader" && people >= 0) byUnit[id(LEADER, people)] = s;
     }
     return !byUnit.empty();
 }
@@ -173,4 +176,64 @@ const Sprites::Image& Sprites::painted(int type, int people, Color c, int w, int
             im.argb[(size_t)y * w + x] = (uint32_t)a << 24 | ch(0) << 16 | ch(1) << 8 | ch(2);
         }
     return im;
+}
+
+const Sprites::Image& Sprites::portrait(int primate, Color c, int d, uint64_t& key) {
+    static const Image none;
+    Sprite* s = primate >= 0 && has(LEADER, primate) ? read(id(LEADER, primate)) : nullptr;
+    if (!s || d < 8 || d > 2000) return none;
+    key = (uint64_t)id(LEADER, primate) << 48 | (uint64_t)c.r << 40 | (uint64_t)c.g << 32 | (uint64_t)c.b << 24 | (uint64_t)d << 12;
+    auto it = cache.find(key);
+    if (it != cache.end()) return it->second;
+    // the bust stands on the lower edge of the circle, its shoulders cut off by it
+    double k = std::min(d * 0.95 / s->h, d * 1.12 / s->w);
+    int w = std::max(1, (int)std::lround(s->w * k)), h = std::max(1, (int)std::lround(s->h * k));
+    uint64_t whole;
+    Image bust = painted(LEADER, primate, c, w, h, whole);
+    cache.erase(whole);
+    Image& im = cache[key];
+    if (bust.argb.empty()) return im;
+    im.w = im.h = d;
+    im.argb.assign((size_t)d * d, 0);
+    int left = (int)std::lround(d / 2.0 - s->footX * k), top = d - h;
+    for (int y = std::max(0, top); y < d; y++)
+        for (int x = 0; x < d; x++) {
+            if (x < left || x >= left + w) continue;
+            double in = std::clamp(d / 2.0 - std::hypot(x + 0.5 - d / 2.0, y + 0.5 - d / 2.0) + 0.5, 0.0, 1.0);  // a soft round edge
+            uint32_t p = bust.argb[(size_t)(y - top) * w + (x - left)], out = 0;
+            for (int sh = 0; sh < 32; sh += 8) out |= (uint32_t)std::lround(((p >> sh) & 255) * in) << sh;
+            im.argb[(size_t)y * d + x] = out;
+        }
+    return im;
+}
+
+const Sprites::Image& Sprites::title(int w, int h) {
+    if (titleMissing || w <= 0 || h <= 0 || (titleIm.w == w && titleIm.h == h)) return titleIm;
+    std::vector<uint8_t> raw, px;
+    int sw = 0, sh = 0;
+    if (!readFile(dir + "title.qoi", raw) || !decodeQoi(raw, sw, sh, px)) {
+        titleMissing = true;
+        return titleIm;
+    }
+    // the largest part of the picture with the window's shape, from its middle
+    int cw = std::min(sw, std::max(1, (int)std::lround((double)sh * w / h))), ch = std::min(sh, std::max(1, (int)std::lround((double)sw * h / w)));
+    int x0 = (sw - cw) / 2, y0 = (sh - ch) / 2;
+    Weights wx = weights(cw, w), wy = weights(ch, h);
+    std::vector<float> mid((size_t)w * ch * 3, 0.f);
+    for (int y = 0; y < ch; y++)
+        for (int x = 0; x < w; x++)
+            for (size_t j = 0; j < wx.w[x].size(); j++)
+                for (int k = 0; k < 3; k++) mid[((size_t)y * w + x) * 3 + k] += px[((size_t)(y + y0) * sw + x0 + wx.first[x] + j) * 4 + k] * wx.w[x][j];
+    titleIm.w = w;
+    titleIm.h = h;
+    titleIm.argb.resize((size_t)w * h);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float v[3] = {0, 0, 0};
+            for (size_t j = 0; j < wy.w[y].size(); j++)
+                for (int k = 0; k < 3; k++) v[k] += mid[((size_t)(wy.first[y] + j) * w + x) * 3 + k] * wy.w[y][j];
+            auto ch8 = [&](int k) { return (uint32_t)std::clamp((int)std::lround(v[k]), 0, 255); };
+            titleIm.argb[(size_t)y * w + x] = 0xFF000000u | ch8(0) << 16 | ch8(1) << 8 | ch8(2);
+        }
+    return titleIm;
 }

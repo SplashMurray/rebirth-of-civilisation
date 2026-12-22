@@ -35,6 +35,14 @@ void GameUI::drawPortrait(int primate, int cx, int cy, int r, Color ring) {
     cv->fillCircleGrad(cx, cy, r + 2, rgb(250, 232, 180), 255, rgb(96, 72, 40), 255, cx - r / 2, cy - r / 2);  // bronze rim
     cv->fillCircleGrad(cx, cy, r, lighten(ring, 0.35f), 255, darken(ring, 0.45f), 255, cx, cy - r / 2);
     if (primate < 0 || primate >= 8 || r < 8) return;
+    float ps = cv->pixelScale();
+    uint64_t key = 0;
+    const Sprites::Image& leader = sprites.portrait(primate, ring, (int)std::lround(2 * r * ps), key);
+    if (!leader.argb.empty()) {  // the painted leader, in front of a darker shade of their colour
+        cv->fillCircleGrad(cx, cy, r, darken(ring, 0.62f), 255, darken(ring, 0.22f), 255, cx - r / 3, cy - r / 2);
+        cv->image(key, leader.argb.data(), leader.w, leader.h, cx - r, cy - r);
+        return;
+    }
     const Look& L = LOOKS[primate];
     auto P = [&](double f) { return (int)std::lround(f * r); };
     Color fur = L.fur, furHi = lighten(fur, 0.22f), furLo = darken(fur, 0.6f);
@@ -113,6 +121,20 @@ void GameUI::drawPortrait(int primate, int cx, int cy, int r, Color ring) {
 // The title screen: a ruined city at sunset under a distant mushroom cloud, seen from the jungle.
 void GameUI::drawTitleScene() {
     double t = animMs / 1000.0;
+    float ps = cv->pixelScale();
+    const Sprites::Image& scene = sprites.title((int)std::ceil(W * ps), (int)std::ceil(H * ps));
+    if (!scene.argb.empty()) {  // the painted scene, with embers drifting up through it
+        cv->image(~0ull, scene.argb.data(), scene.w, scene.h, 0, 0);
+        uint32_t e = 4242;
+        auto next = [&]() { e = e * 1103515245u + 12345u; return e >> 8; };
+        for (int k = 0; k < 60; k++) {
+            double sp = 14 + next() % 34;
+            int x = (int)(next() % (uint32_t)std::max(1, W)) + (int)(std::sin(t * 0.8 + k) * 20);
+            int y = H - (int)std::fmod(t * sp + next() % 1200, (double)(H + 40));
+            cv->fillCircleA(x, y, k % 4 == 0 ? 2 : 1, k % 3 ? rgb(255, 170, 90) : rgb(214, 200, 190), 120 + (int)(80 * std::sin(t * 3 + k)));
+        }
+        return;
+    }
     int hz = H * 3 / 4;  // horizon
     int mid = hz * 55 / 100;
     Color skyTop = rgb(14, 10, 34), skyMid = rgb(118, 44, 66), skyLow = rgb(248, 156, 74);

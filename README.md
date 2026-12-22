@@ -194,7 +194,7 @@ src/ui/          Interface, drawn through a small Canvas abstraction
 src/audio/       Portable software mixer
 src/platform/win32/   Windows window, input, GDI+ renderer and audio output
 assets/audio/    Music, sound effects, ambience and primate calls
-assets/sprites/  Painted unit sprites (Menu > Painted units), cut from art/sprites by tools/sprites.py
+assets/sprites/  Painted unit sprites (Menu > Painted units), leader portraits and title scene, cut from art/sprites by tools/sprites.py
 tests/           Simulation tests, screenshot renderer, stress test
 ```
 

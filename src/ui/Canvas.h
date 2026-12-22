@@ -78,7 +78,7 @@ public:
         rect(x, y, w, h, c, thick);
     }
     // A picture, w x h PHYSICAL pixels, premultiplied 0xAARRGGBB, with its top left corner at logical (x, y). The same key
-    // always means the same picture, so a backend may keep its own copy.
+    // always means the same picture, so a backend may keep its own copy (~0, the title scene, may change its size with the window).
     virtual void image(uint64_t key, const uint32_t* argb, int w, int h, double x, double y) { (void)key; (void)argb; (void)w; (void)h; (void)x; (void)y; }
     // ---- optional world chunk cache, used for the map terrain. The map is cut into square chunks of
     // chunkSize() physical pixels. chunkDraw blits a cached chunk (same id and key) to physical position

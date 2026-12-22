@@ -205,6 +205,10 @@ public:
     void image(uint64_t key, const uint32_t* argb, int ww, int hh, double x, double y) override {
         if (!argb || ww <= 0 || hh <= 0) return;
         auto it = images.find(key);
+        if (it != images.end() && ((int)it->second->GetWidth() != ww || (int)it->second->GetHeight() != hh)) {  // the title scene, after a resize
+            images.erase(it);
+            it = images.end();
+        }
         if (it == images.end()) {
             if (images.size() > 1500) images.clear();
             std::unique_ptr<Gdiplus::Bitmap> b(new Gdiplus::Bitmap(ww, hh, PixelFormat32bppPARGB));

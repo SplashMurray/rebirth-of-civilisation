@@ -9,6 +9,8 @@ of each pixel is cloth. The game paints that part in the owner's colour. sprites
     ... then |people if the picture is for one people only (a "variants" sheet: one unit as each people), and |right or
     |left if its flag must go on that side ("flag right" and "flag left" in sheets.json), clear of what identifies it
 
+The sheet of "Leader" pictures gives the peoples' portraits, and title.jpg the title screen (title.qoi).
+
 Usage: tools/sprites.py [preview.png]          Needs Python 3 with numpy, scipy and Pillow.
 SPDX-License-Identifier: MIT
 """
@@ -125,6 +127,9 @@ def main():
             lines.append(f"{file}|{name}|{size}|{base}|{foot:.0f}|{h - 6}" + (f"|{people}" if people or flag else "") + (f"|{flag}" if flag else ""))
             print(f"{name + ' ' + people:28s} {w}x{h}  cloth {100 * (un(pm) > .5).sum() / (pa > .5).sum():.0f}%  {len(data) // 1024} KB")
             previews.append(Image.fromarray(px[:, :w], "RGBA"))
+    # the title scene: a whole picture, not cut
+    scene = Image.open(os.path.join(SRC, "title.jpg")).convert("RGBA").resize((2560, 1440), Image.LANCZOS)
+    open(os.path.join(OUT, "title.qoi"), "wb").write(qoi(np.asarray(scene)))
     open(os.path.join(OUT, "sprites.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     if len(sys.argv) > 1:
         c = 6

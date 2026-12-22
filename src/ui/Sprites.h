@@ -35,6 +35,12 @@ public:
     // The sprite with its cloth in the owner's colour, w x h pixels. Kept, so asking again is cheap.
     const Image& painted(int unitType, int people, Color cloth, int w, int h, uint64_t& key);
 
+    // The leader of a people (0..7) as a round picture d pixels across, dressed in this colour; empty if there is none
+    static const int LEADER = 1000;  // listed like a unit called "Leader", one for each people
+    const Image& portrait(int primate, Color cloth, int d, uint64_t& key);
+    // The painted title scene, filling w x h pixels (its edges cut to suit the shape); empty if there is none
+    const Image& title(int w, int h);
+
     static bool decodeQoi(const std::vector<uint8_t>& data, int& w, int& h, std::vector<uint8_t>& rgba);
 
 private:
@@ -43,4 +49,6 @@ private:
     std::string dir;
     std::unordered_map<int, Sprite> byUnit;  // by id()
     std::unordered_map<uint64_t, Image> cache;
+    Image titleIm;
+    bool titleMissing = false;
 };
