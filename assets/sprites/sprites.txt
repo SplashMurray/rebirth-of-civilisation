@@ -36,7 +36,7 @@ nuclear_warhead.qoi|Nuclear Warhead|1.1|0.9|71|302
 rogue_machines.qoi|Rogue Machines|1.05|1.3|131|284
 dugout_canoe.qoi|Dugout Canoe|0.85|1.2|170|157
 war_galley.qoi|War Galley|0.96|1.4|165|266
-archer_galley.qoi|Archer Galley|0.94|1.35|153|238
+archer_galley.qoi|Archer Galley|0.94|1.35|153|238||left
 caravel.qoi|Caravel|1.0|1.3|138|270
 frigate.qoi|Frigate|1.06|1.4|153|292
 ironclad.qoi|Ironclad|0.95|1.4|187|205
@@ -412,19 +412,51 @@ field_guns_baboon.qoi|Field Guns|0.9|1.4|164|273|Baboon
 field_guns_capuchin.qoi|Field Guns|0.9|1.4|166|255|Capuchin
 field_guns_gibbon.qoi|Field Guns|0.9|1.4|165|260|Gibbon
 field_guns_japanese_macaque.qoi|Field Guns|0.9|1.4|164|263|Japanese Macaque
-spotter_tower_chimpanzee.qoi|Spotter Tower|0.96|1.1|120|352|Chimpanzee
-spotter_tower_bonobo.qoi|Spotter Tower|0.96|1.1|120|352|Bonobo
-spotter_tower_orangutan.qoi|Spotter Tower|0.96|1.1|120|352|Orangutan
-spotter_tower_gorilla.qoi|Spotter Tower|0.96|1.1|120|352|Gorilla
-spotter_tower_baboon.qoi|Spotter Tower|0.96|1.1|121|358|Baboon
-spotter_tower_capuchin.qoi|Spotter Tower|0.96|1.1|121|358|Capuchin
-spotter_tower_gibbon.qoi|Spotter Tower|0.96|1.1|121|358|Gibbon
-spotter_tower_japanese_macaque.qoi|Spotter Tower|0.96|1.1|121|358|Japanese Macaque
-observation_balloon_chimpanzee.qoi|Observation Balloon|1.0|0.9|109|363|Chimpanzee
-observation_balloon_bonobo.qoi|Observation Balloon|1.0|0.9|109|363|Bonobo
-observation_balloon_orangutan.qoi|Observation Balloon|1.0|0.9|108|363|Orangutan
-observation_balloon_gorilla.qoi|Observation Balloon|1.0|0.9|108|363|Gorilla
-observation_balloon_baboon.qoi|Observation Balloon|1.0|0.9|108|360|Baboon
-observation_balloon_capuchin.qoi|Observation Balloon|1.0|0.9|108|360|Capuchin
-observation_balloon_gibbon.qoi|Observation Balloon|1.0|0.9|108|360|Gibbon
-observation_balloon_japanese_macaque.qoi|Observation Balloon|1.0|0.9|108|360|Japanese Macaque
+spotter_tower_chimpanzee.qoi|Spotter Tower|0.82|1.1|120|352|Chimpanzee
+spotter_tower_bonobo.qoi|Spotter Tower|0.82|1.1|120|352|Bonobo
+spotter_tower_orangutan.qoi|Spotter Tower|0.82|1.1|120|352|Orangutan
+spotter_tower_gorilla.qoi|Spotter Tower|0.82|1.1|120|352|Gorilla
+spotter_tower_baboon.qoi|Spotter Tower|0.82|1.1|121|358|Baboon
+spotter_tower_capuchin.qoi|Spotter Tower|0.82|1.1|121|358|Capuchin
+spotter_tower_gibbon.qoi|Spotter Tower|0.82|1.1|121|358|Gibbon
+spotter_tower_japanese_macaque.qoi|Spotter Tower|0.82|1.1|121|358|Japanese Macaque
+observation_balloon_chimpanzee.qoi|Observation Balloon|0.86|0.9|109|363|Chimpanzee
+observation_balloon_bonobo.qoi|Observation Balloon|0.86|0.9|109|363|Bonobo
+observation_balloon_orangutan.qoi|Observation Balloon|0.86|0.9|108|363|Orangutan
+observation_balloon_gorilla.qoi|Observation Balloon|0.86|0.9|108|363|Gorilla
+observation_balloon_baboon.qoi|Observation Balloon|0.86|0.9|108|360|Baboon
+observation_balloon_capuchin.qoi|Observation Balloon|0.86|0.9|108|360|Capuchin
+observation_balloon_gibbon.qoi|Observation Balloon|0.86|0.9|108|360|Gibbon
+observation_balloon_japanese_macaque.qoi|Observation Balloon|0.86|0.9|108|360|Japanese Macaque
+rebuilt_tanks_chimpanzee.qoi|Rebuilt Tanks|1.0|1.45|171|312|Chimpanzee
+rebuilt_tanks_bonobo.qoi|Rebuilt Tanks|1.0|1.45|171|314|Bonobo
+rebuilt_tanks_orangutan.qoi|Rebuilt Tanks|1.0|1.45|171|315|Orangutan
+rebuilt_tanks_gorilla.qoi|Rebuilt Tanks|1.0|1.45|171|327|Gorilla
+rebuilt_tanks_baboon.qoi|Rebuilt Tanks|1.0|1.45|170|319|Baboon
+rebuilt_tanks_capuchin.qoi|Rebuilt Tanks|1.0|1.45|171|305|Capuchin
+rebuilt_tanks_gibbon.qoi|Rebuilt Tanks|1.0|1.45|171|315|Gibbon
+rebuilt_tanks_japanese_macaque.qoi|Rebuilt Tanks|1.0|1.45|171|318|Japanese Macaque
+dugout_canoe_chimpanzee.qoi|Dugout Canoe|0.8|1.2|198|297|Chimpanzee
+dugout_canoe_bonobo.qoi|Dugout Canoe|0.8|1.2|198|298|Bonobo
+dugout_canoe_orangutan.qoi|Dugout Canoe|0.8|1.2|198|299|Orangutan
+dugout_canoe_gorilla.qoi|Dugout Canoe|0.8|1.2|197|312|Gorilla
+dugout_canoe_baboon.qoi|Dugout Canoe|0.8|1.2|199|297|Baboon
+dugout_canoe_capuchin.qoi|Dugout Canoe|0.8|1.2|200|282|Capuchin
+dugout_canoe_gibbon.qoi|Dugout Canoe|0.8|1.2|199|293|Gibbon
+dugout_canoe_japanese_macaque.qoi|Dugout Canoe|0.8|1.2|199|296|Japanese Macaque
+archer_galley_chimpanzee.qoi|Archer Galley|0.94|1.35|180|291|Chimpanzee|left
+archer_galley_bonobo.qoi|Archer Galley|0.94|1.35|180|291|Bonobo|left
+archer_galley_orangutan.qoi|Archer Galley|0.94|1.35|180|290|Orangutan|left
+archer_galley_gorilla.qoi|Archer Galley|0.94|1.35|180|291|Gorilla|left
+archer_galley_baboon.qoi|Archer Galley|0.94|1.35|180|291|Baboon|left
+archer_galley_capuchin.qoi|Archer Galley|0.94|1.35|180|291|Capuchin|left
+archer_galley_gibbon.qoi|Archer Galley|0.94|1.35|180|291|Gibbon|left
+archer_galley_japanese_macaque.qoi|Archer Galley|0.94|1.35|180|291|Japanese Macaque|left
+salvaged_fighter_chimpanzee.qoi|Salvaged Fighter|0.86|1.0|145|246|Chimpanzee
+salvaged_fighter_bonobo.qoi|Salvaged Fighter|0.86|1.0|144|243|Bonobo
+salvaged_fighter_orangutan.qoi|Salvaged Fighter|0.86|1.0|145|249|Orangutan
+salvaged_fighter_gorilla.qoi|Salvaged Fighter|0.86|1.0|148|259|Gorilla
+salvaged_fighter_baboon.qoi|Salvaged Fighter|0.86|1.0|145|246|Baboon
+salvaged_fighter_capuchin.qoi|Salvaged Fighter|0.86|1.0|141|230|Capuchin
+salvaged_fighter_gibbon.qoi|Salvaged Fighter|0.86|1.0|144|240|Gibbon
+salvaged_fighter_japanese_macaque.qoi|Salvaged Fighter|0.86|1.0|144|243|Japanese Macaque

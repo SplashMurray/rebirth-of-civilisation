@@ -6,8 +6,8 @@ For every unit in art/sprites/sheets.json this writes <unit>.qoi, twice as wide 
 unit with a clear background and its magenta cloth turned to grey light and shade; on the right, in red, how much
 of each pixel is cloth. The game paints that part in the owner's colour. sprites.txt lists them:
     file|unit|size|base width|foot x|foot y      (the last two in pixels of the picture)
-    ... then |people if the picture is for one people only (a "variants" sheet: one unit as each people), and |right if
-    its flag goes on the right ("flag right" in sheets.json: units that hold up on the left what identifies them)
+    ... then |people if the picture is for one people only (a "variants" sheet: one unit as each people), and |right or
+    |left if its flag must go on that side ("flag right" and "flag left" in sheets.json), clear of what identifies it
 
 Usage: tools/sprites.py [preview.png]          Needs Python 3 with numpy, scipy and Pillow.
 SPDX-License-Identifier: MIT
@@ -94,9 +94,12 @@ def main():
         for u, (name, size, base, *least) in enumerate(sheet["units"]):
             if not name:
                 continue
-            people, flag = "", "right" if name in conf["flag right"] or sheet.get("variants") in conf["flag right"] else ""
+            people, flag = "", ""
             if "variants" in sheet:
                 people, name = name, sheet["variants"]
+            for side in ("left", "right"):
+                if name in conf["flag " + side]:
+                    flag = side
             mine = ndimage.binary_dilation(cell[lab] == u, iterations=3)
             ys, xs = np.where(mine)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
