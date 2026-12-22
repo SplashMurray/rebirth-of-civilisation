@@ -1,5 +1,5 @@
 {
-  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth).",
+  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out.",
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
       ["Roaming Band", 0.86, 1.35], ["Elder Troop", 0.96, 1.05], ["Gatherer", 0.96, 1.0],
@@ -27,6 +27,9 @@
       ["Salvaged Destroyer", 1.0, 1.5], ["Salvaged Battleship", 1.1, 1.6]]},
     {"file": "sheet09_air_and_wild.jpg", "cols": 3, "rows": 2, "units": [
       ["Salvaged Fighter", 0.78, 1.0], ["Salvaged Bomber", 0.84, 1.0], ["Jet Fighter", 0.76, 1.0],
-      ["Jet Bomber", 0.84, 1.0], ["Feral Dogs", 0.78, 1.25], ["Mutant Hounds", 0.95, 1.4]]}
+      ["Jet Bomber", 0.84, 1.0], ["Feral Dogs", 0.78, 1.25], ["Mutant Hounds", 0.95, 1.4]]},
+    {"file": "sheet10_great.jpg", "cols": 3, "rows": 2, "units": [
+      ["Great Thinker", 1.0, 1.05], ["Great Artisan", 1.0, 1.1], ["Great Merchant", 1.0, 1.1],
+      ["Great Storyteller", 1.0, 1.1], ["Great Warleader", 1.02, 1.15], ["", 0, 0]]}
   ]
 }

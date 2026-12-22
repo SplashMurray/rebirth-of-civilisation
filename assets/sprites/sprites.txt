@@ -50,3 +50,8 @@ jet_fighter.qoi|Jet Fighter|0.76|1.0|185|177
 jet_bomber.qoi|Jet Bomber|0.84|1.0|120|192
 feral_dogs.qoi|Feral Dogs|0.78|1.25|132|230
 mutant_hounds.qoi|Mutant Hounds|0.95|1.4|136|229
+great_thinker.qoi|Great Thinker|1.0|1.05|91|287
+great_artisan.qoi|Great Artisan|1.0|1.1|138|314
+great_merchant.qoi|Great Merchant|1.0|1.1|155|287
+great_storyteller.qoi|Great Storyteller|1.0|1.1|118|289
+great_warleader.qoi|Great Warleader|1.02|1.15|180|317

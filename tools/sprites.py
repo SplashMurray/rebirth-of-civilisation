@@ -90,6 +90,8 @@ def main():
         k = SCALE * CELL * cols / W
         magenta = np.minimum(r, b) - im[..., 1]
         for u, (name, size, base, *least) in enumerate(sheet["units"]):
+            if not name:
+                continue
             mine = ndimage.binary_dilation(cell[lab] == u, iterations=3)
             ys, xs = np.where(mine)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
