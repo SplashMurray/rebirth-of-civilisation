@@ -88,3 +88,11 @@ gatherer_baboon.qoi|Gatherer|0.8|1.05|130|337|Baboon
 gatherer_capuchin.qoi|Gatherer|0.8|0.95|116|295|Capuchin
 gatherer_gibbon.qoi|Gatherer|0.8|1.0|133|334|Gibbon
 gatherer_japanese_macaque.qoi|Gatherer|0.8|1.05|143|334|Japanese Macaque
+scout_chimpanzee.qoi|Scout|0.8|1.05|128|292|Chimpanzee
+scout_bonobo.qoi|Scout|0.8|1.0|104|296|Bonobo
+scout_orangutan.qoi|Scout|0.8|1.1|135|302|Orangutan
+scout_gorilla.qoi|Scout|0.82|1.15|147|327|Gorilla
+scout_baboon.qoi|Scout|0.8|1.05|129|305|Baboon
+scout_capuchin.qoi|Scout|0.8|0.95|100|261|Capuchin
+scout_gibbon.qoi|Scout|0.8|1.0|113|299|Gibbon
+scout_japanese_macaque.qoi|Scout|0.8|1.05|99|297|Japanese Macaque
