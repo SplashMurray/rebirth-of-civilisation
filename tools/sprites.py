@@ -88,12 +88,15 @@ def main():
             if area[i] >= 60:
                 cell[i + 1] = int(centre[i][0] * rows / H) * cols + int(centre[i][1] * cols / W)
         k = SCALE * CELL * cols / W
-        for u, (name, size, base) in enumerate(sheet["units"]):
+        magenta = np.minimum(r, b) - im[..., 1]
+        for u, (name, size, base, *least) in enumerate(sheet["units"]):
             mine = ndimage.binary_dilation(cell[lab] == u, iterations=3)
             ys, xs = np.where(mine)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
             cut = lambda p: p[y0:y1, x0:x1]
             a, m, s = cut(alpha * mine), cut(cloth), cut(shade)
+            if least:
+                m = cut(smooth(magenta, least[0], least[0] + 12) * (alpha > 0))
             col = [cut(c) / 255 * (1 - m) + s / 1.5 * m for c in (r, g, b)]
             w, h = max(1, round((x1 - x0) * k)), max(1, round((y1 - y0) * k))
             pr, pg, pb, pa, pm = resize([c * a for c in col] + [a, m * a], w, h)

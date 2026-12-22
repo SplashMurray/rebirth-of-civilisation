@@ -1,5 +1,5 @@
 {
-  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring.",
+  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth).",
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
       ["Roaming Band", 0.86, 1.35], ["Elder Troop", 0.96, 1.05], ["Gatherer", 0.96, 1.0],
@@ -12,6 +12,9 @@
       ["Peacekeepers", 0.94, 1.05], ["Beast Riders", 0.86, 1.3], ["Baboon Raiders", 0.84, 1.35]]},
     {"file": "sheet04_iron.jpg", "cols": 3, "rows": 2, "units": [
       ["Iron Blades", 0.94, 1.05], ["Onsen Guard", 0.94, 1.1], ["Siege Sling", 0.9, 1.4],
-      ["Crossbows", 0.94, 1.05], ["Canopy Stalkers", 0.94, 1.15], ["Armoured Riders", 0.86, 1.3]]}
+      ["Crossbows", 0.94, 1.05], ["Canopy Stalkers", 0.94, 1.15], ["Armoured Riders", 0.86, 1.3]]},
+    {"file": "sheet05_gunpowder.jpg", "cols": 3, "rows": 2, "units": [
+      ["Spotter Tower", 0.96, 1.1], ["Observation Balloon", 1.0, 0.9], ["Spotter Drone", 0.96, 1.0],
+      ["Salvaged Rifles", 0.94, 1.05, 3], ["Bombard", 0.9, 1.4], ["Riflemen", 0.94, 1.0]]}
   ]
 }
