@@ -1,6 +1,6 @@
 {
   "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates or g_tribes). \"scale\" shrinks what is kept of a sheet with narrow cells.",
-  "flag right": ["Stone Thrower", "Missionary", "Exo-Primates"],
+  "flag right": ["Stone Thrower", "Missionary", "Exo-Primates", "Great Artisan", "Great Merchant"],
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
       ["Roaming Band", 0.86, 1.35], ["Elder Troop", 0.96, 1.05], ["Gatherer", 0.96, 1.0],
@@ -132,6 +132,25 @@
       ["Ring-tailed Lemurs", 0.86, 1.3], ["Mandrills", 0.86, 1.3], ["Howler Monkeys", 0.86, 1.3], ["Spider Monkeys", 0.86, 1.3],
       ["Tarsiers", 0.86, 1.3], ["Proboscis Monkeys", 0.86, 1.3], ["Geladas", 0.86, 1.3], ["Colobus Monkeys", 0.86, 1.3],
       ["Marmosets", 0.86, 1.3], ["Snub-nosed Monkeys", 0.86, 1.3], ["Uakaris", 0.86, 1.3], ["Hanuman Langurs", 0.86, 1.3],
-      ["Drills", 0.86, 1.3], ["Squirrel Monkeys", 0.86, 1.3], ["", 0, 0]]}
+      ["Drills", 0.86, 1.3], ["Squirrel Monkeys", 0.86, 1.3], ["", 0, 0]]},
+    {"file": "tribes12_armoured.jpg", "cols": 5, "rows": 3, "scale": 1, "variants": "Armoured Riders", "units": [
+      ["Ring-tailed Lemurs", 0.86, 1.3], ["Mandrills", 0.86, 1.3], ["Howler Monkeys", 0.86, 1.3], ["Spider Monkeys", 0.86, 1.3],
+      ["Tarsiers", 0.86, 1.3], ["Proboscis Monkeys", 0.86, 1.3], ["Geladas", 0.86, 1.3], ["Colobus Monkeys", 0.86, 1.3],
+      ["Marmosets", 0.86, 1.3], ["Snub-nosed Monkeys", 0.86, 1.3], ["Uakaris", 0.86, 1.3], ["Hanuman Langurs", 0.86, 1.3],
+      ["Drills", 0.86, 1.3], ["Squirrel Monkeys", 0.86, 1.3], ["", 0, 0]]},
+    {"file": "tribes13_exo.jpg", "cols": 7, "rows": 2, "scale": 0.72, "variants": "Exo-Primates", "units": [
+      ["Ring-tailed Lemurs", 0.88, 1.16], ["Mandrills", 0.88, 1.16], ["Howler Monkeys", 0.88, 1.16], ["Spider Monkeys", 0.88, 1.16],
+      ["Tarsiers", 0.88, 1.16], ["Proboscis Monkeys", 0.88, 1.16], ["Geladas", 0.88, 1.16], ["Colobus Monkeys", 0.88, 1.16],
+      ["Marmosets", 0.88, 1.16], ["Snub-nosed Monkeys", 0.88, 1.16], ["Uakaris", 0.88, 1.16], ["Hanuman Langurs", 0.88, 1.16],
+      ["Drills", 0.88, 1.16], ["Squirrel Monkeys", 0.88, 1.16]]},
+    {"file": "species20_thinker.jpg", "cols": 4, "rows": 2, "variants": "Great Thinker", "units": [
+      ["Chimpanzee", 0.88, 1.05], ["Bonobo", 0.88, 1.0], ["Orangutan", 0.88, 1.1], ["Gorilla", 0.88, 1.15],
+      ["Baboon", 0.88, 1.05], ["Capuchin", 0.88, 0.95], ["Gibbon", 0.88, 1.0], ["Japanese Macaque", 0.88, 1.05]]},
+    {"file": "species21_artisan.jpg", "cols": 4, "rows": 2, "variants": "Great Artisan", "units": [
+      ["Chimpanzee", 0.88, 1.05], ["Bonobo", 0.88, 1.0], ["Orangutan", 0.88, 1.1], ["Gorilla", 0.88, 1.15],
+      ["Baboon", 0.88, 1.05], ["Capuchin", 0.88, 0.95], ["Gibbon", 0.88, 1.0], ["Japanese Macaque", 0.88, 1.05]]},
+    {"file": "species22_merchant.jpg", "cols": 4, "rows": 2, "variants": "Great Merchant", "units": [
+      ["Chimpanzee", 0.88, 1.05], ["Bonobo", 0.88, 1.0], ["Orangutan", 0.88, 1.1], ["Gorilla", 0.88, 1.15],
+      ["Baboon", 0.88, 1.05], ["Capuchin", 0.88, 0.95], ["Gibbon", 0.88, 1.0], ["Japanese Macaque", 0.88, 1.05]]}
   ]
 }

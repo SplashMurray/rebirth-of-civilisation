@@ -51,8 +51,8 @@ jet_bomber.qoi|Jet Bomber|0.84|1.0|120|192
 feral_dogs.qoi|Feral Dogs|0.78|1.25|132|230
 mutant_hounds.qoi|Mutant Hounds|0.95|1.4|136|229
 great_thinker.qoi|Great Thinker|1.0|1.05|91|287
-great_artisan.qoi|Great Artisan|1.0|1.1|138|314
-great_merchant.qoi|Great Merchant|1.0|1.1|155|287
+great_artisan.qoi|Great Artisan|1.0|1.1|138|314||right
+great_merchant.qoi|Great Merchant|1.0|1.1|155|287||right
 great_storyteller.qoi|Great Storyteller|1.0|1.1|118|289
 great_warleader.qoi|Great Warleader|1.02|1.15|180|317
 the_last_human.qoi|The Last Human|0.68|1.0|68|436
@@ -320,3 +320,55 @@ beast_riders_uakaris.qoi|Beast Riders|0.86|1.3|133|284|Uakaris
 beast_riders_hanuman_langurs.qoi|Beast Riders|0.86|1.3|133|283|Hanuman Langurs
 beast_riders_drills.qoi|Beast Riders|0.86|1.3|133|295|Drills
 beast_riders_squirrel_monkeys.qoi|Beast Riders|0.86|1.3|133|274|Squirrel Monkeys
+armoured_riders_ring_tailed_lemurs.qoi|Armoured Riders|0.86|1.3|132|288|Ring-tailed Lemurs
+armoured_riders_mandrills.qoi|Armoured Riders|0.86|1.3|132|309|Mandrills
+armoured_riders_howler_monkeys.qoi|Armoured Riders|0.86|1.3|131|296|Howler Monkeys
+armoured_riders_spider_monkeys.qoi|Armoured Riders|0.86|1.3|132|295|Spider Monkeys
+armoured_riders_tarsiers.qoi|Armoured Riders|0.86|1.3|131|282|Tarsiers
+armoured_riders_proboscis_monkeys.qoi|Armoured Riders|0.86|1.3|133|284|Proboscis Monkeys
+armoured_riders_geladas.qoi|Armoured Riders|0.86|1.3|137|304|Geladas
+armoured_riders_colobus_monkeys.qoi|Armoured Riders|0.86|1.3|133|291|Colobus Monkeys
+armoured_riders_marmosets.qoi|Armoured Riders|0.86|1.3|133|284|Marmosets
+armoured_riders_snub_nosed_monkeys.qoi|Armoured Riders|0.86|1.3|133|296|Snub-nosed Monkeys
+armoured_riders_uakaris.qoi|Armoured Riders|0.86|1.3|133|284|Uakaris
+armoured_riders_hanuman_langurs.qoi|Armoured Riders|0.86|1.3|133|284|Hanuman Langurs
+armoured_riders_drills.qoi|Armoured Riders|0.86|1.3|133|295|Drills
+armoured_riders_squirrel_monkeys.qoi|Armoured Riders|0.86|1.3|133|275|Squirrel Monkeys
+exo_primates_ring_tailed_lemurs.qoi|Exo-Primates|0.88|1.16|122|249|Ring-tailed Lemurs|right
+exo_primates_mandrills.qoi|Exo-Primates|0.88|1.16|116|299|Mandrills|right
+exo_primates_howler_monkeys.qoi|Exo-Primates|0.88|1.16|127|256|Howler Monkeys|right
+exo_primates_spider_monkeys.qoi|Exo-Primates|0.88|1.16|114|254|Spider Monkeys|right
+exo_primates_tarsiers.qoi|Exo-Primates|0.88|1.16|102|214|Tarsiers|right
+exo_primates_proboscis_monkeys.qoi|Exo-Primates|0.88|1.16|114|247|Proboscis Monkeys|right
+exo_primates_geladas.qoi|Exo-Primates|0.88|1.16|110|279|Geladas|right
+exo_primates_colobus_monkeys.qoi|Exo-Primates|0.88|1.16|123|253|Colobus Monkeys|right
+exo_primates_marmosets.qoi|Exo-Primates|0.88|1.16|118|239|Marmosets|right
+exo_primates_snub_nosed_monkeys.qoi|Exo-Primates|0.88|1.16|124|261|Snub-nosed Monkeys|right
+exo_primates_uakaris.qoi|Exo-Primates|0.88|1.16|101|258|Uakaris|right
+exo_primates_hanuman_langurs.qoi|Exo-Primates|0.88|1.16|115|255|Hanuman Langurs|right
+exo_primates_drills.qoi|Exo-Primates|0.88|1.16|114|290|Drills|right
+exo_primates_squirrel_monkeys.qoi|Exo-Primates|0.88|1.16|119|254|Squirrel Monkeys|right
+great_thinker_chimpanzee.qoi|Great Thinker|0.88|1.05|107|289|Chimpanzee
+great_thinker_bonobo.qoi|Great Thinker|0.88|1.0|94|291|Bonobo
+great_thinker_orangutan.qoi|Great Thinker|0.88|1.1|125|302|Orangutan
+great_thinker_gorilla.qoi|Great Thinker|0.88|1.15|123|327|Gorilla
+great_thinker_baboon.qoi|Great Thinker|0.88|1.05|120|305|Baboon
+great_thinker_capuchin.qoi|Great Thinker|0.88|0.95|103|261|Capuchin
+great_thinker_gibbon.qoi|Great Thinker|0.88|1.0|99|299|Gibbon
+great_thinker_japanese_macaque.qoi|Great Thinker|0.88|1.05|97|297|Japanese Macaque
+great_artisan_chimpanzee.qoi|Great Artisan|0.88|1.05|135|331|Chimpanzee|right
+great_artisan_bonobo.qoi|Great Artisan|0.88|1.0|148|338|Bonobo|right
+great_artisan_orangutan.qoi|Great Artisan|0.88|1.1|151|347|Orangutan|right
+great_artisan_gorilla.qoi|Great Artisan|0.88|1.15|157|354|Gorilla|right
+great_artisan_baboon.qoi|Great Artisan|0.88|1.05|119|342|Baboon|right
+great_artisan_capuchin.qoi|Great Artisan|0.88|0.95|99|302|Capuchin|right
+great_artisan_gibbon.qoi|Great Artisan|0.88|1.0|130|340|Gibbon|right
+great_artisan_japanese_macaque.qoi|Great Artisan|0.88|1.05|128|335|Japanese Macaque|right
+great_merchant_chimpanzee.qoi|Great Merchant|0.88|1.05|149|289|Chimpanzee|right
+great_merchant_bonobo.qoi|Great Merchant|0.88|1.0|165|296|Bonobo|right
+great_merchant_orangutan.qoi|Great Merchant|0.88|1.1|164|302|Orangutan|right
+great_merchant_gorilla.qoi|Great Merchant|0.88|1.15|170|326|Gorilla|right
+great_merchant_baboon.qoi|Great Merchant|0.88|1.05|133|305|Baboon|right
+great_merchant_capuchin.qoi|Great Merchant|0.88|0.95|111|261|Capuchin|right
+great_merchant_gibbon.qoi|Great Merchant|0.88|1.0|147|300|Gibbon|right
+great_merchant_japanese_macaque.qoi|Great Merchant|0.88|1.05|145|297|Japanese Macaque|right
