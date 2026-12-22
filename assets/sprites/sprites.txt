@@ -40,3 +40,7 @@ archer_galley.qoi|Archer Galley|0.94|1.35|153|238
 caravel.qoi|Caravel|1.0|1.3|138|270
 frigate.qoi|Frigate|1.06|1.4|153|292
 ironclad.qoi|Ironclad|0.95|1.4|187|205
+salvaged_freighter.qoi|Salvaged Freighter|1.0|1.5|187|154
+river_gunboat.qoi|River Gunboat|1.02|1.25|141|134
+salvaged_destroyer.qoi|Salvaged Destroyer|1.0|1.5|201|150
+salvaged_battleship.qoi|Salvaged Battleship|1.1|1.6|200|164
