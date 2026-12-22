@@ -72,3 +72,11 @@ spear_troop_baboon.qoi|Spear Troop|0.8|1.05|118|349|Baboon
 spear_troop_capuchin.qoi|Spear Troop|0.8|0.95|103|334|Capuchin
 spear_troop_gibbon.qoi|Spear Troop|0.8|1.0|118|346|Gibbon
 spear_troop_japanese_macaque.qoi|Spear Troop|0.8|1.05|119|347|Japanese Macaque
+bow_troop_chimpanzee.qoi|Bow Troop|0.8|1.05|123|343|Chimpanzee
+bow_troop_bonobo.qoi|Bow Troop|0.8|1.0|115|339|Bonobo
+bow_troop_orangutan.qoi|Bow Troop|0.8|1.1|144|347|Orangutan
+bow_troop_gorilla.qoi|Bow Troop|0.82|1.15|142|356|Gorilla
+bow_troop_baboon.qoi|Bow Troop|0.8|1.05|127|339|Baboon
+bow_troop_capuchin.qoi|Bow Troop|0.8|0.95|106|303|Capuchin
+bow_troop_gibbon.qoi|Bow Troop|0.8|1.0|119|343|Gibbon
+bow_troop_japanese_macaque.qoi|Bow Troop|0.8|1.05|115|339|Japanese Macaque
