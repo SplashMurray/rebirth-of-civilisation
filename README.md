@@ -56,6 +56,7 @@
 Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beliefs, and spread it with Missionaries and trade. Faith buys festivals and buildings, calls Great Primates - and, for a zealous enough people, buys soldiers of the faith. But a people devoted too heavily to its faith grows **zealous** and resists new ideas: high zeal costs science.
 
 ### War
+* **Trading land:** single tiles along a shared border can be traded in any deal, or ceded in a peace treaty - and the ones with resources are worth the most.
 * **Slaves:** a citizen of one of your cities can be traded in any deal - until the World Council abolishes slavery for good, frees the slaves and remembers who traded in them.
 * Over 30 unit types, from Warbands and Stone Throwers to Salvaged Rifles, Rebuilt Tanks and Exo-Primates.
 * Experience and promotions for veteran units, and unit upgrades as your technology advances.

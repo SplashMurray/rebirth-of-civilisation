@@ -533,15 +533,16 @@ void GameUI::renderGame() {
         renderBlueBox();
         return;
     }
-    if (overlay != OV_CITY) {
+    if (overlay != OV_CITY && overlay != OV_LAND) {
         renderNotifications();
         renderUnitPanel();
         renderPromote();
         renderTileInfo();
     }
     renderMinimap();
-    renderEndTurn();
+    if (overlay != OV_LAND) renderEndTurn();
     switch (overlay) {
+        case OV_LAND: renderLand(); break;
         case OV_CITY: renderCity(); break;
         case OV_TECH: renderTech(); break;
         case OV_POLICY: renderPolicies(); break;
@@ -2214,6 +2215,15 @@ void GameUI::renderTrade() {
                 }
                 break;
             }
+            case DI_TILE: {  // a hex of land with a boundary stone - or the resource on it, if we know of it
+                int t = value;
+                if (t >= 0 && t < (int)g.tiles.size() && g.resourceVisible(p, t % g.W, t / g.W)) { drawResourceIcon(g.tiles[t].res, cx, cy, r + 3, false); break; }
+                int hx[12];
+                hexCorners(cx, cy, r + 1, hx);
+                cv->fillPoly(hx, 6, rgb(112, 158, 84));
+                cv->fillRect(cx - r / 4, cy - r / 2, r / 2 + 1, r, ink);
+                break;
+            }
             case DI_SLAVES: {  // a figure, and a chain at its wrists
                 cv->fillCircle(cx, cy - r / 2, r / 3, ink);
                 int body[8] = {cx - r / 2, cy + r, cx - r / 3, cy - r / 8, cx + r / 3, cy - r / 8, cx + r / 2, cy + r};
@@ -2304,11 +2314,42 @@ void GameUI::renderTrade() {
             y += 34;
             if (y > top + ph - 220) break;
         }
+        if (g.civs[p].war[c] || !g.embargoed(p, c)) {  // land on the shared border: what is chosen, else the best of it; the rest on the map
+            auto land = g.borderTiles(giver, taker);
+            std::vector<int> show;
+            for (auto& it : draft.items) if (it.kind == DI_TILE && it.from == giver) show.push_back(it.value);
+            size_t chosen = show.size();
+            for (int kind : {RK_STRATEGIC, RK_LUXURY})
+                for (int i : land) {
+                    if (show.size() >= std::max<size_t>(2, chosen)) break;
+                    int r = g.tiles[i].res;
+                    if (r != R_SCRAP && g.resourceVisible(p, i % g.W, i / g.W) && g_resources[r].kind == kind && !draftItem(DI_TILE, giver, i)) show.push_back(i);
+                }
+            if (!land.empty() || chosen) {
+                cv->text(x, y + 6, g.civs[p].war[c] ? "Land (with peace):" : "Land on the border:", 13, C_TEXT, AL_LEFT, true);
+                button(x + w - 150, y, 150, 26, "Choose on the map", !land.empty(), [this] { openLand(); },
+                       std::to_string(land.size()) + (land.size() == 1 ? " tile" : " tiles") + " along the shared border could change hands. Tiles with strategic and luxury resources are "
+                       "worth the most. The tile, what is built on it and its resource become the new owner's for good.", C_PANEL2, 13);
+                y += 32;
+            }
+            for (size_t k = 0; k < show.size() && k < 4; k++) {
+                int i = show[k];
+                std::string label = g.tileText(i, p);
+                label[0] = (char)std::toupper((unsigned char)label[0]);
+                if (chosen > 4 && k == 3) label = "...and " + std::to_string(chosen - 3) + " more tiles";
+                else while (label.size() > 8 && cv->textWidth(label, 13, true) > w - 66) label = label.substr(0, label.size() - 4) + "...";
+                bool more = chosen > 4 && k == 3;
+                chip(x, y, w, label, draftItem(DI_TILE, giver, i) != nullptr, true, [this, i, more] { if (more) openLand(); else toggleLand(i); },
+                     more ? "See them on the map" : "This tile becomes the new owner's for good", DI_TILE, i);
+                y += 34;
+            }
+        }
         if (!g.embargoed(p, c) && !g.resolutionActive(RS_ABOLITION) && y <= top + ph - 260) {  // people, as slaves: one citizen at a time
             std::vector<int> towns;
             for (auto& ci : g.cities) if (ci.alive && ci.owner == giver && ci.pop >= 2) towns.push_back(ci.id);
             std::stable_sort(towns.begin(), towns.end(), [&](int a2, int b2) { return g.cities[a2].pop > g.cities[b2].pop; });
-            if (towns.size() > 3) towns.resize(3);
+            size_t room = ph < 760 ? 1 : 3;  // keep space for the rest on small screens
+            if (towns.size() > room) towns.resize(room);
             for (auto& it : draft.items)  // keep chosen ones visible
                 if (it.kind == DI_SLAVES && it.from == giver && std::find(towns.begin(), towns.end(), it.value) == towns.end()) towns.push_back(it.value);
             bool header = false;
@@ -2345,6 +2386,8 @@ void GameUI::renderTrade() {
                 chip(x, y, w, label, on, valid, [this, giver, id] {
                     if (!draftItem(DI_PEACE, -1)) toggleDraft(DI_PEACE, -1, 0);  // a city comes with peace
                     toggleDraft(DI_CITY, giver, id);
+                    if (draftItem(DI_CITY, giver, id))  // its land goes with it
+                        draft.items.erase(std::remove_if(draft.items.begin(), draft.items.end(), [&](const DealItem& it) { return it.kind == DI_TILE && game->tiles[it.value].city == id; }), draft.items.end());
                 }, valid ? tip : why, DI_CITY, id);
                 y += 34;
                 if (y > top + ph - 250) break;
@@ -2353,6 +2396,7 @@ void GameUI::renderTrade() {
         bool header = false;
         for (int x3 = FIRST_PRIMATE_CIV; x3 < (int)g.civs.size(); x3++) {
             if (x3 == p || x3 == c || !g.civs[x3].alive || g.civs[x3].minor) continue;
+            if (y > top + ph - (header ? 190 : 214)) break;
             DealItem probe{DI_WAR_ON, giver, x3};
             std::string why;
             bool valid = g.dealItemValid(draft, probe, &why);
@@ -2385,8 +2429,8 @@ void GameUI::renderTrade() {
             if (m.kind != DI_PEACE && g.civs[p].war[c]) continue;
             chip(x, y, w, m.name, on, valid, [this, m] {
                 toggleDraft(m.kind, -1, 0);
-                if (m.kind == DI_PEACE && !draftItem(DI_PEACE, -1))  // no peace, no cities changing hands
-                    draft.items.erase(std::remove_if(draft.items.begin(), draft.items.end(), [](const DealItem& it) { return it.kind == DI_CITY; }), draft.items.end());
+                if (m.kind == DI_PEACE && !draftItem(DI_PEACE, -1))  // no peace, no cities or land changing hands
+                    draft.items.erase(std::remove_if(draft.items.begin(), draft.items.end(), [](const DealItem& it) { return it.kind == DI_CITY || it.kind == DI_TILE; }), draft.items.end());
             }, valid ? m.tip : why, m.kind);
             y += 38;
         }
@@ -2717,6 +2761,11 @@ const char* GameUI::helpText() {
         "citizen per city in a deal. It can buy peace when you have nothing else to give. Bonobos will have no part in it, and once the "
         "World Council passes the Abolition of Slavery, no one may trade in slaves again: slave-holders' freed slaves (up to 3) leave their "
         "capitals, and every people thinks less of those who traded in them.\n"
+        "TRADING LAND  Where you share a border with another people, single tiles can change hands in any deal, for good - in war, only as part "
+        "of a peace treaty. On the trade screen, use Choose on the map and click the tiles. A tile must touch the other side's land, lie within "
+        "5 tiles of one of their cities, and not be right next to one of its owner's cities. Whatever stands on it goes with it, and so does its "
+        "resource: strategic resources are worth the most, then luxuries, then crops and other bonus resources - and most of all to a people that "
+        "has none of its own. Peoples with a strong sense of territory ask more for their land, and nobody sells land to an enemy in peacetime.\n"
         "AIR WARFARE  Flight brings Salvaged Fighters and Salvaged Bombers; Jet Engines brings Jet Fighters and Jet Bombers (both need Oil). "
         "Aircraft are based in your cities, up to 4 in each, and fly one mission a turn: select one and click an enemy within its range to strike "
         "it, or one of your cities within twice its range to rebase there. Bombers hit hardest, above all against cities. Fighters strike more "
@@ -2959,6 +3008,8 @@ void GameUI::renderPopup() {
     Color head = p.kind == POP_NUKE ? rgb(150, 50, 30) : p.kind == POP_WAR ? rgb(140, 40, 40) : p.kind == POP_VICTORY ? rgb(150, 120, 40) :
                  p.kind == POP_DEFEAT ? rgb(80, 40, 40) : p.kind == POP_RUIN ? rgb(130, 84, 40) : p.kind == POP_TECH ? rgb(40, 80, 130) : p.kind == POP_EVOLUTION ? rgb(40, 110, 70) : p.kind == POP_DISASTER ? rgb(150, 70, 20) : p.kind == POP_SETTLE ? rgb(150, 112, 40) : p.kind == POP_DEAL ? rgb(60, 90, 120) : p.kind == POP_NATURAL ? rgb(40, 104, 96) : p.kind == POP_GREAT ? rgb(120, 92, 30) : p.kind == POP_CAPTURE ? rgb(120, 60, 40) : rgb(56, 70, 92);
     cv->fillRectA(0, TOP, W, H - TOP, rgb(0, 0, 0), 70);  // dim the world behind
+    if (p.kind == POP_DEAL && p.deal >= 0 && p.deal < (int)g.offers.size())
+        for (auto& it : g.offers[p.deal].items) if (it.kind == DI_TILE) outlineTile(it.value, rgb(255, 220, 90), 80, 4);  // the land in question
     for (int k = 4; k >= 1; k--) cv->fillRoundRectGrad(px - k * 2 + 3, py - k * 2 + 6, pw + k * 4, ph + k * 4, 10 + k * 2, rgb(0, 0, 0), rgb(0, 0, 0), 30);
     cv->fillRoundRectGrad(px, py, pw, ph, 10, rgb(36, 41, 52), rgb(16, 19, 25));
     cv->fillRoundRectGrad(px, py, pw, 46, 10, lighten(head, 0.22f), darken(head, 0.7f));
@@ -3034,7 +3085,14 @@ void GameUI::renderPopup() {
         return;
     }
     if (p.kind == POP_DEAL) {
-        int di = p.deal;
+        int di = p.deal, land = -1;
+        if (di >= 0 && di < (int)g.offers.size()) for (auto& it : g.offers[di].items) if (it.kind == DI_TILE) land = it.value;
+        if (land >= 0)
+            button(px + 20, py + ph - 52, 150, 38, "Show the Land", true, [this, land, py] {
+                centerOn(land % game->W, land / game->W);
+                camY += H / 2 - (TOP + py) / 2;  // above this window
+                clampCamera();
+            }, "See the land in question on the map, above this window", C_PANEL2, 15);
         button(px + pw - 300, py + ph - 52, 130, 38, "Accept", true, [this, di] { game->answerOffer(di, true); closePopup(); }, "", rgb(50, 100, 60), 16);
         button(px + pw - 160, py + ph - 52, 140, 38, "Decline", true, [this] { closePopup(); }, "(Esc)", rgb(110, 50, 44), 16);
         return;
@@ -3348,7 +3406,7 @@ void GameUI::mouseMove(int x, int y) {
                 centerOn(std::clamp(tx, 0, game->W - 1), std::clamp(ty, 0, game->H - 1));
             } else if (overlay == OV_TECH) {
                 techScroll = (int)dragCamX - (x - dragSX);
-            } else if (overlay == OV_NONE || overlay == OV_CITY) {
+            } else if (overlay == OV_NONE || overlay == OV_CITY || overlay == OV_LAND) {
                 camX = dragCamX - (x - dragSX);
                 camY = dragCamY - (y - dragSY);
                 clampCamera();
@@ -3403,6 +3461,11 @@ void GameUI::mouseUp(int x, int y, int button) {
         if (button == MOUSE_LEFT) overlay = OV_NONE;
         return;
     }
+    if (overlay == OV_LAND) {
+        if (button == MOUSE_LEFT) toggleLand(game->idx(tx, ty));
+        else if (button == MOUSE_RIGHT) overlay = OV_TRADE;
+        return;
+    }
     if (overlay != OV_NONE) return;
     if (button == MOUSE_LEFT) clickMap(tx, ty);
     else if (button == MOUSE_RIGHT) rightClickMap(tx, ty);
@@ -3426,7 +3489,7 @@ void GameUI::wheel(int x, int y, int delta) {
     }
     for (auto& h : hots) if (inside(h)) return;  // over some UI element
     if (screen != SCR_GAME || !game) return;
-    if (overlay != OV_NONE && overlay != OV_CITY) return;
+    if (overlay != OV_NONE && overlay != OV_CITY && overlay != OV_LAND) return;
     int old = hs;
     hs = std::clamp(hs + delta * 4, 14, 64);
     if (hs == old) return;
@@ -3518,6 +3581,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         if (moveMode) moveMode = false;
         else if (strikeCity >= 0) cancelStrike();
         else if (nukeMode || nukeArmX >= 0) { nukeMode = false; nukeArmX = nukeArmY = -1; }
+        else if (overlay == OV_LAND) overlay = OV_TRADE;
         else if (overlay != OV_NONE) overlay = OV_NONE;
         else overlay = OV_MENU;
         return;
@@ -3547,7 +3611,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         case KEY_F11: fullscreen = !fullscreen; return;
         case KEY_F5: if (screen == SCR_GAME && game) quickSave(); return;
         case KEY_F9: quickLoad(); return;
-        case KEY_ENTER: endTurnNow(); return;
+        case KEY_ENTER: if (overlay == OV_LAND) overlay = OV_TRADE; else endTurnNow(); return;
         default: break;
     }
     if (overlay == OV_CITY && (k == 'T' || k == 'P' || k == 'D' || k == 'L' || k == 'V' || k == 'I' || k == 'A')) overlay = OV_NONE;

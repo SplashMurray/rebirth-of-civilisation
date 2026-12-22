@@ -46,7 +46,7 @@ public:
 
     // ---- used by tests / screenshot tool
     enum Screen { SCR_TITLE, SCR_SETUP, SCR_GAME };
-    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE, OV_SAVELOAD };
+    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE, OV_SAVELOAD, OV_LAND };
     Screen screen = SCR_TITLE;
     Overlay overlay = OV_NONE;
     std::unique_ptr<Game> game;
@@ -142,6 +142,10 @@ private:
     int tribeScroll = 0;
     int empireScroll = 0, empireSort = 1;  // empire overview: sort column + 1, negative = reversed
     Deal draft;          // the deal being negotiated on the trade screen
+    void openLand();                  // choosing land for the draft on the map (OV_LAND, UILand.cpp)
+    void renderLand();
+    void toggleLand(int i);
+    void outlineTile(int i, Color col, int alpha, int width);
     void openTrade(int c, int preset = -1);
     void renderTrade();
     DealItem* draftItem(int kind, int from, int value = -1);

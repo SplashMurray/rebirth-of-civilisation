@@ -354,11 +354,11 @@ struct Agreement {
     int value = 0;       // resource id, or gold per turn
 };
 // append only (saved in pending offers). DI_SLAVES: one citizen of the giver's city (value) moves to the taker's capital
-enum DealItemKind { DI_GOLD, DI_GPT, DI_RESOURCE, DI_OPEN_BORDERS, DI_RESEARCH, DI_DEFENSIVE, DI_FRIENDSHIP, DI_PEACE, DI_WAR_ON, DI_CITY, DI_SLAVES, DI_COUNT };
+enum DealItemKind { DI_GOLD, DI_GPT, DI_RESOURCE, DI_OPEN_BORDERS, DI_RESEARCH, DI_DEFENSIVE, DI_FRIENDSHIP, DI_PEACE, DI_WAR_ON, DI_CITY, DI_SLAVES, DI_TILE, DI_COUNT };  // DI_TILE: one tile (value: its index) on the shared border
 struct DealItem {
     int kind = 0;
     int from = -1;   // the side giving it; -1 for mutual agreements
-    int value = 0;   // gold, gold per turn, resource id, the civ to declare war on, or the city ceded
+    int value = 0;   // gold, gold per turn, resource id, the civ to declare war on, the city or the tile ceded
 };
 struct Deal {
     int a = -1, b = -1;  // a proposes to b
@@ -923,6 +923,14 @@ public:
     // cities change hands only in a peace treaty
     double cityWorth(int c, const City& city) const;           // how much civ c values owning this city
     bool cityReturns(const City& city, int to) const;          // handing it back to the people it was taken from
+    // land in deals (Land.cpp)
+    bool tileCedable(int giver, int taker, int i, std::string* why = nullptr) const;
+    std::vector<int> borderTiles(int giver, int taker) const;  // every tile the giver could cede to the taker
+    double tileWorth(int c, int i) const;
+    std::string tileText(int i, int viewer) const;             // "land near X (Iron, Hills)"
+    void cedeTile(int i, int giver, int taker);
+    int bestBorderTile(int giver, int taker, bool resourceOnly) const;
+    bool aiLandOffer(int c, int o, Deal& d) const;
     std::vector<int> cessionCandidates(int giver, int taker) const;  // the giver's cities that could be ceded, most likely first
     bool aiPeaceWithTerms(int from, int to, bool give);        // AI to AI: peace that hands a city to 'from' (give: from 'from')
     void aiPeaceTalks(int from, int to);

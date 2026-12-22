@@ -263,6 +263,18 @@ bool Game::dealItemValid(const Deal& d, const DealItem& it, std::string* why) co
             if (!peace) return fail("Add peace: cities change hands only in a peace treaty");
             return true;
         }
+        case DI_TILE: {
+            if (!tileCedable(giver, taker, it.value, why)) return false;
+            int same = 0;
+            for (auto& o : d.items) {
+                if (o.kind == DI_TILE && o.value == it.value) same++;
+                if (o.kind == DI_CITY && o.value == tiles[it.value].city) return fail("That land goes with its city");
+            }
+            if (same > 1) return fail("Already in the deal");
+            if (!atWarNow) return embargoed(a, b) ? fail("Trade is under embargo") : true;
+            for (auto& o : d.items) if (o.kind == DI_PEACE) return true;
+            return fail("Add peace: in war, land changes hands only in a peace treaty");
+        }
         case DI_SLAVES: {
             if (resolutionActive(RS_ABOLITION)) return fail("The World Council has abolished slavery");
             if (it.value < 0 || it.value >= (int)cities.size()) return fail("Not possible");
@@ -390,6 +402,15 @@ double Game::dealValue(int c, const Deal& d, std::string* why) const {
                 else v -= worth * 1.6 + cities[it.value].pop * 4;
                 break;
             }
+            case DI_TILE: {  // the territorial prize land most, and part with it least
+                double w = tileWorth(c, it.value);
+                if (gets) v += w * (0.7 + territorial / 20.0);
+                else {
+                    if (!civs[c].war[o] && att <= -2) return refuse("We will not give land to our enemies");
+                    v -= w * (1.15 + territorial / 12.0);
+                }
+                break;
+            }
             case DI_CITY: {
                 const City& ci = cities[it.value];
                 double w = cityWorth(c, ci);
@@ -457,8 +478,11 @@ bool Game::executeDeal(const Deal& d) {
             if (civs[v].met[giver] || v == taker)
                 notify(v, "By treaty, the " + civs[giver].name + (back ? " returned " : " ceded ") + ci.name + " to the " + civs[taker].name + ".", ci.x, ci.y);
     }
+    // then land, also before the peace. All of it was checked against the borders as they stood when the deal was struck
+    for (auto& it : d.items)
+        if (it.kind == DI_TILE) cedeTile(it.value, it.from, it.from == a ? b : a);
     for (auto& it : d.items) {
-        if (it.kind == DI_CITY) continue;
+        if (it.kind == DI_CITY || it.kind == DI_TILE) continue;
         int giver = it.from, taker = it.from == a ? b : a;
         switch (it.kind) {
             case DI_GOLD:
@@ -488,6 +512,13 @@ bool Game::executeDeal(const Deal& d) {
             }
         }
     }
+    for (auto& it : d.items)
+        if (it.kind == DI_TILE) {  // the giver's soldiers leave the land that was given
+            int giver = it.from, taker = it.from == a ? b : a;
+            if (!civs[giver].war[taker] && !bordersOpenTo(taker, giver)) expelUnits(giver, taker);
+            updateVisibility(giver);
+            updateVisibility(taker);
+        }
     markResourcesDirty();
     civs[a].dealsMade++;
     civs[b].dealsMade++;
@@ -515,6 +546,7 @@ std::string Game::dealItemText(const DealItem& it, int viewer) const {
             const City& ci = cities[it.value];
             return who + "the city of " + ci.name + " (size " + std::to_string(ci.pop) + ")";
         }
+        case DI_TILE: return who + tileText(it.value, viewer);
         case DI_SLAVES: return who + "a citizen of " + cities[it.value].name + " as a slave";
         case DI_WAR_ON:
             return (it.from == viewer ? std::string("You declare war on the ") : std::string("They declare war on the ")) + civs[it.value].name;
@@ -644,6 +676,8 @@ void Game::aiPacts(int c) {
         mk({{DI_DEFENSIVE, -1, 0}});
         auto mine = tradeableResources(c, o), theirs = tradeableResources(o, c);
         if (!mine.empty() && !theirs.empty()) mk({{DI_RESOURCE, c, mine[0]}, {DI_RESOURCE, o, theirs[0]}});
+        Deal land;
+        if (attitude(c, o) >= 0 && rng.chance(0.7) && aiLandOffer(c, o, land)) cands.push_back(land);
         for (auto& d : cands) {
             bool valid = true;
             for (auto& it : d.items) if (!dealItemValid(d, it)) valid = false;
@@ -699,6 +733,8 @@ void Game::aiOfferTo(int c, int p) {
         // winning: peace, for a city of theirs (one that was ours first, if any)
         if (skillOf(c) >= 1 && my > th * 2 && len >= dur(8)) {
             auto theirs = cessionCandidates(p, c);
+            int land = bestBorderTile(p, c, false);
+            if (land >= 0 && (theirs.empty() || rng.chance(0.5))) mk({{DI_PEACE, -1, 0}, {DI_TILE, p, land}});  // or just for land on the border
             if (!theirs.empty()) mk({{DI_PEACE, -1, 0}, {DI_CITY, p, theirs[0]}});
         }
         if (peaceValue(c, p) > 0 && len >= dur(6)) {
@@ -707,6 +743,8 @@ void Game::aiOfferTo(int c, int p) {
             if (skillOf(c) >= 1 && th > my * 2 && !mine.empty() && cityReturns(cities[mine[0]], p) && rng.chance(0.5))
                 mk({{DI_PEACE, -1, 0}, {DI_CITY, c, mine[0]}});
             std::vector<DealItem> items = {{DI_PEACE, -1, 0}};
+            int land = bestBorderTile(c, p, false);
+            if (th > my * 2 && land >= 0 && (civs[c].gold < 40 || rng.chance(0.4))) mk({{DI_PEACE, -1, 0}, {DI_TILE, c, land}});
             if (th > my * 3 / 2 && civs[c].gold >= 40) items.push_back({DI_GOLD, c, civs[c].gold / 5});
             mk(items);
             if (th > my * 2 && civs[c].gold < 40 && !resolutionActive(RS_ABOLITION)) {  // nothing else to give: people
@@ -724,6 +762,8 @@ void Game::aiOfferTo(int c, int p) {
         if (att >= 2 && (pd ? pd->pactLove : 5) >= 5) mk({{DI_DEFENSIVE, -1, 0}});
         if (att >= 1) mk({{DI_RESEARCH, -1, 0}});
         if (att >= 0) mk({{DI_OPEN_BORDERS, c, 0}, {DI_OPEN_BORDERS, p, 0}});
+        Deal landDeal;
+        if (att >= 0 && rng.chance(0.3) && aiLandOffer(c, p, landDeal)) mk(landDeal.items);
         auto mine = tradeableResources(c, p), theirs = tradeableResources(p, c);
         if (!mine.empty() && !theirs.empty() && att >= 0) mk({{DI_RESOURCE, c, mine[rng.range((int)mine.size())]}, {DI_RESOURCE, p, theirs[rng.range((int)theirs.size())]}});
         // help against an enemy
@@ -835,6 +875,12 @@ bool Game::aiPeaceWithTerms(int from, int to, bool give) {
     auto mine = cessionCandidates(from, to), theirs = cessionCandidates(to, from);
     int giver = give ? from : to;
     tribute(giver, false);
+    if (int land = bestBorderTile(giver, giver == from ? to : from, false); land >= 0) {  // or with land on the border
+        Deal d;
+        d.a = from; d.b = to;
+        d.items = {{DI_PEACE, -1, 0}, {DI_TILE, giver, land}};
+        cands.push_back(d);
+    }
     if (!resolutionActive(RS_ABOLITION)) tribute(giver, true);
     if (give && !mine.empty()) mk(from, mine[0]);       // we give one up
     if (!give && !theirs.empty()) mk(to, theirs[0]);    // or ask for one (back)

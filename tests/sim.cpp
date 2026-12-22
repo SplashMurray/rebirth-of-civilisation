@@ -73,6 +73,53 @@ static void invariants(Game& g) {
 
 int unitIndex(const std::string& n);
 
+// Land in deals: only along the shared border, not at a city's gates, in war only with peace; the resource goes along.
+static void landTests() {
+    Game g;
+    GameSettings s;
+    s.seed = 5;
+    s.mapSize = 1;
+    s.allAI = true;
+    g.newGame(s);
+    std::vector<int> m;
+    for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++) if (g.isMajor(c)) m.push_back(c);
+    int a = m[0], b = m[1];
+    g.units.clear();  // nobody in the way
+    // two cities six tiles apart on open grassland, their lands meeting in the middle
+    int y = g.H / 2, x = g.W / 2;
+    for (auto& p : g.ring(x, y, 8)) { Tile& t = g.at(p.x, p.y); t = Tile(); t.terrain = T_GRASS; }
+    int ca = g.foundCity(a, x - 3, y), cb = g.foundCity(b, x + 3, y);
+    for (auto& p : g.ring(x, y, 5))
+        if (g.at(p.x, p.y).owner < 0) g.claimTile(g.cities[p.x < x ? ca : cb], p.x, p.y);
+    int mine = g.idx(x - 1, y), gate = g.idx(x - 2, y), far = g.idx(x - 4, y);
+    g.at(x - 1, y).res = R_COPPER;
+    g.at(x - 1, y).imp = 0;
+    for (int c : {a, b}) g.civs[c].techs[g_resources[R_COPPER].revealTechId < 0 ? 0 : g_resources[R_COPPER].revealTechId] = 1;
+    g.markResourcesDirty();
+    std::string why;
+    CHECK(g.tileCedable(a, b, mine, &why), "border land can be ceded");
+    CHECK(!g.tileCedable(b, a, mine), "only its owner can cede it");
+    CHECK(!g.tileCedable(a, b, gate), "not the land at a city's gates");
+    CHECK(!g.tileCedable(a, b, far), "not land behind the border");
+    int plain = -1;
+    for (int i : g.borderTiles(a, b)) if (g.tiles[i].res == R_NONE) plain = i;
+    CHECK(plain >= 0 && g.tileWorth(b, mine) > g.tileWorth(b, plain) + 50, "a strategic resource makes land worth far more");
+    int had = g.resourceCount(b, R_COPPER), hadA = g.resourceCount(a, R_COPPER);
+    Deal d;
+    d.a = a; d.b = b;
+    d.items = {{DI_TILE, a, mine}};
+    g.civs[a].war[b] = g.civs[b].war[a] = 1;
+    CHECK(!g.executeDeal(d), "in war, land goes only with peace");
+    d.items.insert(d.items.begin(), {DI_PEACE, -1, 0});
+    CHECK(g.executeDeal(d), "land in a peace treaty");
+    CHECK(g.tiles[mine].owner == b && g.tiles[mine].city == cb && !g.civs[a].war[b], "the land changed hands, and there is peace");
+    CHECK(g.resourceCount(b, R_COPPER) == had + 1 && g.resourceCount(a, R_COPPER) == hadA - 1, "the resource goes with the land");
+    d.items = {{DI_TILE, b, mine}, {DI_TILE, b, mine}};
+    CHECK(!g.executeDeal(d), "the same tile cannot be given twice");
+    d.items = {{DI_TILE, b, mine}};
+    CHECK(g.executeDeal(d) && g.tiles[mine].owner == a && g.tiles[mine].city == ca, "and back again in an ordinary trade");
+}
+
 // The World Council: an abusive chair cannot be re-elected; sanctions stop trade; the treaty stops warheads.
 static void councilTests() {
     Game g;
@@ -230,6 +277,7 @@ int main(int argc, char** argv) {
     initData();
     riverTests();
     councilTests();
+    landTests();
     for (int gi = 0; gi < games; gi++) {
         auto t0 = std::chrono::steady_clock::now();
         Game g;
