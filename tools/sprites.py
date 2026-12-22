@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Cuts the painted unit sheets in art/sprites into the game's sprites (assets/sprites).
+
+Each sheet shows units on flat green (#00FF00) with the owner's colour painted in magenta (#FF00FF).
+For every unit in art/sprites/sheets.json this writes <unit>.qoi, twice as wide as the picture: on the left the
+unit with a clear background and its magenta cloth turned to grey light and shade; on the right, in red, how much
+of each pixel is cloth. The game paints that part in the owner's colour. sprites.txt lists them:
+    file|unit|size|base width|foot x|foot y      (the last two in pixels of the picture)
+
+Usage: tools/sprites.py [preview.png]          Needs Python 3 with numpy, scipy and Pillow.
+SPDX-License-Identifier: MIT
+"""
+import json, os, re, struct, sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+SRC, OUT = os.path.join(ROOT, "art/sprites"), os.path.join(ROOT, "assets/sprites")
+CELL = 832          # pixels of a grid cell at which the sizes are measured
+SCALE = 0.42        # of that, kept in the game's files: enough for the closest zoom on a high-DPI screen
+
+
+def qoi(px):
+    """Encodes an RGBA array in the QOI format (qoiformat.org)."""
+    h, w, _ = px.shape
+    out = bytearray(b"qoif" + struct.pack(">IIBB", w, h, 4, 0))
+    seen, prev, run = [(0, 0, 0, 0)] * 64, (0, 0, 0, 255), 0
+    for p in map(tuple, px.reshape(-1, 4).tolist()):
+        if p == prev:
+            run += 1
+            if run == 62:
+                out.append(0xC0 | 61); run = 0
+            continue
+        if run:
+            out.append(0xC0 | (run - 1)); run = 0
+        r, g, b, a = p
+        i = (r * 3 + g * 5 + b * 7 + a * 11) % 64
+        if seen[i] == p:
+            out.append(i)
+        else:
+            seen[i] = p
+            if a == prev[3]:
+                dr, dg, db = [((x - y + 128) & 255) - 128 for x, y in zip(p[:3], prev[:3])]
+                if -2 <= dr < 2 and -2 <= dg < 2 and -2 <= db < 2:
+                    out.append(0x40 | (dr + 2) << 4 | (dg + 2) << 2 | (db + 2))
+                elif -32 <= dg < 32 and -8 <= dr - dg < 8 and -8 <= db - dg < 8:
+                    out += bytes((0x80 | (dg + 32), (dr - dg + 8) << 4 | (db - dg + 8)))
+                else:
+                    out += bytes((0xFE, r, g, b))
+            else:
+                out += bytes((0xFF, r, g, b, a))
+        prev = p
+    if run:
+        out.append(0xC0 | (run - 1))
+    return bytes(out + b"\0\0\0\0\0\0\0\1")
+
+
+def smooth(x, lo, hi):
+    return np.clip((x - lo) / (hi - lo), 0, 1)
+
+
+def resize(planes, w, h):
+    return [np.asarray(Image.fromarray(p.astype(np.float32), "F").resize((w, h), Image.LANCZOS)) for p in planes]
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    conf = json.load(open(os.path.join(SRC, "sheets.json"), encoding="utf-8"))
+    lines, previews = [], []
+    for sheet in conf["sheets"]:
+        im = np.asarray(Image.open(os.path.join(SRC, sheet["file"])).convert("RGB")).astype(np.float32)
+        H, W, _ = im.shape
+        r, g, b = im[..., 0], im[..., 1], im[..., 2]
+        green = g - np.maximum(r, b)                      # how much of the screen shows through
+        alpha = 1 - smooth(green, 22, 205)
+        cloth = smooth(np.minimum(r, b) - g, 10, 32) * (alpha > 0)
+        shade = np.clip(np.maximum(r, b) / 214, 0, 1.45)  # the light on the cloth: 1 = the owner's colour itself
+        g = np.minimum(g, np.maximum(r, b))               # no green rims
+        # cut by shape, not by grid: a weapon may reach over into the next cell
+        lab, n = ndimage.label(alpha > 0.35)
+        idx = np.arange(1, n + 1)
+        area = ndimage.sum(np.ones_like(lab), lab, idx)
+        centre = ndimage.center_of_mass(np.ones_like(lab), lab, idx)
+        cols, rows = sheet["cols"], sheet["rows"]
+        cell = np.full(n + 1, -1)
+        for i in range(n):
+            if area[i] >= 60:
+                cell[i + 1] = int(centre[i][0] * rows / H) * cols + int(centre[i][1] * cols / W)
+        k = SCALE * CELL * cols / W
+        for u, (name, size, base) in enumerate(sheet["units"]):
+            mine = ndimage.binary_dilation(cell[lab] == u, iterations=3)
+            ys, xs = np.where(mine)
+            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            cut = lambda p: p[y0:y1, x0:x1]
+            a, m, s = cut(alpha * mine), cut(cloth), cut(shade)
+            col = [cut(c) / 255 * (1 - m) + s / 1.5 * m for c in (r, g, b)]
+            w, h = max(1, round((x1 - x0) * k)), max(1, round((y1 - y0) * k))
+            pr, pg, pb, pa, pm = resize([c * a for c in col] + [a, m * a], w, h)
+            pa = np.clip(pa, 0, 1)
+            pa[pa < 0.02] = 0
+            un = lambda p: np.clip(p / np.maximum(pa, 1e-3), 0, 1) * (pa > 0)
+            left = np.dstack([un(pr), un(pg), un(pb), pa])
+            right = np.dstack([un(pm), 0 * pa, 0 * pa, np.ones_like(pa)])
+            px = np.round(np.hstack([left, right]) * 255).astype(np.uint8)
+            low = pa[int(h * 0.8):]                       # where the feet are
+            foot = (low.sum(0) * np.arange(w)).sum() / low.sum()
+            foot = 0.6 * foot + 0.4 * w / 2
+            file = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") + ".qoi"
+            data = qoi(px)
+            open(os.path.join(OUT, file), "wb").write(data)
+            lines.append(f"{file}|{name}|{size}|{base}|{foot:.0f}|{h - 6}")
+            print(f"{name:20s} {w}x{h}  cloth {100 * (un(pm) > .5).sum() / (pa > .5).sum():.0f}%  {len(data) // 1024} KB")
+            previews.append(Image.fromarray(px[:, :w], "RGBA"))
+    open(os.path.join(OUT, "sprites.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+    if len(sys.argv) > 1:
+        c = 6
+        sheet = Image.new("RGB", (c * 340, -(-len(previews) // c) * 340), (110, 130, 70))
+        for i, p in enumerate(previews):
+            sheet.paste(p, (i % c * 340 + 5, i // c * 340 + 5), p)
+        sheet.save(sys.argv[1])
+
+
+main()

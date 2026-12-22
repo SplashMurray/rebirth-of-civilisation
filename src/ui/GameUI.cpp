@@ -2629,7 +2629,7 @@ void GameUI::uiScaleControl(int x, int y, int w) {
 
 void GameUI::renderMenu() {
     // two columns: the game on the left, the settings on the right
-    int cw = 300, gap = 24, pw = 30 + cw + gap + cw + 30, ph = 60 + 4 * 44 + 8 + 5 * 48 + 16;
+    int cw = 300, gap = 24, pw = 30 + cw + gap + cw + 30, ph = 60 + 5 * 44 + 8 + 4 * 48 + 20;
     int px = (W - pw) / 2, py = std::max(TOP + 4, (H - ph) / 2);
     hot(0, 0, W, H, [this] { overlay = OV_NONE; });
     panel(px, py, pw, ph);
@@ -2663,6 +2663,11 @@ void GameUI::renderMenu() {
     y += 48;
     button(rx, y, cw, 40, std::string("Fullscreen: ") + (fullscreen ? "On" : "Off"), true, [this] { fullscreen = !fullscreen; },
            "Fill the whole screen without a window frame (F11)", C_PANEL2, 16);
+    y += 48;
+    button(rx, y, cw, 40, std::string("Painted units: ") + (painted ? "On" : "Off"), !sprites.empty(), [this] { painted = !painted; },
+           sprites.empty() ? std::string("The pictures (assets\\sprites, next to the game) are missing")
+                           : "Painted sprites instead of the drawn figures. A preview: " + std::to_string(sprites.count()) + " of " + std::to_string(g_units.size()) +
+                             " units are painted so far, and the shared ones look like chimpanzees whoever owns them", C_PANEL2, 16);
     y += 48;
     button(rx, y, cw, 40, std::string("Colour-blind colours: ") + (colourblind ? "On" : "Off"), true, [this] { colourblind = !colourblind; },
            "Give the peoples colours that stay distinct with every common kind of colour-blindness (and patterned lines on the Timeline graphs)", C_PANEL2, 16);

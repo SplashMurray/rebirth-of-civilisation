@@ -18,6 +18,7 @@ using std::min;
 #include <gdiplus.h>
 #include <cstdio>
 #include <cmath>
+#include <cstring>
 #include <string>
 #include <unordered_map>
 #include <memory>
@@ -200,6 +201,29 @@ public:
     void clip(int x, int y, int ww, int hh) override { g->SetClip(Gdiplus::Rect(x, y, ww, hh)); }
     void unclip() override { g->ResetClip(); }
 
+    // ---- pictures: kept as GDI+ bitmaps, drawn pixel for pixel
+    void image(uint64_t key, const uint32_t* argb, int ww, int hh, double x, double y) override {
+        if (!argb || ww <= 0 || hh <= 0) return;
+        auto it = images.find(key);
+        if (it == images.end()) {
+            if (images.size() > 1500) images.clear();
+            std::unique_ptr<Gdiplus::Bitmap> b(new Gdiplus::Bitmap(ww, hh, PixelFormat32bppPARGB));
+            Gdiplus::BitmapData bd;
+            Gdiplus::Rect all(0, 0, ww, hh);
+            if (b->LockBits(&all, Gdiplus::ImageLockModeWrite, PixelFormat32bppPARGB, &bd) != Gdiplus::Ok) return;
+            for (int r = 0; r < hh; r++) memcpy((BYTE*)bd.Scan0 + (ptrdiff_t)r * bd.Stride, argb + (size_t)r * ww, (size_t)ww * 4);
+            b->UnlockBits(&bd);
+            it = images.emplace(key, std::move(b)).first;
+        }
+        Gdiplus::Matrix was;
+        g->GetTransform(&was);
+        g->ResetTransform();
+        Gdiplus::Rect to((INT)std::lround(x * scale), (INT)std::lround(y * scale), ww, hh);
+        g->SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);
+        g->DrawImage(it->second.get(), to, 0, 0, ww, hh, Gdiplus::UnitPixel);
+        g->SetTransform(&was);
+    }
+
     // ---- cached layers: plain GDI bitmaps copied with BitBlt (very fast)
     bool layerBegin(int id, uint64_t key) override {
         if (id < 0 || id >= 2 || layerG) return false;
@@ -309,6 +333,7 @@ private:
     Gdiplus::Graphics* chunkSaved = nullptr;
     Gdiplus::Graphics* layerG = nullptr;
     Gdiplus::Graphics* saved = nullptr;
+    std::unordered_map<uint64_t, std::unique_ptr<Gdiplus::Bitmap>> images;
     std::unordered_map<int, Gdiplus::Font*> fonts;
     Gdiplus::StringFormat* fmt = nullptr;
 
@@ -392,6 +417,7 @@ int g_appliedAnim = -1;     // animOn last saved
 int g_appliedTips = -1;     // advisorTips last saved
 int g_appliedFull = -1;     // fullscreen last saved
 int g_appliedCb = -1;       // colourblind last saved
+int g_appliedPainted = -1;  // painted last saved
 int g_appliedAuto = -1;     // autosaveEvery last saved
 int g_appliedNotes = -1;    // noteMask*100+logMask last saved
 int g_appliedVol = -1;      // volumes last saved (packed)
@@ -408,6 +434,7 @@ void loadSettings() {
         if (sscanf(line, "advisortips=%d", &v) == 1) g_ui->advisorTips = v != 0;
         if (sscanf(line, "fullscreen=%d", &v) == 1) g_ui->fullscreen = v != 0;
         if (sscanf(line, "colourblind=%d", &v) == 1) g_ui->colourblind = v != 0;
+        if (sscanf(line, "paintedunits=%d", &v) == 1) g_ui->painted = v != 0;
         if (sscanf(line, "autosave=%d", &v) == 1 && v >= 0 && v <= 20) g_ui->autosaveEvery = v;
         if (sscanf(line, "notes=%d", &v) == 1) g_ui->noteMask = v & 31;
         if (sscanf(line, "logfilter=%d", &v) == 1) g_ui->logMask = v & 31;
@@ -420,7 +447,8 @@ void loadSettings() {
 void saveSettingsIfChanged() {
     if (g_ui->uiScalePct == g_appliedPct && (int)g_ui->animOn == g_appliedAnim && packedVolumes() == g_appliedVol && (int)g_ui->advisorTips == g_appliedTips &&
         g_ui->noteMask * 100 + g_ui->logMask == g_appliedNotes && (int)g_ui->fullscreen == g_appliedFull && (int)g_ui->colourblind == g_appliedCb &&
-        g_ui->autosaveEvery == g_appliedAuto) return;
+        g_ui->autosaveEvery == g_appliedAuto && (int)g_ui->painted == g_appliedPainted) return;
+    g_appliedPainted = (int)g_ui->painted;
     g_appliedAuto = g_ui->autosaveEvery;
     g_appliedFull = (int)g_ui->fullscreen;
     g_appliedCb = (int)g_ui->colourblind;
@@ -431,20 +459,20 @@ void saveSettingsIfChanged() {
     g_appliedVol = packedVolumes();
     FILE* f = fopen(settingsPath().c_str(), "w");
     if (!f) return;
-    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\nfullscreen=%d\ncolourblind=%d\nautosave=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
-            g_ui->sfxVol, g_ui->ambVol, g_appliedTips, g_ui->noteMask, g_ui->logMask, g_appliedFull, g_appliedCb, g_appliedAuto);
+    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\nfullscreen=%d\ncolourblind=%d\nautosave=%d\npaintedunits=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
+            g_ui->sfxVol, g_ui->ambVol, g_appliedTips, g_ui->noteMask, g_ui->logMask, g_appliedFull, g_appliedCb, g_appliedAuto, g_appliedPainted);
     fclose(f);
 }
 
-// The folder holding the game's sounds: assets\audio next to the .exe (UTF-8)
-std::string audioDir() {
+// A folder of the game's files: assets\<name> next to the .exe (UTF-8)
+std::string assetDir(const wchar_t* name) {
     wchar_t buf[MAX_PATH * 2];
     DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH * 2);
     if (n == 0 || n >= MAX_PATH * 2) return "";
     std::wstring dir(buf, n);
     size_t slash = dir.find_last_of(L"\\/");
     dir = slash == std::wstring::npos ? L"" : dir.substr(0, slash + 1);
-    dir += L"assets\\audio\\";
+    dir += std::wstring(L"assets\\") + name + L"\\";
     int len = WideCharToMultiByte(CP_UTF8, 0, dir.c_str(), (int)dir.size(), nullptr, 0, nullptr, nullptr);
     std::string out((size_t)std::max(0, len), '\0');
     if (len > 0) WideCharToMultiByte(CP_UTF8, 0, dir.c_str(), (int)dir.size(), &out[0], len, nullptr, nullptr);
@@ -654,12 +682,13 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     g_ui->saveDir = dataDir() + "saves\\";
     g_ui->achievementsPath = dataDir() + "achievements.ini";
     g_ui->loadAchievements();
+    g_ui->sprites.open(assetDir(L"sprites"));
     g_canvas.reset(new GdiCanvas());
     loadSettings();
     g_appliedPct = g_ui->uiScalePct;
     g_appliedVol = packedVolumes();
     std::unique_ptr<WinAudio> audio(new WinAudio());
-    if (audio->start(audioDir())) g_ui->snd = &audio->mixer;  // silent if there is no sound device or no sounds
+    if (audio->start(assetDir(L"audio"))) g_ui->snd = &audio->mixer;  // silent if there is no sound device or no sounds
     g_ui->applyVolumes();
 
     WNDCLASSEXW wc;

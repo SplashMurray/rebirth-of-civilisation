@@ -1,2 +1,5 @@
 # Saves are written byte for byte (strings are length-prefixed): never convert their line endings
 *.roc binary
+*.qoi binary
+*.jpg binary
+assets/sprites/sprites.txt text eol=lf

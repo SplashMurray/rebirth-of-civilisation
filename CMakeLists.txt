@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(RebirthOfCivilisation VERSION 0.46.0 LANGUAGES C CXX)
+project(RebirthOfCivilisation VERSION 0.47.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -60,6 +60,7 @@ add_library(rebirth_game STATIC
   src/ui/UICouncil.cpp
   src/ui/UITerrain.cpp
   src/ui/UIUnits.cpp
+  src/ui/Sprites.cpp
   src/ui/UICities.cpp
   src/ui/UISound.cpp
 )
@@ -117,6 +118,9 @@ if(REBIRTH_BUILD_TESTS)
   add_executable(rebirth_savecompat tests/savecompat.cpp)
   target_link_libraries(rebirth_savecompat PRIVATE rebirth_game)
   add_test(NAME save_compatibility COMMAND rebirth_savecompat "${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+  add_executable(rebirth_sprites tests/sprites.cpp)
+  target_link_libraries(rebirth_sprites PRIVATE rebirth_game)
+  add_test(NAME unit_sprites COMMAND rebirth_sprites "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites/")
   add_executable(rebirth_audio_test tests/audio.cpp)
   target_link_libraries(rebirth_audio_test PRIVATE rebirth_audio)
   add_test(NAME audio_mixer COMMAND rebirth_audio_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/audio/")

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "../src/ui/Canvas.h"
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -48,6 +50,45 @@ public:
           << "</text>\n";
     }
     int textWidth(const std::string& s, int size, bool bold) override { return (int)(s.size() * size * (bold ? 0.58 : 0.53)); }
+    // pictures go in as PNG files with stored (uncompressed) data, so no library is needed
+    void image(uint64_t, const uint32_t* argb, int w, int h, double x, double y) override {
+        std::string raw;
+        for (int j = 0; j < h; j++) {
+            raw += '\0';
+            for (int i = 0; i < w; i++) {
+                uint32_t p = argb[(size_t)j * w + i], a = p >> 24;
+                for (int s : {16, 8, 0}) raw += (char)(a ? std::min<uint32_t>(255, ((p >> s) & 255) * 255 / a) : 0);
+                raw += (char)a;
+            }
+        }
+        auto be = [](uint32_t v) { return std::string{(char)(v >> 24), (char)(v >> 16), (char)(v >> 8), (char)v}; };
+        std::string z = "\x78\x01";
+        uint32_t s1 = 1, s2 = 0;
+        for (unsigned char c : raw) { s1 = (s1 + c) % 65521; s2 = (s2 + s1) % 65521; }
+        for (size_t at = 0; at < raw.size(); at += 65535) {
+            size_t n = std::min<size_t>(65535, raw.size() - at);
+            z += (char)(at + n >= raw.size());
+            z += (char)(n & 255); z += (char)(n >> 8); z += (char)(~n & 255); z += (char)((~n >> 8) & 255);
+            z.append(raw, at, n);
+        }
+        z += be(s2 << 16 | s1);
+        std::string png = "\x89PNG\r\n\x1a\n";
+        auto chunk = [&](const std::string& body) {
+            uint32_t c = ~0u;
+            for (unsigned char b : body) { c ^= b; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1; }
+            png += be((uint32_t)body.size() - 4) + body + be(~c);
+        };
+        chunk("IHDR" + be((uint32_t)w) + be((uint32_t)h) + std::string("\x08\x06\0\0\0", 5));
+        chunk("IDAT" + z);
+        chunk("IEND");
+        static const char* B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        o << "<image x='" << x << "' y='" << y << "' width='" << w << "' height='" << h << "' href='data:image/png;base64,";
+        for (size_t i = 0; i < png.size(); i += 3) {
+            uint32_t v = (uint8_t)png[i] << 16 | (i + 1 < png.size() ? (uint8_t)png[i + 1] << 8 : 0) | (i + 2 < png.size() ? (uint8_t)png[i + 2] : 0);
+            o << B[v >> 18] << B[(v >> 12) & 63] << (i + 1 < png.size() ? B[(v >> 6) & 63] : '=') << (i + 2 < png.size() ? B[v & 63] : '=');
+        }
+        o << "'/>\n";
+    }
     void clip(int x, int y, int w, int h) override {
         unclip();
         int id = ++clipId;

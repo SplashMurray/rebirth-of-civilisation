@@ -1,6 +1,7 @@
 // Rebirth of Civilisation - user interface (screens, map view, panels, input)
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "Sprites.h"
 #include "Canvas.h"
 #include "Sound.h"
 #include "../core/Game.h"
@@ -24,6 +25,8 @@ public:
     bool fullscreen = false; // borderless fullscreen (F11): the platform layer follows it (saved in settings.ini)
     int autosaveEvery = 5;     // turns between autosaves, 0: off (saved in settings.ini)
     static const int AUTOSAVE_STEPS[7];  // the choices: off, 1, 2, 3, 5, 10, 20
+    bool painted = false;      // painted unit sprites instead of the drawn figures (saved in settings.ini)
+    Sprites sprites;           // opened by the platform from assets/sprites; units without one keep their drawn figure
     bool colourblind = false;  // civilisation colours chosen to stay distinct with colour-blindness (saved in settings.ini)
     void charInput(unsigned ch);  // typed text (hotseat player names)
     bool tick(int ms);                             // returns true if a redraw is needed
@@ -343,6 +346,7 @@ private:
     void drawUnitToken(const Unit& u, int sx, int sy, int r);
     void drawUnitIcon(int type, int cx, int cy, int s, Color ic, Color accent);
     void cityBox(int x, int y, int w, int h, int d, Color wall, int roof, Color roofC, int windows, Color lit);  // UICities.cpp
+    bool drawUnitSprite(int type, int owner, int sx, int sy, int r, int stride);  // false: no sprite for it
     void drawUnitFigure(int type, int owner, int sx, int sy, int r, int stride = 0);  // UIUnits.cpp
     bool unitHasFigure(int type) const;
     void drawPathPreview();

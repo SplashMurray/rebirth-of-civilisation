@@ -456,6 +456,38 @@ int artOf(int type) {
 
 bool GameUI::unitHasFigure(int type) const { return artOf(type) != A_GENERIC; }
 
+// The unit's painted sprite, standing on its ring: a chimpanzee is 2.5r tall. False if there is none for this unit.
+bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stride) {
+    if (!painted) return false;
+    Sprites::Sprite* s = sprites.find(type);
+    if (!s) return false;
+    const UnitDef& d = g_units[type];
+    Color cc = owner >= 0 && owner < (int)game->civs.size() ? civColor(owner) : rgb(160, 160, 160);
+    Pen p{cv, (double)sx, (double)sy, (double)r};
+    bool feral = d.primate == -2 && d.cls != UnitClass::Great;
+    if (d.air()) {
+        cv->glowEllipse(p.X(0.1), p.Y(1.15), p.L(0.8), p.L(0.18), rgb(0, 0, 0), 90);
+    } else if (d.naval()) baseRing(p, cc, true);
+    else {
+        Color ring = feral ? rgb(120, 120, 120) : cc;
+        double b = 0.98 * s->base;
+        cv->glowEllipse(p.X(0), p.Y(-0.3), p.L(1.0 * s->base), p.L(1.35), rgb(255, 250, 230), 70);  // a soft light behind, so dark fur shows on dark ground
+        cv->glowEllipse(p.X(0.08), p.Y(0.86), p.L(b + 0.14), p.L(0.36), rgb(0, 0, 0), 150);
+        cv->fillEllipseA(p.X(0), p.Y(0.81), p.L(b), p.L(0.34), INK, 210);
+        cv->fillEllipseA(p.X(0), p.Y(0.79), p.L(b - 0.04), p.L(0.3), lighten(ring, 0.45f), 255);
+        cv->fillEllipseA(p.X(0), p.Y(0.8), p.L(b - 0.12), p.L(0.25), ring, 255);
+    }
+    float px = cv->pixelScale();
+    double k = 2.5 * r / 235.0 * s->size;  // 235: a standing chimpanzee in the sprite files
+    int w = std::max(1, (int)std::lround(s->w * k * px)), h = std::max(1, (int)std::lround(s->h * k * px));
+    uint64_t key;
+    const Sprites::Image& im = sprites.painted(type, cc, w, h, key);
+    if (im.argb.empty()) return false;
+    double hop = stride > 0 ? r * 0.12 : 0;  // a bob in its step
+    cv->image(key, im.argb.data(), w, h, sx - s->footX * k, sy + (d.air() ? 0.35 : 0.9) * r - s->footY * k - hop);
+    return true;
+}
+
 // The figure for one unit, centred on (sx, sy) and about 2r tall.
 void GameUI::drawUnitFigure(int type, int owner, int sx, int sy, int r, int stride) {
     const UnitDef& d = g_units[type];

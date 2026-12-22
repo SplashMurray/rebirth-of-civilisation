@@ -558,10 +558,11 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
     if (r >= 11 && unitHasFigure(u.type)) {  // zoomed far out, the plain badge reads better
         // a painted figure on a base in its owner's colour; it strides while moving
         int stride = glides.count(u.id) ? ((animMs / 120) % 2 ? 1 : -1) : 0;
-        drawUnitFigure(u.type, u.owner, sx, sy, r, stride);
+        bool sprite = drawUnitSprite(u.type, u.owner, sx, sy, r, stride);
+        if (!sprite) drawUnitFigure(u.type, u.owner, sx, sy, r, stride);
         if (u.band == 0) {
             // its flag, as in Civ: a small badge in its owner's colour with the icon of its kind, above its left shoulder
-            int fr = std::max(8, r * 60 / 100), fx = sx - r + fr / 2, fy = sy - r - fr / 3;
+            int fr = std::max(8, r * (sprite ? 50 : 60) / 100), fx = sprite ? sx - r * 122 / 100 : sx - r + fr / 2, fy = sprite ? sy - r * 70 / 100 : sy - r - fr / 3;
             if (d.civilian()) {
                 int sh[10] = {fx - fr - 1, fy - fr, fx + fr + 1, fy - fr, fx + fr + 1, fy + fr / 4, fx, fy + fr + 3, fx - fr - 1, fy + fr / 4};
                 if (d.cls == UnitClass::Great) cv->fillPolyGrad(sh, 5, rgb(255, 236, 150), 255, rgb(170, 118, 30), 255, fx, fy - fr, fx, fy + fr + 3);

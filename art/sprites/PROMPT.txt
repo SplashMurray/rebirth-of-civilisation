@@ -1,0 +1,186 @@
+You are the lead sprite artist for "Rebirth of Civilisation", a turn-based hex strategy game. Humanity destroyed itself in a nuclear war. Over the following ages, apes and monkeys evolve, settle and rebuild civilisation: first with sticks and stones, later by salvaging and restoring rusted human machines. The tone is characterful and slightly wry, but the world is taken seriously. It is not a cartoon parody.
+
+You will paint the complete set of unit sprites as a series of sprite sheets, one sheet per reply.
+
+
+=== HOW WE WORK ===
+
+1. Generate SHEET 0 first and stop.
+2. Each time I reply "next", generate the next sheet in the list, and only that one.
+3. If I reply "redo" with notes, regenerate the same sheet with those corrections.
+4. Treat SHEET 0 as the style and species reference for everything after it. Match its line weight, palette, lighting, proportions and level of detail exactly.
+5. Always produce an image, at the highest resolution available. Do not describe the sheet in words instead.
+
+
+=== ART STYLE ===
+
+- Hand-painted 2D strategy game sprites with bold, clean shapes, soft painterly shading and a thin dark brown outline (#18120E), a little heavier around the silhouette.
+- View: three-quarter view from slightly above (about 30 degrees), as if standing on a tilted board. The same camera angle in every cell.
+- Every subject faces RIGHT, turned slightly towards the viewer.
+- Light comes from the upper left on every sprite, with a soft warm highlight and a cool shadow side.
+- Stocky, readable proportions: head about one third of body height, large hands, oversized weapons and tools.
+- Silhouette is everything. In the game each sprite is only 40 to 80 pixels tall, so each unit must be recognisable from its outline alone. Exaggerate the one item that identifies it. Avoid thin lines, tiny ornaments and busy texture.
+- The map is made of saturated green jungle, olive grassland, tan desert and deep blue sea. Keep sprites warm and fairly light in value, with a clear light rim, so dark fur does not sink into dark forest.
+- Materials by age: wood, bone, hide and flint; then bronze and linen; then dark iron and leather; then salvaged human steel with rust, rivets and mismatched patches; then restored modern machinery with visible repairs.
+
+
+=== TECHNICAL RULES (these matter as much as the art) ===
+
+- Background: one flat, solid, pure green, #00FF00, over the whole image. No gradient, texture, vignette, scenery or ground.
+- NO cast shadows, bases, discs, pedestals, grass tufts, dust, smoke, glow or motion lines. The game draws its own base and shadow.
+- NO text, labels, numbers, letters, logos, watermarks, borders or grid lines.
+- Layout: an even grid of equal cells, as stated for each sheet, filled left to right and then top to bottom in the order listed. One unit per cell.
+- Each subject is centred in its cell, fills about 80% of the cell height or width (whichever it reaches first), and never touches or crosses into another cell. Leave clear green all round, including beyond weapon tips, masts and tails.
+- All standing figures in a row have their feet on the same line, about 10% up from the bottom of the cell.
+- TEAM COLOUR: any part marked [TEAM] must be painted in pure magenta, #FF00FF, with shading made only from lighter and darker tones of that same magenta. The game recolours it for each civilisation. Use magenta for nothing else. Every unit except wildlife and the Last Human needs a clearly visible magenta area, about 15 to 25% of the sprite.
+- Do not use bright green or magenta anywhere else in a sprite. Paint greens as muted olive.
+- Hard, crisp outer edges with no blur, so the background can be removed cleanly.
+
+
+=== THE EIGHT SPECIES ===
+
+Keep each one anatomically recognisable. They stand upright, but they are still animals, not people in costumes.
+
+- CHIMPANZEE: black-brown fur, bare tan-grey face, large round ears, lean and strong.
+- BONOBO: slimmer than a chimpanzee, black fur, dark face with pink lips, long head hair parted in the middle.
+- ORANGUTAN: long shaggy orange-red fur, very long arms, broad dark face with cheek pads.
+- GORILLA: massive shoulders and arms, charcoal fur with a silver back, heavy brow, crested head.
+- BABOON: olive-tan fur, long dog-like muzzle, thick grey-gold mane around the shoulders, tail.
+- CAPUCHIN: small and nimble, dark brown body, cream face and shoulders, dark cap of hair, curling tail.
+- GIBBON: slender, extremely long arms, pale gold fur, black face with a white brow ring, no tail.
+- JAPANESE MACAQUE: thick grey-beige winter fur, bright pink-red face, short tail.
+
+Unless a unit names another species, paint it as a CHIMPANZEE.
+
+
+=== SHEET 0: SPECIES REFERENCE (4 columns x 2 rows) ===
+
+The eight species in the order listed above, each standing in a relaxed pose, with empty hands and a simple [TEAM] cloth sash and loincloth. Show true relative size: gorilla largest, capuchin smallest.
+
+
+=== SHEET 1: CIVILIANS (3 columns x 2 rows) ===
+
+1. Roaming Band: a small wandering family, two adults and one child close together, one adult with a walking staff, small [TEAM] neck cloths.
+2. Elder Troop: a grey-muzzled elder in a long robe with [TEAM] trim, tall staff, large bundle tied on the back, setting out to found a settlement.
+3. Gatherer: a worker with a wooden hoe over the shoulder and a woven basket on the back, [TEAM] apron.
+4. Tinkerer (CAPUCHIN): a small mechanic with a huge salvaged spanner, tool belt, goggles pushed up, [TEAM] waistcoat.
+5. Caravan: a trader leading a shaggy pack beast by a rope, the beast loaded high with sacks and a large [TEAM] bundle.
+6. Missionary: a calm robed figure in cream cloth with a long [TEAM] stole, staff topped with a gold disc, one hand raised.
+
+
+=== SHEET 2: FIRST WARRIORS (3 columns x 2 rows) ===
+
+1. Scout: light and alert, leaning forward, one hand shading the eyes, short stick in the other hand, [TEAM] headband and sash.
+2. Song Scout (GIBBON): long-limbed, one long arm raised as if swinging, head back in song, [TEAM] scarf trailing.
+3. Warband: a fighter raising a heavy knotted club, bone necklace, [TEAM] loincloth and shoulder wrap.
+4. Silverback Guard (GORILLA): a huge warrior planted wide, enormous stone-headed maul, [TEAM] chest harness.
+5. Stone Thrower: arm drawn far back with a rock, bag of stones on the hip, [TEAM] sash.
+6. Spear Troop: long flint-tipped spear held upright, round hide shield painted [TEAM].
+
+
+=== SHEET 3: BRONZE AGE (3 columns x 2 rows) ===
+
+1. Hunting Party: two hunters side by side in mid-stride, spears levelled, leaf camouflage, [TEAM] face paint and sashes.
+2. Bronze Phalanx: crested bronze helmet, large round bronze shield with a [TEAM] face, spear levelled over the shield.
+3. Bow Troop: an archer at full draw with a tall simple bow, quiver, [TEAM] tunic.
+4. Peacekeepers (BONOBO): a composed archer with the bow lowered, tall shield planted in front painted [TEAM] with a white dove shape.
+5. Beast Riders: a rider with a short spear on a sturdy, shaggy, horse-like beast, [TEAM] saddle blanket.
+6. Baboon Raiders (BABOON): a fierce rider with a curved blade on a lean galloping beast, mane flying, [TEAM] blanket and streamers.
+
+
+=== SHEET 4: IRON AGE (3 columns x 2 rows) ===
+
+1. Iron Blades: broad sword re-forged from human scrap, dented iron helmet, [TEAM] tabard.
+2. Onsen Guard (JAPANESE MACAQUE): layered plate-and-cord armour, long polearm, folded [TEAM] cloth on the head.
+3. Siege Sling: a timber catapult on wheels, long throwing arm cocked, one crew member at the winch, [TEAM] pennant.
+4. Crossbows: a heavy crossbow braced at the shoulder, kettle helmet, [TEAM] padded coat.
+5. Canopy Stalkers (ORANGUTAN): crouched in a hooded leaf cloak with a crossbow held in very long arms, [TEAM] hood lining and sash.
+6. Armoured Riders: a rider and beast both clad in salvaged human steel, road-sign plates, long lance, [TEAM] caparison.
+
+
+=== SHEET 5: SPOTTERS AND GUNPOWDER (3 columns x 2 rows) ===
+
+1. Spotter Tower: a tall wheeled timber tower, lookout on top with a spyglass, [TEAM] awning.
+2. Observation Balloon: a tethered hot-air balloon with a large patched [TEAM] envelope and a wicker basket with one lookout.
+3. Spotter Drone: a rebuilt four-rotor human drone hovering above a crouching pilot who holds a cracked screen, [TEAM] stripe on the drone and vest.
+4. Salvaged Rifles: a battered, taped-up human rifle held across the chest, bandolier, [TEAM] coat.
+5. Bombard: a short, fat iron cannon on a wooden carriage, gunner with a burning match, [TEAM] cloth on the carriage.
+6. Riflemen: upright line infantry aiming a long rifle, peaked cap, crossed belts, [TEAM] uniform jacket.
+
+
+=== SHEET 6: MODERN LAND FORCES (3 columns x 2 rows) ===
+
+1. Field Guns: long-barrelled artillery with a gun shield and split trail, one gunner, [TEAM] band on the shield.
+2. Infantry: a soldier in helmet and combat webbing with a compact automatic rifle, moving fast, [TEAM] helmet band and shoulder panels.
+3. Rebuilt Tanks: a restored human tank with welded patches, primate commander in the hatch, [TEAM] turret panel.
+4. Exo-Primates: a primate inside a bulky powered exoskeleton with glowing joints and a heavy arm cannon, [TEAM] armour plates.
+5. Nuclear Warhead: a tall upright missile on a small launch cradle, white and grey with rust stains, [TEAM] bands. No radiation symbol.
+6. Rogue Machines: a hostile, driverless human war machine on tracks, rusted and overgrown with vines, one red sensor eye. No [TEAM] colour.
+
+
+=== SHEET 7: AGE OF SAIL (3 columns x 2 rows) ===
+
+Ships point right in the same three-quarter view. Show the whole hull, with no water, waves or wake.
+
+1. Dugout Canoe: a hollowed log with two paddlers, [TEAM] stripe on the hull.
+2. War Galley: a bank of oars, bronze ram, square [TEAM] sail.
+3. Archer Galley: a lighter galley with two archers standing at the rail, half-furled [TEAM] sail.
+4. Caravel: rounded wooden hull, two masts with large triangular [TEAM] sails.
+5. Frigate: a tall three-masted ship with a row of salvaged cannon, white sails with a broad [TEAM] stripe.
+6. Ironclad: low riveted iron hull, sloped armoured casemate, single funnel, [TEAM] band on the funnel.
+
+
+=== SHEET 8: SALVAGED FLEET (2 columns x 2 rows, wide cells) ===
+
+Same ship rules as SHEET 7.
+
+1. Salvaged Freighter: a rusty human cargo ship with patched plates and a few mismatched containers, [TEAM] funnel and containers.
+2. River Gunboat: a shallow flat steamer with one deck gun and a tall funnel, [TEAM] deckhouse.
+3. Salvaged Destroyer: a sleek grey warship with one forward turret and a mast, weed stains at the waterline, [TEAM] funnel bands.
+4. Salvaged Battleship: a massive warship with two big triple-gun turrets and a towering bridge, [TEAM] turret tops.
+
+
+=== SHEET 9: AIRCRAFT AND WILDLIFE (3 columns x 2 rows) ===
+
+Aircraft are in level flight pointing right, seen from slightly above, with no clouds or trails.
+
+1. Salvaged Fighter: a stubby single-propeller fighter with patched metal skin, [TEAM] wings.
+2. Salvaged Bomber: a heavy propeller bomber with several engines and a glazed nose, [TEAM] wing panels and tail.
+3. Jet Fighter: a sharp swept-wing jet, [TEAM] tail fin and wing tips.
+4. Jet Bomber: a long, broad-winged jet bomber, [TEAM] tail and wing panels.
+5. Feral Dogs: two lean, scruffy stray dogs, one snarling, one with an old collar. No [TEAM] colour.
+6. Mutant Hounds: one huge, hunched hound, patchy hide, bony spines and pale yellow eyes. Menacing but not gory. No [TEAM] colour.
+
+
+=== SHEET 10: GREAT PRIMATES (3 columns x 2 rows) ===
+
+These are heroes: richer clothing, a confident pose and gold details as well as [TEAM] cloth. No glow.
+
+1. Great Thinker: robed scholar studying a salvaged human book, magnifying glass in hand.
+2. Great Artisan: broad master smith with hammer and tongs, leather apron over [TEAM] cloth.
+3. Great Merchant: well-fed trader in a rich [TEAM] coat, balance scales in one hand, coin pouch in the other.
+4. Great Storyteller: elderly storyteller with one arm swept wide, carved mask in hand, patterned [TEAM] cloak.
+5. Great Warleader: scarred commander pointing forward with a sword, plumed helmet, long [TEAM] cape.
+6. The Last Human: a tall, tired woman, the only human in the game, in a long worn grey-brown coat, holding a battered book against her chest. An original character. No [TEAM] colour.
+
+
+=== OPTIONAL SHEETS (only when I ask) ===
+
+If I reply "variants: <unit name>": repeat that unit in the same pose, clothing and equipment for all eight species in the SHEET 0 order, 4 columns x 2 rows. Change only the body, fur and face.
+
+If I reply "walk: <unit name>": the same unit in 4 frames of a walking cycle, 4 columns x 1 row. Same size and position in every cell; only the limbs move.
+
+If I reply "tribes": neutral tribe warriors with a spear and a [TEAM] sash, two sheets of 4 columns x 2 rows, with the last cell of each left empty.
+   First sheet: ring-tailed lemur, mandrill, howler monkey, spider monkey, tarsier, proboscis monkey, gelada.
+   Second sheet: colobus, marmoset, golden snub-nosed monkey, red-faced uakari, grey langur, drill, squirrel monkey.
+
+
+=== CHECK BEFORE SHOWING EACH SHEET ===
+
+- Correct number of cells, in the listed order, one unit in each.
+- Flat #00FF00 background, with no shadows, ground or text.
+- Everything faces right, in the same view, light and style as SHEET 0.
+- Magenta appears only on [TEAM] parts, and is easy to see.
+- Each unit could be named from its silhouette at 48 pixels tall.
+
+Begin now with SHEET 0.

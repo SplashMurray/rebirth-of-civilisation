@@ -11,7 +11,7 @@
 ## Download and play
 
 * **Download** `RebirthOfCivilisation-windows-x64.zip` from the [Releases](../../releases) page.
-* **Install:** none. Unzip and run `RebirthOfCivilisation.exe` (Windows 7 to 11, 64-bit). Keep the `assets` folder next to it for music and sound.
+* **Install:** none. Unzip and run `RebirthOfCivilisation.exe` (Windows 7 to 11, 64-bit). Keep the `assets` folder next to it for music, sound and unit paintings.
 * **Saves** go to `%APPDATA%\RebirthOfCivilisation`; the game also autosaves every 5 turns (change this, or turn it off, in the Menu). Saves from version 0.41 onwards keep loading in later versions.
 * **Privacy:** the game never connects to the internet and collects no data.
 * **Code signing:** free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (in progress - current downloads are unsigned, so Windows 11 Smart App Control may block them). See the [code signing policy](CODE_SIGNING_POLICY.md).
@@ -194,6 +194,7 @@ src/ui/          Interface, drawn through a small Canvas abstraction
 src/audio/       Portable software mixer
 src/platform/win32/   Windows window, input, GDI+ renderer and audio output
 assets/audio/    Music, sound effects, ambience and primate calls
+assets/sprites/  Painted unit sprites (a preview; Menu > Painted units), cut from art/sprites by tools/sprites.py
 tests/           Simulation tests, screenshot renderer, stress test
 ```
 
@@ -210,7 +211,7 @@ Pull requests are welcome - balance, new primates, AI, graphics, sound and ports
 
 ## Licence
 
-The code is [MIT](LICENSE). Music and sounds in `assets/audio` keep their sources' licences - CC BY-SA 3.0 ([0 A.D.](https://play0ad.com/) by Wildfire Games), public domain ([FreePD.com](https://freepd.com/)), CC BY 4.0 and CC0 (primate recordings from Wikimedia Commons and Freesound) - see [CREDITS](assets/audio/CREDITS.txt). The stb_vorbis decoder is public domain. Please follow the [code of conduct](CODE_OF_CONDUCT.md); report security issues as described in [SECURITY.md](SECURITY.md).
+The code is [MIT](LICENSE). Music and sounds in `assets/audio` keep their sources' licences - CC BY-SA 3.0 ([0 A.D.](https://play0ad.com/) by Wildfire Games), public domain ([FreePD.com](https://freepd.com/)), CC BY 4.0 and CC0 (primate recordings from Wikimedia Commons and Freesound) - see [CREDITS](assets/audio/CREDITS.txt). The unit paintings in `art/sprites` and `assets/sprites` were generated with Google Gemini from the prompt in `art/sprites/PROMPT.txt`. The stb_vorbis decoder is public domain. Please follow the [code of conduct](CODE_OF_CONDUCT.md); report security issues as described in [SECURITY.md](SECURITY.md).
 
 ## Code signing policy
 

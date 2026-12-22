@@ -1,0 +1,14 @@
+{
+  "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring.",
+  "sheets": [
+    {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
+      ["Roaming Band", 0.86, 1.35], ["Elder Troop", 0.96, 1.05], ["Gatherer", 0.96, 1.0],
+      ["Tinkerer", 0.95, 1.0], ["Caravan", 0.88, 1.4], ["Missionary", 0.92, 1.0]]},
+    {"file": "sheet02_warriors.jpg", "cols": 3, "rows": 2, "units": [
+      ["Scout", 0.96, 1.0], ["Song Scout", 0.92, 1.0], ["Warband", 0.96, 1.05],
+      ["Silverback Guard", 0.96, 1.15], ["Stone Thrower", 0.96, 1.05], ["Spear Troop", 0.94, 1.0]]},
+    {"file": "sheet03_bronze.jpg", "cols": 3, "rows": 2, "units": [
+      ["Hunting Party", 0.9, 1.35], ["Bronze Phalanx", 0.94, 1.05], ["Bow Troop", 0.94, 1.0],
+      ["Peacekeepers", 0.94, 1.05], ["Beast Riders", 0.86, 1.3], ["Baboon Raiders", 0.84, 1.35]]}
+  ]
+}
