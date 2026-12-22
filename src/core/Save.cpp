@@ -16,7 +16,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 41;  // 41: Civ.slavesBought, slavesSold
+const int SAVE_VERSION = 42;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -162,6 +162,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(c.faith); a.io(c.faithPerTurn); a.io(c.faithTotal); a.io(c.sciRawPerTurn); a.io(c.zeal); a.io(c.zealPenalty); a.io(c.founded);
         a.io(c.missionariesBought); a.io(c.festivalsHeld); a.io(c.lastAggression); a.io(c.termsAsChair); a.io(c.playerName);
         if (a.since(41)) { a.io(c.slavesBought); a.io(c.slavesSold); }
+        if (a.since(42)) { a.io(c.homeX); a.io(c.homeY); }
     }
     if (!a.writing) g.allyResTurn = -1;
     long long nu = (long long)g.units.size();
@@ -341,5 +342,8 @@ void Game::fixupAfterLoad(int version) {
     if (version < 41)  // armies were free before 0.42: a stockpile of 20 turns' upkeep, so nobody is disbanded on the first turn
         for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)
             if (civs[c].alive && !civs[c].minor) civs[c].gold += 20 * unitUpkeep(c);
+    if (version == 41)  // before 0.46, a people without a Food Cache paid no upkeep: the same grace
+        for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)
+            if (civs[c].alive && !civs[c].minor && !hasGold(c) && !hasCache(c)) civs[c].gold += 20 * unitUpkeep(c);
 }
 bool Game::canLoadVersion(int v) { return v >= MIN_SAVE_VERSION && v <= SAVE_VERSION; }

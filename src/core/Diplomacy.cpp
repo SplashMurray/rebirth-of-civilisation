@@ -221,7 +221,7 @@ bool Game::dealItemValid(const Deal& d, const DealItem& it, std::string* why) co
             return true;
         case DI_GPT:
             if (giver < FIRST_PRIMATE_CIV || taker < FIRST_PRIMATE_CIV) return fail("Not possible");
-            if (it.value <= 0 || civs[giver].goldPerTurn < it.value) return fail("Not enough income");
+            if (it.value <= 0 || perTurnToGive(giver) < it.value) return fail("Not enough income");
             return true;
         case DI_RESOURCE: {
             auto ok = tradeableResources(giver, taker);
@@ -735,6 +735,7 @@ void Game::aiOfferTo(int c, int p) {
             auto theirs = cessionCandidates(p, c);
             int land = bestBorderTile(p, c, false);
             if (land >= 0 && (theirs.empty() || rng.chance(0.5))) mk({{DI_PEACE, -1, 0}, {DI_TILE, p, land}});  // or just for land on the border
+            if (perTurnToGive(p) >= 2 && rng.chance(0.4)) mk({{DI_PEACE, -1, 0}, {DI_GPT, p, (perTurnToGive(p) + 1) / 2}});  // or a yearly tribute
             if (!theirs.empty()) mk({{DI_PEACE, -1, 0}, {DI_CITY, p, theirs[0]}});
         }
         if (peaceValue(c, p) > 0 && len >= dur(6)) {
@@ -746,6 +747,7 @@ void Game::aiOfferTo(int c, int p) {
             int land = bestBorderTile(c, p, false);
             if (th > my * 2 && land >= 0 && (civs[c].gold < 40 || rng.chance(0.4))) mk({{DI_PEACE, -1, 0}, {DI_TILE, c, land}});
             if (th > my * 3 / 2 && civs[c].gold >= 40) items.push_back({DI_GOLD, c, civs[c].gold / 5});
+            else if (th > my * 3 / 2 && perTurnToGive(c) >= 2) items.push_back({DI_GPT, c, (perTurnToGive(c) + 2) / 3});
             mk(items);
             if (th > my * 2 && civs[c].gold < 40 && !resolutionActive(RS_ABOLITION)) {  // nothing else to give: people
                 const City* big = nullptr;
@@ -875,6 +877,12 @@ bool Game::aiPeaceWithTerms(int from, int to, bool give) {
     auto mine = cessionCandidates(from, to), theirs = cessionCandidates(to, from);
     int giver = give ? from : to;
     tribute(giver, false);
+    if (perTurnToGive(giver) >= 2) {  // or paid turn by turn
+        Deal d;
+        d.a = from; d.b = to;
+        d.items = {{DI_PEACE, -1, 0}, {DI_GPT, giver, (perTurnToGive(giver) + 1) / 2}};
+        cands.push_back(d);
+    }
     if (int land = bestBorderTile(giver, giver == from ? to : from, false); land >= 0) {  // or with land on the border
         Deal d;
         d.a = from; d.b = to;

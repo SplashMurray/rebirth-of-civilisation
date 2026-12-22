@@ -686,18 +686,23 @@ void GameUI::renderTopBar() {
         std::string army = "\nArmy: " + std::to_string(paid) + " units, " + std::to_string(std::min(paid, supply)) + " of them supported for free (2, and 2 per city)" +
                            (upkeep > 0 ? "; the rest cost " + std::to_string(upkeep) + " a turn." : ".") +
                            " If the treasury runs dry, units are disbanded. A city with nothing to build can work for Prosperity.";
+        int net = g.tributeNet(g.player);
+        std::string deals = net == 0 ? "" : std::string("\nDeals: ") + (net > 0 ? "+" : "") + std::to_string(net) + " a turn on top of this.";
         if (g.hasGold(g.player))
             item("Gold " + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")", me.goldPerTurn < 0 ? rgb(240, 120, 90) : C_GOLD,
-                 "Gold in the treasury (per turn, after the army's upkeep). Spend it to buy units and buildings, or in deals." + army);
-        else if (g.numCities(g.player) > 0 && !g.hasTreasury(g.player) && me.gold <= 0)
-            item(compact ? "Stores -" : "No food stores", rgb(150, 140, 110),
-                 "Your people eat what they gather and keep nothing back. Build a Food Cache (Foraging) in any city to start keeping food stores: "
-                 "they become your treasury, pay for your soldiers (until then, they cost nothing) and can be traded in deals." + army);
-        else if (g.numCities(g.player) > 0 || me.gold > 0)
-            item((compact ? "Stores " : "Food stores ") + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")",
+                 "Gold in the treasury (per turn, after the army's upkeep). Spend it to buy units and buildings, or in deals." + deals + army);
+        else if (g.numCities(g.player) > 0 || me.gold > 0) {
+            bool cache = g.hasCache(g.player);
+            int cap = g.storesCap(g.player);
+            item((compact ? "Stores " : "Food stores ") + std::to_string(me.gold) + (cache ? "" : "/" + std::to_string(cap)) + " (" + fmtPct(me.goldPerTurn) + ")",
                  me.goldPerTurn < 0 ? rgb(240, 120, 90) : rgb(200, 220, 120),
-                 "Food put by (per turn, after the army's upkeep): each city stores 1, and 1 more for every 3 citizens. Before money, the stores are your "
-                 "treasury - they feed your soldiers and can be offered in deals, above all to buy peace. With Currency they become your first gold." + army);
+                 std::string("Food put by (per turn, after the army's upkeep). ") +
+                 (cache ? "Each city stores 1, and 1 more for every 3 citizens; 3% spoils every turn."
+                        : "Without a Food Cache your people keep only a small larder: 1 food a turn from each city, and no more than " + std::to_string(cap) +
+                          " in all - enough for a small army. Build a Food Cache (Foraging) in any city to store without limit, and more each turn.") +
+                 " Before money, the stores are your treasury: they feed your soldiers and can be offered in deals, at once or per turn, above all to buy "
+                 "peace. With Currency they become your first gold." + deals + army);
+        }
         else
             item(compact ? "Gold ?" : "Gold: unknown", rgb(130, 120, 90), "Your people do not yet understand money. Until Currency, your cities will keep food stores instead." + army);
     }
@@ -1565,7 +1570,7 @@ void GameUI::renderCity() {
         cv->text(px + 20, y + 6, "Producing: " + nm, 15, C_TEXT, AL_LEFT, true);
         if (c.buildKind == BK_PROJECT && isConversion(c.buildId)) {
             int q = std::max(0, c.yields.prod) / 5;
-            std::string what = c.buildId == PRJ_PROSPERITY ? (g.hasGold(g.player) ? " gold" : g.hasTreasury(g.player) ? " food for the stores" : " food - lost: build a Food Cache to keep stores")
+            std::string what = c.buildId == PRJ_PROSPERITY ? (g.hasGold(g.player) ? " gold" : g.hasCache(g.player) ? " food for the stores" : " food for the larder, up to " + std::to_string(g.storesCap(g.player)))
                              : c.buildId == PRJ_SCHOLARSHIP ? " Science" : c.buildId == PRJ_FESTIVITIES ? " Culture" : " Faith";
             cv->text(px + 20, y + 26, "+" + std::to_string(q) + what + " a turn (a fifth of the city's production)", 13, C_DIM);
         } else if (c.buildKind == BK_PROJECT) {  // repairs land every turn: show the walls themselves
@@ -2091,7 +2096,7 @@ void GameUI::adjustDraftGold(int kind, int from, int delta) {
     Game& g = *game;
     DealItem* it = draftItem(kind, from);
     int cur = it ? it->value : 0;
-    int cap = kind == DI_GOLD ? g.civs[from].gold : g.civs[from].goldPerTurn;
+    int cap = kind == DI_GOLD ? g.civs[from].gold : g.perTurnToGive(from);
     int v = std::max(0, std::min(cap, cur + delta));
     if (it && v == 0) { toggleDraft(kind, from, cur); return; }
     if (it) it->value = v;
@@ -2126,7 +2131,7 @@ void GameUI::balanceDraft() {
     DealItem* tmp = draftItem(DI_GOLD, p);
     double left = need - have;
     int perTurn = (int)std::ceil(left / (g.dealTurns() * 0.7));
-    int income = g.civs[p].goldPerTurn - (draftItem(DI_GPT, p) ? draftItem(DI_GPT, p)->value : 0);
+    int income = g.perTurnToGive(p) - (draftItem(DI_GPT, p) ? draftItem(DI_GPT, p)->value : 0);
     (void)tmp;
     if (perTurn <= income) adjustDraftGold(DI_GPT, p, perTurn);
     else { toast = "They want more than you can afford."; toastMs = 2500; }
@@ -2277,7 +2282,7 @@ void GameUI::renderTrade() {
             button(x + w - 42, y, 42, 28, "+50", true, [this, giver] { adjustDraftGold(DI_GOLD, giver, 50); });
             y += 34;
             DealItem* gp = draftItem(DI_GPT, giver);
-            cv->text(x, y + 7, (coin ? "Gold per turn: " : "Food per turn: ") + std::to_string(gp ? gp->value : 0) + " / " + std::to_string(g.civs[giver].goldPerTurn), 13,
+            cv->text(x, y + 7, (coin ? "Gold per turn: " : "Food per turn: ") + std::to_string(gp ? gp->value : 0) + " / " + std::to_string(g.perTurnToGive(giver)), 13,
                      coin ? C_GOLD : rgb(200, 220, 120));
             button(x + w - 86, y, 40, 28, "-1", true, [this, giver] { adjustDraftGold(DI_GPT, giver, -1); });
             button(x + w - 42, y, 42, 28, "+1", true, [this, giver] { adjustDraftGold(DI_GPT, giver, 1); });
@@ -2678,7 +2683,7 @@ const char* GameUI::helpText() {
         "will struggle to become predators. A species may commit to only two strands, and can only ever have one final adaptation.\n"
         "NOMADS  Your people begin as Roaming Bands. A band forages the land around it (one tile per member, plus one); foraged land is picked "
         "over and recovers slowly, so keep the band moving to fresh forest, jungle and grassland. A well-fed band grows to at most 8 members. Split "
-        "a big band in two (G), or turn members into a War Party (R) or a Scout to guard and explore (one scout at a time - the other species are far away, and meeting them takes a while). A band that "
+        "a big band in two (G), or turn members into a War Party (R) or a Scout to guard and explore (you start with one, and can have only one at a time - the other species are far away, and meeting them takes a while). A band that "
         "walks into land nobody has seen finds it unpicked: it gains food for every new tile it sees, and wanderers who find a natural wonder "
         "before they settle make twice as much of it. Bands that go hungry lose members. Only once "
         "your species has evolved Speech and discovered Cultivation can a band settle (B) and found a city - the end of the wandering age.\n"
@@ -2750,10 +2755,11 @@ const char* GameUI::helpText() {
         "change hands together with peace. Handing a city back to the people it was taken from counts as peacekeeping; taking land "
         "by treaty counts a little towards warmongering. Computer players ask for cities when they are winning, give back what they "
         "took when they are losing, and settle their own wars the same way.\n"
-        "THE TREASURY AND UPKEEP  Before Currency your treasury is food - once you have built a Food Cache somewhere to keep it in: "
+        "THE TREASURY AND UPKEEP  Before Currency your treasury is food. From your first city on, your people keep a small larder: 1 food a turn "
+        "from each city, up to 15 and 5 more for each city - enough for a small army. Build a Food Cache anywhere and the limit is gone: "
         "from then on every city stores 1 food a turn, and 1 more for every 3 citizens (3% of the stores spoil each turn); Storehouses add 3 more. The stores pay your army and can be offered in any deal - above all to buy peace - and with "
         "Currency they become your first gold. Soldiers, ships, aircraft and spotters cost upkeep: 2 units, and 2 more per city, are free; "
-        "each one beyond costs 1 a turn (more for the dearer units of later ages) - but only once you have a treasury. If it runs dry, the "
+        "each one beyond costs 1 a turn (more for the dearer units of later ages), from your first city on. If the treasury runs dry, the "
         "costliest units go home. A city with nothing left worth building can work on a never-ending project, turning a fifth of its production "
         "into treasury (Prosperity), Science (Scholarship, from Writing), Culture (Festivities, from Storytelling) or Faith (Offerings, from Symbols). "
         "With Currency, gold can also fund research (Tech screen): 5 gold for each point of science, up to a fifth of your own science a turn.\n"

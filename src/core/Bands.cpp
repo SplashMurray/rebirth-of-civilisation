@@ -223,6 +223,7 @@ int Game::settleBand(Unit& u) {
     city.food = std::min(food, growthThreshold(pop) - 1);
     computeCity(city);
     if (firstEver) {
+        if (!hasGold(c)) civs[c].gold = std::max(civs[c].gold, storesCap(c));  // what the band carried fills the first larder
         const PrimateDef* pd = primate(c);
         std::string who = pd ? pd->plural : civs[c].name;
         if (human(c))
@@ -246,7 +247,13 @@ void Game::aiBand(Unit& uref) {
     if (U().moves <= 0) return;
 
     // Settle as soon as the species can, at a decent spot nearby
-    if (canSettle(c)) {
+    auto crowded = [&](int x, int y) {  // how close to another great people a first city here would be
+        if (numCities(c) > 0) return 0;
+        int near = 99;
+        for (auto& ci : cities) if (ci.alive && ci.owner != c && isMajor(ci.owner)) near = std::min(near, dist(ci.x, ci.y, x, y));
+        return std::max(0, 12 - near);
+    };
+    if (canSettle(c) && (crowded(U().x, U().y) == 0 || turn > dur(100) || U().order == ORD_GOTO)) {
         int hereScore = aiSiteScore(c, U().x, U().y);
         if (canFoundAt(c, U().x, U().y) && (hereScore >= 30 || (numCities(c) == 0 && hereScore >= 0))) {
             int best = aiSiteScore(c, U().x, U().y);
@@ -264,7 +271,7 @@ void Game::aiBand(Unit& uref) {
         for (auto& p : ring(U().x, U().y, 6)) {
             int s = aiSiteScore(c, p.x, p.y);
             if (s < 0) continue;
-            s = s * 3 - dist(U().x, U().y, p.x, p.y) * 5;
+            s = s * 3 - dist(U().x, U().y, p.x, p.y) * 5 - crowded(p.x, p.y) * 15;
             if (s > best) {
                 if (!(p.x == U().x && p.y == U().y) && findPath(U(), p.x, p.y).empty()) continue;
                 best = s; bx = p.x; by = p.y;
@@ -308,6 +315,8 @@ void Game::aiBand(Unit& uref) {
                 int de = dist(e.x, e.y, x, y);
                 if (de <= 3) d += 4 * (4 - de);
             }
+        // and they stay in the country they know, rather than drifting into a neighbour's
+        if (civs[c].homeX >= 0) d += 2 * std::max(0, dist(civs[c].homeX, civs[c].homeY, x, y) - 5);
         return d;
     };
     Unit probe = U();

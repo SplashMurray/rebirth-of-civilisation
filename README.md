@@ -38,14 +38,14 @@
 
 ### A people that evolves
 * **Eight playable primates**, each with its own strengths, a unique unit, a diplomatic personality and its own voice.
-* **A nomadic beginning:** roaming bands forage, grow, split and send out war parties and a scout until they can settle. The world is wide: the other species are far away, and meeting them takes time.
+* **A nomadic beginning:** roaming bands forage, grow, split and send out war parties, with a scout to look ahead, until they can settle. The world is wide: the other species are far away, and meeting them takes time.
 * **Evolution:** four kinds of evolutionary pressure - social, ecological, conflict and mutation - drive a branching tree of traits, from the Enlarged Neocortex and Speech to strands such as Master Toolmakers, Apex Predators or Fallout-Adapted. Your species earns no science at all until its brain is ready.
 * **Disasters** - wildfires, droughts, floods, epidemics, earthquakes, harsh winters, reactor leaks and predator migrations - that strike where you live and push evolution on.
 
 ### Building a civilisation
 * 49 technologies across nine eras, from the Awakening to the Rebirth.
 * Cities that grow, claim land, work tiles and build from 44 buildings and six world wonders - and, with nothing left to build, work on never-ending projects for gold, science, culture or faith. Gold can also fund research.
-* **Food stores, then gold:** before Currency your treasury is food put by in your cities (once you have a Food Cache to keep it in) - it feeds your army and can be traded in deals, above all to buy peace - and with Currency it becomes your first gold.
+* **Food stores, then gold:** before Currency your treasury is food put by in your cities - a small larder at first, without limit once you have a Food Cache - it feeds your army and can be traded in deals, at once or per turn, above all to buy peace - and with Currency it becomes your first gold.
 * **Army upkeep:** two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home.
 * **Happiness and luxuries:** crowded cities and war-weary peoples grow discontent; luxuries, buildings and festivals keep them content or celebrating.
 * **Traditions** bought with culture.

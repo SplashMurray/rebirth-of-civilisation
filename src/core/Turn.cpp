@@ -51,7 +51,7 @@ void Game::meet(int a, int b) {
     notify(b, "You have met the " + civs[a].name + ", led by " + civs[a].leader + ".");
 }
 
-void Game::declareWar(int a, int b) {
+void Game::declareWar(int a, int b, bool honouringPact) {
     if (a == b || civs[a].war[b]) return;
     if (isMajor(a) && isMinor(b) && resolutionActive(RS_TRIBES)) return;  // the World Council protects the tribes
     if (isMajor(a)) civs[a].lastAggression = turn;
@@ -63,6 +63,7 @@ void Game::declareWar(int a, int b) {
                           " of " + std::to_string(ABUSE_BAR) + ".");
     }
     bool friends = hasAgreement(AG_FRIENDSHIP, a, b) || hasAgreement(AG_DEFENSIVE, a, b);
+    auto pactWithAttacker = [&](int x) { return hasAgreement(AG_DEFENSIVE, a, x); };
     if (a >= FIRST_PRIMATE_CIV && b >= FIRST_PRIMATE_CIV) addConduct(a, warConductCost(a, b) + (friends ? 10 : 0));  // judged before the war begins
     civs[a].war[b] = civs[b].war[a] = 1;
     if (isMajor(a) && isMajor(b)) histEvent(HK_WAR, a, b, -1, -1, "The " + civs[a].name + " declared war on the " + civs[b].name + ".");
@@ -98,13 +99,14 @@ void Game::declareWar(int a, int b) {
     notify(a, "You declared war on the " + civs[b].name + ".");
     for (int v : viewers())
         if (v != a && v != b && civs[v].met[a]) notify(v, "The " + civs[a].name + " declared war on the " + civs[b].name + ".");
-    // defensive pacts: an attack on one is an attack on all of its partners
-    if (a >= FIRST_PRIMATE_CIV && b >= FIRST_PRIMATE_CIV) {
+    // defensive pacts: an attack on one is an attack on all of its partners. Coming to a partner's defence is no attack, so
+    // it does not bring in the aggressor's own partners; and a partner of both sides stays out
+    if (!honouringPact && a >= FIRST_PRIMATE_CIV && b >= FIRST_PRIMATE_CIV) {
         std::vector<int> allies;
         for (auto& ag : agreements)
             if (ag.kind == AG_DEFENSIVE && ag.until > turn && (ag.a == b || ag.b == b)) {
                 int x = ag.a == b ? ag.b : ag.a;
-                if (x != a && civs[x].alive && !civs[x].war[a]) allies.push_back(x);
+                if (x != a && civs[x].alive && !civs[x].war[a] && !pactWithAttacker(x)) allies.push_back(x);
             }
         for (int x : allies) {
             if (civs[x].war[a]) continue;
@@ -113,7 +115,7 @@ void Game::declareWar(int a, int b) {
                                    "The " + civs[a].name + " attacked your partners, the " + civs[b].name + ". Honouring your defensive pact, you are now at war with the " + civs[a].name + ".");
             for (int v : viewers())
                 if (v != x && civs[v].met[x]) notify(v, "Honouring their defensive pact, the " + civs[x].name + " join the war against the " + civs[a].name + ".");
-            declareWar(x, a);
+            declareWar(x, a, true);
             civs[x].warsDeclared--;  // defending a partner is not warmongering
             civs[a].grievance[x] -= 30;
             civs[a].grievance[x] = std::max(0, civs[a].grievance[x]);
@@ -268,8 +270,8 @@ void Game::processCiv(int c) {
     addScience(c, sci);
     cv.culture += cult;
     cv.cultureTotal += cult;
-    cv.gold += cv.goldPerTurn;
-    if (!coin && cv.gold > 0) cv.gold -= cv.gold * 3 / 100;  // stored food spoils: 3% a turn, so the stores level off
+    if (cv.minor) cv.gold += cv.goldPerTurn;
+    else bankIncome(c);
     payUpkeep(c);
     if (!cv.minor && !cv.player && !human(c)) aiTrimArmy(c);
     cv.faithPerTurn = faith;

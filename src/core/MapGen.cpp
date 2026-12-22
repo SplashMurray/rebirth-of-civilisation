@@ -502,8 +502,15 @@ void Game::newGame(const GameSettings& s) {
         int bid = spawnUnit(c, ID.uBand, p.x, p.y);
         units[bid].band = 4;
         spawnUnit(c, uniqueFor(c, ID.uWarband), p.x, p.y);
-        // no scout: a wandering people knows only what its band and warriors see, so the neighbours stay strangers
-        // for a long while (scouts can be raised once there is a city to raise them)
+        civs[c].homeX = p.x; civs[c].homeY = p.y;
+        // a scout on a neighbouring land tile: the starts lie far apart, so there is a world to see before the neighbours
+        Pt sp = p, nb[6];
+        int nn = neighbors(p.x, p.y, nb);
+        for (int k = 0; k < nn; k++) {
+            const Tile& t = at(nb[k].x, nb[k].y);
+            if (!isWater(nb[k].x, nb[k].y) && !t.mountain && t.site < 0) { sp = nb[k]; break; }
+        }
+        spawnUnit(c, uniqueFor(c, ID.uScout), sp.x, sp.y);
         // everyone can see the lights of the human cities
         for (auto& s2 : sites)
             if (s2.type == RUIN_CITY)

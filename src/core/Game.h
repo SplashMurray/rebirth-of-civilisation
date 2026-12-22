@@ -234,6 +234,7 @@ struct Civ {
     std::vector<int> embargo;         // 1: we refuse all trade with them
     int dealsMade = 0, backstabs = 0;
     int slavesBought = 0, slavesSold = 0;  // citizens traded as slaves (saved from v41)
+    int homeX = -1, homeY = -1;             // where the people began (saved from v42): the AI's bands stay near it
     int grantTurn = -1, granted = 0;        // research grants bought this turn (not saved)
     int lessons = 0;                  // the War Chief's lessons already given (bits; see UIAdvisors.cpp)
     std::vector<int> palace = std::vector<int>(PAL_COUNT, 0);  // each part's style (an era; 0: not built)
@@ -531,7 +532,12 @@ public:
     int upkeepOf(const Unit& u) const;
     int unitSupply(int c) const;                 // units supported for free
     int unitUpkeep(int c) const;                 // per turn, for all units beyond the free ones
-    bool hasTreasury(int c) const;               // Currency, or at least one Food Cache to keep food stores in
+    bool hasTreasury(int c) const;               // Currency, or a city to keep food stores in
+    bool hasCache(int c) const;                  // at least one Food Cache: unlimited stores and a bigger harvest
+    int storesCap(int c) const;                  // the most food a people without a Food Cache can put by
+    void bankIncome(int c);
+    int tributeNet(int c) const;                 // per turn, from deals: received less paid
+    int perTurnToGive(int c) const;              // income not yet promised away
     int storesIncome(const City& city) const;    // food put into store each turn, before Currency (with a treasury)
     int buildingStores(const City& city) const;  // Storehouses and the like: to the treasury every turn
     static const char* projectName(int id);
@@ -1017,7 +1023,7 @@ public:
     void aiCityStrike(City& city);
     void checkElimination();
     void checkVictory();
-    void declareWar(int a, int b);
+    void declareWar(int a, int b, bool honouringPact = false);
     void makePeace(int a, int b);
     bool proposePeace(int from, int to);   // returns accepted
     void meet(int a, int b);

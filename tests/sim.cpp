@@ -120,6 +120,56 @@ static void landTests() {
     CHECK(g.executeDeal(d) && g.tiles[mine].owner == a && g.tiles[mine].city == ca, "and back again in an ordinary trade");
 }
 
+// Food stores, the small larder, per-turn deals, and defensive pacts that do not set the whole world alight.
+static void storesTests() {
+    Game g;
+    GameSettings s;
+    s.seed = 5;
+    s.mapSize = 1;
+    s.allAI = true;
+    g.newGame(s);
+    std::vector<int> m;
+    for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++) if (g.isMajor(c)) m.push_back(c);
+    int scouts = 0;
+    for (int c : m) scouts += g.scoutCount(c);
+    CHECK(scouts == (int)m.size(), "every people starts with a scout");
+    int a = m[0], b = m[1];
+    CHECK(!g.hasTreasury(a) && g.unitUpkeep(a) == 0, "wanderers pay no upkeep");
+    int ca = -1;
+    for (int c : {a, b})
+        for (auto& u : g.units)
+            if (u.alive && u.owner == c && g_units[u.type].cls == UnitClass::Band) { int id = g.foundCity(c, u.x, u.y); if (c == a) ca = id; break; }
+    CHECK(g.storesCap(a) == 20, "a larder of 15 and 5 a city");
+    for (int k = 0; k < 6; k++) g.spawnUnit(a, ID.uWarband, g.cities[ca].x, g.cities[ca].y);
+    CHECK(g.unitUpkeep(a) > 0, "a settled people pays for its army, Food Cache or not");
+    g.civs[a].gold = 15; g.civs[a].goldPerTurn = 8;
+    g.bankIncome(a);
+    CHECK(g.civs[a].gold == 20, "the larder fills to its cap");
+    g.civs[a].gold = 60;
+    g.bankIncome(a);
+    CHECK(g.civs[a].gold < 60 && g.civs[a].gold > 20, "food beyond the cap spoils");
+    int small = g.storesIncome(g.cities[ca]);
+    g.cities[ca].pop = 6;
+    g.cities[ca].has[buildingIndex("Food Cache")] = 1;
+    CHECK(g.storesCap(a) > 1000 && g.storesIncome(g.cities[ca]) == small + 2, "a Food Cache lifts the cap and raises the harvest");
+    // food per turn, before Currency - and never the same food twice
+    Deal d;
+    d.a = a; d.b = b;
+    d.items = {{DI_GPT, a, 5}};
+    CHECK(!g.hasGold(a) && g.executeDeal(d), "food per turn can be traded before Currency");
+    CHECK(g.perTurnToGive(a) == 3 && g.tributeNet(b) == 5, "what is promised is no longer there to give");
+    CHECK(!g.executeDeal(d), "the same income cannot be promised twice");
+    // a attacks b: b's partner joins, but a's partner does not; a partner of both stays out
+    g.agreements.clear();
+    int until = g.turn + 50;
+    g.agreements.push_back({AG_DEFENSIVE, b, m[2], until, 0});
+    g.agreements.push_back({AG_DEFENSIVE, a, m[3], until, 0});
+    g.agreements.push_back({AG_DEFENSIVE, a, m[4], until, 0});
+    g.agreements.push_back({AG_DEFENSIVE, b, m[4], until, 0});
+    g.declareWar(a, b);
+    CHECK(g.civs[m[2]].war[a] && !g.civs[m[3]].war[m[2]] && !g.civs[m[4]].war[a], "pacts defend, they do not spread the war");
+}
+
 // The World Council: an abusive chair cannot be re-elected; sanctions stop trade; the treaty stops warheads.
 static void councilTests() {
     Game g;
@@ -278,6 +328,7 @@ int main(int argc, char** argv) {
     riverTests();
     councilTests();
     landTests();
+    storesTests();
     for (int gi = 0; gi < games; gi++) {
         auto t0 = std::chrono::steady_clock::now();
         Game g;

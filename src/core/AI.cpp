@@ -183,6 +183,12 @@ void Game::aiDiplomacy(int c) {
         if (civs[o].minor) continue;  // tribes are handled in aiTribes
         if (turn < dur(25) || wars > 0) continue;
         if (turn - cv.warSince[o] < dur(30)) continue;  // recent peace
+        bool weary = false;  // a war with anyone, begun or ended lately
+        for (int x = FIRST_PRIMATE_CIV; x < (int)civs.size(); x++) if (x != c && isMajor(x) && cv.warSince[x] > 0 && turn - cv.warSince[x] < dur(20)) weary = true;
+        if (weary) continue;
+        int since = turn;  // a people only just settled is left to find its feet
+        for (auto& b : cities) if (b.origOwner == o) since = std::min(since, b.founded);
+        if (turn - since < dur(35)) continue;
         if (!canDeclareWar(c, o)) continue;              // peace treaty
         // proximity
         int closest = 99;
@@ -191,22 +197,23 @@ void Game::aiDiplomacy(int c) {
             for (auto& b : cities) if (b.alive && b.owner == o) closest = std::min(closest, dist(a.x, a.y, b.x, b.y));
         }
         if (closest > 12) continue;
-        double chance = aggr * 0.004;
+        double chance = 0;
+        int mil = 0;
+        for (auto& u : units) if (u.alive && u.owner == c && g_units[u.type].landMilitary() && g_units[u.type].cls != UnitClass::Recon) mil++;
+        bool busy = false, freshWar = false;  // the target is already fighting someone else; that war has only just begun
+        for (int q = FIRST_PRIMATE_CIV; q < (int)civs.size(); q++)
+            if (q != c && isMajor(q) && civs[o].war[q] && civs[q].alive) { busy = true; if (turn - civs[o].warSince[q] < dur(15)) freshWar = true; }
         if (sk == 0) {
             chance = myPow > theirPow * 1.3 ? aggr * 0.002 : 0;
         } else if (sk >= 2) {
             // only start wars that can be won: clearly stronger, an army to hand, and the enemy nearby
-            int mil = 0;
-            for (auto& u : units) if (u.alive && u.owner == c && g_units[u.type].landMilitary() && g_units[u.type].cls != UnitClass::Recon) mil++;
-            bool busy = false;  // the target is already fighting someone else
-            for (int q = FIRST_PRIMATE_CIV; q < (int)civs.size(); q++) if (q != c && civs[o].war[q] && civs[q].alive) busy = true;
             double need = sk >= 3 ? 1.35 : 1.5;
             if (busy) need -= 0.2;
             if (casusBelli(c, o) != CB_NONE || opinion(c, o) <= -20) need -= 0.1;  // an old score to settle
             if (closest > 12 || mil < 3 + numCities(c) || myPow < theirPow * need) chance = 0;
-            else chance = aggr * (sk >= 3 ? 0.010 : 0.007) * (busy ? 2 : 1);
-        } else if (myPow > theirPow * 1.5) chance *= 2.5;
-        else if (myPow < theirPow) chance *= 0.2;
+            else chance = aggr * (sk >= 3 ? 0.010 : 0.007);
+        } else if (myPow > theirPow * 1.15 && mil >= 2 + numCities(c) / 2)  // normal: stronger, and with an army to send
+            chance = aggr * (myPow > theirPow * 1.5 ? 0.005 : 0.003);
         // opinion: friends are (almost) never attacked, the hated much more readily
         int op = opinion(c, o);
         bool sworn = hasAgreement(AG_FRIENDSHIP, c, o) || hasAgreement(AG_DEFENSIVE, c, o);
@@ -221,12 +228,17 @@ void Game::aiDiplomacy(int c) {
             if (sk >= 2 && cv.conduct > 40) chance *= 0.6;  // already feared: think twice
         }
         // never pick a fight that would bring a defensive pact down on us from a stronger partner
-        if (sk >= 1)
+        if (sk >= 1) {
+            int theirs = 0;  // all of their partners together
             for (auto& ag : agreements)
                 if (ag.kind == AG_DEFENSIVE && ag.until > turn && (ag.a == o || ag.b == o)) {
                     int x = ag.a == o ? ag.b : ag.a;
-                    if (x != c && militaryPower(x) + theirPow > myPow * (sk >= 2 ? 1 : 2)) chance *= 0.2;
+                    if (x != c && civs[x].alive && !hasAgreement(AG_DEFENSIVE, c, x)) theirs += militaryPower(x);
                 }
+            if (theirs > 0 && theirs + theirPow > myPow) chance *= theirs + theirPow > myPow * 3 / 2 ? 0.03 : 0.2;
+        }
+        if (busy && cb != CB_RECLAIM) chance *= sk >= 2 ? 0.4 : 0.1;  // no piling on: one war at a time is trouble enough for anyone
+        if (freshWar && cb != CB_RECLAIM) chance = 0;
         if (cv.goldPerTurn < 0) chance *= 0.3;  // an army the treasury cannot feed is in no state to march
         if (rng.chance(chance)) {
             declareWar(c, o);

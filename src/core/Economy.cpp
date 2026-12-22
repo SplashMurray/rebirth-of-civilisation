@@ -1,7 +1,8 @@
 // Rebirth of Civilisation - the treasury and the upkeep of armies
-// Before Currency a people keeps its wealth as FOOD STORES - once it has a Food Cache to keep them in, at least one, somewhere:
-// from then on each city puts by 1 food a turn, and 1 more for every 3
-// citizens, and 3% of what is in store spoils every turn. The stores are the treasury - they pay for soldiers and can be traded in deals (peace above all) - and
+// Before Currency a people keeps its wealth as FOOD STORES. From its first city on it has a small larder: 1 food a turn from
+// each city, holding no more than storesCap - enough for a small standing army. A Food Cache (one is enough) lifts the cap and
+// raises the harvest: 1 food a turn from each city and 1 more for every 3 citizens, with 3% of the stores spoiling every turn.
+// The stores are the treasury - they pay for soldiers and can be traded in deals, at once or per turn (peace above all) - and
 // when Currency is discovered they become the first gold, one for one.
 //
 // Soldiers, ships, aircraft and spotters cost upkeep: a people supports 2 units for free, and 2 more for every city;
@@ -10,7 +11,7 @@
 //
 // A city with nothing left to build can work for PROSPERITY: a fifth of its production goes into the treasury - or, from
 // Writing, Storytelling and Symbols, for SCHOLARSHIP, FESTIVITIES or OFFERINGS: a fifth as science, culture or faith.
-// Until a people has somewhere to keep its stores (or coin), its soldiers cost nothing.
+// Wandering peoples have no treasury, and pay no upkeep.
 // SPDX-License-Identifier: MIT
 #include "Game.h"
 #include <algorithm>
@@ -25,8 +26,9 @@ int Game::upkeepOf(const Unit& u) const { return 1 + g_units[u.type].cost / 120;
 
 int Game::unitSupply(int c) const { return 2 + 2 * numCities(c); }
 
-bool Game::hasTreasury(int c) const {
-    if (hasGold(c)) return true;
+bool Game::hasTreasury(int c) const { return hasGold(c) || numCities(c) > 0; }
+
+bool Game::hasCache(int c) const {
     static const int cache = buildingIndex("Food Cache");
     for (auto& ci : cities) if (ci.alive && ci.owner == c && ci.has[cache]) return true;
     return false;
@@ -39,7 +41,7 @@ int Game::buildingStores(const City& city) const {
 }
 
 int Game::unitUpkeep(int c) const {
-    if (c < FIRST_PRIMATE_CIV || civs[c].minor || civs[c].feral || !hasTreasury(c)) return 0;  // no stores, nothing to pay with yet
+    if (c < FIRST_PRIMATE_CIV || civs[c].minor || civs[c].feral || !hasTreasury(c)) return 0;  // wanderers
     std::vector<int> costs;
     for (auto& u : units)
         if (u.owner == c && paysUpkeep(u)) costs.push_back(upkeepOf(u));
@@ -51,7 +53,33 @@ int Game::unitUpkeep(int c) const {
     return total;
 }
 
-int Game::storesIncome(const City& city) const { return 1 + city.pop / 3; }
+int Game::storesIncome(const City& city) const { return hasCache(city.owner) ? 1 + city.pop / 3 : 1; }
+
+int Game::storesCap(int c) const { return hasGold(c) || hasCache(c) ? 1 << 28 : 15 + 5 * numCities(c); }
+
+// Income into the treasury: a larder without a Food Cache fills only to its cap, and what deals bring beyond it soon spoils
+void Game::bankIncome(int c) {
+    Civ& cv = civs[c];
+    int cap = storesCap(c);
+    if (cv.goldPerTurn > 0) cv.gold += std::min(cv.goldPerTurn, std::max(0, cap - cv.gold));
+    else cv.gold += cv.goldPerTurn;
+    if (hasGold(c) || cv.gold <= 0) return;
+    cv.gold -= cv.gold > cap ? (cv.gold - cap + 9) / 10 : hasCache(c) ? cv.gold * 3 / 100 : 0;
+}
+
+// gold (or food) per turn promised in deals: what c receives less what it pays, or only what it pays
+int Game::tributeNet(int c) const {
+    int n = 0;
+    for (auto& ag : agreements)
+        if (ag.kind == AG_GOLD_PER_TURN && ag.until > turn) n += ag.b == c ? ag.value : ag.a == c ? -ag.value : 0;
+    return n;
+}
+
+int Game::perTurnToGive(int c) const {
+    int out = 0;
+    for (auto& ag : agreements) if (ag.kind == AG_GOLD_PER_TURN && ag.until > turn && ag.a == c) out += ag.value;
+    return std::max(0, civs[c].goldPerTurn - out);
+}
 
 const char* Game::projectName(int id) {
     static const char* N[PRJ_COUNT] = {"Repair Walls", "Prosperity", "Scholarship", "Festivities", "Offerings"};
