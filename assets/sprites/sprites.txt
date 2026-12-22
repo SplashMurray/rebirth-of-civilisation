@@ -80,3 +80,11 @@ bow_troop_baboon.qoi|Bow Troop|0.8|1.05|127|339|Baboon
 bow_troop_capuchin.qoi|Bow Troop|0.8|0.95|106|303|Capuchin
 bow_troop_gibbon.qoi|Bow Troop|0.8|1.0|119|343|Gibbon
 bow_troop_japanese_macaque.qoi|Bow Troop|0.8|1.05|115|339|Japanese Macaque
+gatherer_chimpanzee.qoi|Gatherer|0.8|1.05|145|336|Chimpanzee
+gatherer_bonobo.qoi|Gatherer|0.8|1.0|141|329|Bonobo
+gatherer_orangutan.qoi|Gatherer|0.8|1.1|149|343|Orangutan
+gatherer_gorilla.qoi|Gatherer|0.82|1.15|155|356|Gorilla
+gatherer_baboon.qoi|Gatherer|0.8|1.05|130|337|Baboon
+gatherer_capuchin.qoi|Gatherer|0.8|0.95|116|295|Capuchin
+gatherer_gibbon.qoi|Gatherer|0.8|1.0|133|334|Gibbon
+gatherer_japanese_macaque.qoi|Gatherer|0.8|1.05|143|334|Japanese Macaque

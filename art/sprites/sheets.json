@@ -40,6 +40,9 @@
       ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
     {"file": "species03_bow.jpg", "cols": 4, "rows": 2, "variants": "Bow Troop", "units": [
       ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species04_gatherer.jpg", "cols": 4, "rows": 2, "variants": "Gatherer", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
       ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]}
   ]
 }
