@@ -44,3 +44,9 @@ salvaged_freighter.qoi|Salvaged Freighter|1.0|1.5|187|154
 river_gunboat.qoi|River Gunboat|1.02|1.25|141|134
 salvaged_destroyer.qoi|Salvaged Destroyer|1.0|1.5|201|150
 salvaged_battleship.qoi|Salvaged Battleship|1.1|1.6|200|164
+salvaged_fighter.qoi|Salvaged Fighter|0.78|1.0|107|173
+salvaged_bomber.qoi|Salvaged Bomber|0.84|1.0|131|222
+jet_fighter.qoi|Jet Fighter|0.76|1.0|185|177
+jet_bomber.qoi|Jet Bomber|0.84|1.0|120|192
+feral_dogs.qoi|Feral Dogs|0.78|1.25|132|230
+mutant_hounds.qoi|Mutant Hounds|0.95|1.4|136|229

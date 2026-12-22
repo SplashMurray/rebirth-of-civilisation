@@ -24,6 +24,9 @@
       ["Caravel", 1.0, 1.3], ["Frigate", 1.06, 1.4], ["Ironclad", 0.95, 1.4]]},
     {"file": "sheet08_fleet.jpg", "cols": 2, "rows": 2, "units": [
       ["Salvaged Freighter", 1.0, 1.5], ["River Gunboat", 1.02, 1.25],
-      ["Salvaged Destroyer", 1.0, 1.5], ["Salvaged Battleship", 1.1, 1.6]]}
+      ["Salvaged Destroyer", 1.0, 1.5], ["Salvaged Battleship", 1.1, 1.6]]},
+    {"file": "sheet09_air_and_wild.jpg", "cols": 3, "rows": 2, "units": [
+      ["Salvaged Fighter", 0.78, 1.0], ["Salvaged Bomber", 0.84, 1.0], ["Jet Fighter", 0.76, 1.0],
+      ["Jet Bomber", 0.84, 1.0], ["Feral Dogs", 0.78, 1.25], ["Mutant Hounds", 0.95, 1.4]]}
   ]
 }

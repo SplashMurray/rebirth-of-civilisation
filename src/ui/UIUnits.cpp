@@ -465,8 +465,9 @@ bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stri
     Color cc = owner >= 0 && owner < (int)game->civs.size() ? civColor(owner) : rgb(160, 160, 160);
     Pen p{cv, (double)sx, (double)sy, (double)r};
     bool feral = d.primate == -2 && d.cls != UnitClass::Great;
-    if (d.air()) {
-        cv->glowEllipse(p.X(0.1), p.Y(1.15), p.L(0.8), p.L(0.18), rgb(0, 0, 0), 90);
+    if (d.air()) {  // a shadow far below, and a soft light behind so it stands out over the city
+        cv->glowEllipse(p.X(0.1), p.Y(1.15), p.L(0.9), p.L(0.18), rgb(0, 0, 0), 90);
+        cv->glowEllipse(p.X(0), p.Y(0), p.L(1.6), p.L(1.0), rgb(255, 250, 235), 110);
     } else if (d.naval()) {  // foam round the hull, and the water under it in its owner's colour
         double b = s->base;
         cv->glowEllipse(p.X(0), p.Y(0.5), p.L(b + 0.3), p.L(0.62), rgb(235, 248, 255), 150);
@@ -488,7 +489,8 @@ bool GameUI::drawUnitSprite(int type, int owner, int sx, int sy, int r, int stri
     const Sprites::Image& im = sprites.painted(type, cc, w, h, key);
     if (im.argb.empty()) return false;
     double hop = stride > 0 ? r * 0.12 : 0;  // a bob in its step
-    cv->image(key, im.argb.data(), w, h, sx - (d.naval() ? s->w / 2.0 : s->footX) * k, sy + (d.air() ? 0.35 : 0.9) * r - s->footY * k - hop);
+    cv->image(key, im.argb.data(), w, h, sx - (d.naval() || d.air() ? s->w / 2.0 : s->footX) * k,
+              d.air() ? sy - s->h / 2.0 * k : sy + 0.9 * r - s->footY * k - hop);
     return true;
 }
 

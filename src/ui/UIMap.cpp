@@ -564,6 +564,7 @@ void GameUI::drawUnitToken(const Unit& u, int sx, int sy, int r) {
             // its flag, as in Civ: a small badge in its owner's colour with the icon of its kind, above its left shoulder
             int fr = std::max(8, r * (sprite ? 50 : 60) / 100), fx = sprite ? sx - r * 122 / 100 : sx - r + fr / 2, fy = sprite ? sy - r * 70 / 100 : sy - r - fr / 3;
             if (sprite && d.naval()) fx = sx + r * 125 / 100;  // over the bow, clear of the sails
+            if (sprite && d.air()) fx = sx - r * 160 / 100, fy = sy - r / 10;  // between the tail and the near wing
             if (d.civilian()) {
                 int sh[10] = {fx - fr - 1, fy - fr, fx + fr + 1, fy - fr, fx + fr + 1, fy + fr / 4, fx, fy + fr + 3, fx - fr - 1, fy + fr / 4};
                 if (d.cls == UnitClass::Great) cv->fillPolyGrad(sh, 5, rgb(255, 236, 150), 255, rgb(170, 118, 30), 255, fx, fy - fr, fx, fy + fr + 3);
@@ -1027,7 +1028,7 @@ void GameUI::renderMap() {
                 if (o.alive && o.id < u.id && o.x == u.x && o.y == u.y && g_units[o.type].air()) k++;
             rr = r * 72 / 100;
             sx += -hs * 62 / 100 + (k % 2) * hs * 16 / 100;  // a column down the city's left side
-            sy += -hs * 46 / 100 + k * hs * 33 / 100;
+            sy += -hs * 46 / 100 + k * hs * (painted && sprites.find(u.type) ? 38 : 33) / 100;
             if (animOn) sy += (int)(std::sin(animMs / 420.0 + u.id) * hs / 30);
         }
         else if (g.cityAt(u.x, u.y) && u.carrier < 0) {  // a garrison stands at the gate, leaving the city in view
