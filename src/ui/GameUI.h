@@ -25,7 +25,7 @@ public:
     bool fullscreen = false; // borderless fullscreen (F11): the platform layer follows it (saved in settings.ini)
     int autosaveEvery = 5;     // turns between autosaves, 0: off (saved in settings.ini)
     static const int AUTOSAVE_STEPS[7];  // the choices: off, 1, 2, 3, 5, 10, 20
-    bool painted = false;      // painted unit sprites instead of the drawn figures (saved in settings.ini)
+    bool painted = true;       // painted unit sprites instead of the drawn figures (saved in settings.ini)
     Sprites sprites;           // opened by the platform from assets/sprites; units without one keep their drawn figure
     bool colourblind = false;  // civilisation colours chosen to stay distinct with colour-blindness (saved in settings.ini)
     void charInput(unsigned ch);  // typed text (hotseat player names)

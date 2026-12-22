@@ -326,7 +326,7 @@ void GameUI::renderAdvisors() {
             Unit probe;
             probe.type = ID.uGreat[k];
             probe.owner = p;
-            drawUnitToken(probe, bx + 12, by + 14, 11);
+            drawUnitToken(probe, bx + 12, by + 14, painted ? 10 : 11);  // too small for a painting: the plain badge
             cv->text(bx + 30, by, GREAT_KIND_NAMES[k], 12, C_TEXT, AL_LEFT, true);
             bar(bx + 30, by + 18, bw - 34, 6, std::min(1.0, (double)have / std::max(1, cost)), rgb(230, 190, 80));
             hot(bx, by - 2, bw, 30, nullptr,

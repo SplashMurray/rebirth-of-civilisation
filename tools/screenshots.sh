@@ -9,7 +9,7 @@ out="$root/docs/screenshots"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-"$build/rebirth_screens" "$tmp" > "$tmp/log.txt"
+"$build/rebirth_screens" "$tmp" "$root/assets/sprites/" > "$tmp/log.txt"
 grep -v '^wrote' "$tmp/log.txt" || true
 
 # the pictures the README shows (the screenshot tool renders a few more, to check the interface)
@@ -18,7 +18,7 @@ shots="01_title 02_setup 04_start_map 05_roaming_band 06_nuke_anim 07b_first_set
 34_advisors 36_empire 41_religion 42_council 44_timeline 44b_timeline_graphs 45_palace 46_saves"
 for s in $shots; do
     if [ -f "$tmp/$s.svg" ]; then
-        rsvg-convert "$tmp/$s.svg" -o "$out/$s.png" &
+        rsvg-convert --unlimited "$tmp/$s.svg" -o "$out/$s.png" &
     else
         echo "missing: $s"
     fi

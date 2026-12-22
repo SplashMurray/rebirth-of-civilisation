@@ -131,7 +131,7 @@ Four victories: **Rebirth** (science), **Domination**, **Cultural** and **Score*
 | ![Evolution](docs/screenshots/11b_evolution_mid.png) | ![Tech tree](docs/screenshots/10_tech_tree.png) |
 | ![The first settlement](docs/screenshots/07b_first_settlement.png) | ![City screen](docs/screenshots/13_city_midgame.png) |
 | ![Rivers, lakes and marshes](docs/screenshots/26_rivers.png) | ![Battle, with unit flags](docs/screenshots/22_combat.png) |
-| ![A fleet in harbour](docs/screenshots/19_naval.png) | ![Caravans and trade routes](docs/screenshots/24_trade_routes.png) |
+| ![Canoes exploring a frozen coast](docs/screenshots/19_naval.png) | ![Caravans and trade routes](docs/screenshots/24_trade_routes.png) |
 | ![Diplomacy](docs/screenshots/20_diplomacy.png) | ![The Tribes screen](docs/screenshots/30_tribes.png) |
 | ![Religion](docs/screenshots/41_religion.png) | ![World Council](docs/screenshots/42_council.png) |
 | ![Empire overview](docs/screenshots/36_empire.png) | ![Advisors](docs/screenshots/34_advisors.png) |

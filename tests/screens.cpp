@@ -10,6 +10,7 @@
 // ScreenTour is a friend of GameUI, so it can open any window directly
 struct ScreenTour {
 static inline std::string outDir = ".";
+static inline std::string spriteDir;
 static void shot(GameUI& ui, const char* name, int w = 1600, int h = 900) {
     SvgCanvas c(w, h);
     if (const char* ch = std::getenv("REBIRTH_CHUNK")) c.chunk = std::atoi(ch);  // exercise the chunked terrain path
@@ -114,6 +115,7 @@ static void mapTypes() {
 static int run() {
     mapTypes();
     GameUI ui;
+    ui.sprites.open(spriteDir);
     ui.animOn = false;
     ui.saveDir = outDir + "/saves/";
     SvgCanvas warm(1600, 900);
@@ -295,19 +297,21 @@ static int run() {
     clean(ui);
     autoplay(ui, 60, watch);
     clean(ui);
-    // a fleet in harbour: the player's port with the most ships
+    // a fleet: the visible water with the most ships about
     {
         int bx = 0, by = 0;
         if (bestTile(g, [&](int x, int y) {
-                const City* c = g.cityAt(x, y);
-                if (!c || c->owner != g.player) return 0;
+                if (!g.isWater(x, y) || !g.civs[g.player].visible[g.idx(x, y)]) return 0;
                 return around(g, x, y, 2, [&](int tx, int ty) {
                     int n = 0;
                     for (auto& u : g.units) if (u.alive && u.x == tx && u.y == ty && g_units[u.type].cls == UnitClass::Naval) n++;
                     return n; });
             }, bx, by)) {
+            int keep = ui.hs;
+            ui.hs = 60;
             ui.centerOn(bx, by);
             shot(ui, "19_naval");
+            ui.hs = keep;
         } else
             std::printf("no fleet for 19_naval\n");
     }
@@ -368,5 +372,6 @@ static int run() {
 
 int main(int argc, char** argv) {
     if (argc > 1) ScreenTour::outDir = argv[1];
+    if (argc > 2) ScreenTour::spriteDir = argv[2];  // assets/sprites/, to show the painted units
     return ScreenTour::run();
 }

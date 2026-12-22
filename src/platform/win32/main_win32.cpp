@@ -434,7 +434,8 @@ void loadSettings() {
         if (sscanf(line, "advisortips=%d", &v) == 1) g_ui->advisorTips = v != 0;
         if (sscanf(line, "fullscreen=%d", &v) == 1) g_ui->fullscreen = v != 0;
         if (sscanf(line, "colourblind=%d", &v) == 1) g_ui->colourblind = v != 0;
-        if (sscanf(line, "paintedunits=%d", &v) == 1) g_ui->painted = v != 0;
+        // (up to 0.53 this was "paintedunits", off unless asked for: ignored, so that everyone starts with the sprites)
+        if (sscanf(line, "unitsprites=%d", &v) == 1) g_ui->painted = v != 0;
         if (sscanf(line, "autosave=%d", &v) == 1 && v >= 0 && v <= 20) g_ui->autosaveEvery = v;
         if (sscanf(line, "notes=%d", &v) == 1) g_ui->noteMask = v & 31;
         if (sscanf(line, "logfilter=%d", &v) == 1) g_ui->logMask = v & 31;
@@ -459,7 +460,7 @@ void saveSettingsIfChanged() {
     g_appliedVol = packedVolumes();
     FILE* f = fopen(settingsPath().c_str(), "w");
     if (!f) return;
-    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\nfullscreen=%d\ncolourblind=%d\nautosave=%d\npaintedunits=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
+    fprintf(f, "uiscale=%d\nanimations=%d\nmusic=%d\neffects=%d\nambience=%d\nadvisortips=%d\nnotes=%d\nlogfilter=%d\nfullscreen=%d\ncolourblind=%d\nautosave=%d\nunitsprites=%d\n", g_appliedPct, g_appliedAnim, g_ui->musicVol,
             g_ui->sfxVol, g_ui->ambVol, g_appliedTips, g_ui->noteMask, g_ui->logMask, g_appliedFull, g_appliedCb, g_appliedAuto, g_appliedPainted);
     fclose(f);
 }

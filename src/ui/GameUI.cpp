@@ -1009,7 +1009,14 @@ void GameUI::renderUnitPanel() {
     panel(px, py, pw, ph, rgb(22, 27, 35));
     int wash[8] = {px + 1, py + 1, px + pw - 1, py + 1, px + pw - 1, py + 60, px + 1, py + 60};
     cv->fillPolyGrad(wash, 4, civColor(u.owner), 110, civColor(u.owner), 0, px, py, px, py + 60);
-    drawUnitToken(u, px + 32, py + 36, 20);
+    Sprites::Sprite* art = painted ? sprites.find(u.type, Sprites::peopleOf(g.civs[u.owner].primate, g.civs[u.owner].tribe)) : nullptr;
+    if (art) {  // its painting alone, as large as fits the corner: 54 x 60
+        double k = 2.5 / 235.0 * art->size, wide = std::max(art->w * k, 2.2 * art->base), tall = d.air() ? 1.2 + art->h * k / 2 : 1.2 + art->footY * k - 0.9;
+        if (d.air()) tall = std::max(tall, art->h * k);
+        int r = std::max(8, (int)std::min({24.0, 54 / wide, 60 / tall}));
+        // the box, from the top of the picture to the bottom of its base (1.2 r below the middle)
+        drawUnitSprite(u.type, u.owner, px + 32, py + 34 + (int)(tall * r / 2 - 1.2 * r), r, 0);
+    } else drawUnitToken(u, px + 32, py + 36, 20);
     cv->text(px + 62, py + 12, u.name.empty() ? d.name : u.name, 19, C_TEXT, AL_LEFT, true);
     std::string stats;
     if (d.military()) {
