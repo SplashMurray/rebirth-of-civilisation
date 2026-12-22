@@ -31,7 +31,7 @@ riflemen.qoi|Riflemen|0.94|1.0|86|273
 field_guns.qoi|Field Guns|0.9|1.4|162|192
 infantry.qoi|Infantry|0.94|1.0|81|229
 rebuilt_tanks.qoi|Rebuilt Tanks|1.0|1.45|177|267
-exo_primates.qoi|Exo-Primates|1.1|1.15|118|284
+exo_primates.qoi|Exo-Primates|1.1|1.15|118|284||right
 nuclear_warhead.qoi|Nuclear Warhead|1.1|0.9|71|302
 rogue_machines.qoi|Rogue Machines|1.05|1.3|131|284
 dugout_canoe.qoi|Dugout Canoe|0.85|1.2|170|157
@@ -152,3 +152,59 @@ missionary_baboon.qoi|Missionary|0.8|1.05|122|350|Baboon|right
 missionary_capuchin.qoi|Missionary|0.8|0.95|107|314|Capuchin|right
 missionary_gibbon.qoi|Missionary|0.8|1.0|104|350|Gibbon|right
 missionary_japanese_macaque.qoi|Missionary|0.8|1.05|99|348|Japanese Macaque|right
+iron_blades_chimpanzee.qoi|Iron Blades|0.8|1.05|112|299|Chimpanzee
+iron_blades_bonobo.qoi|Iron Blades|0.8|1.0|102|306|Bonobo
+iron_blades_orangutan.qoi|Iron Blades|0.8|1.1|129|309|Orangutan
+iron_blades_gorilla.qoi|Iron Blades|0.82|1.15|137|328|Gorilla
+iron_blades_baboon.qoi|Iron Blades|0.8|1.05|125|314|Baboon
+iron_blades_capuchin.qoi|Iron Blades|0.8|0.95|105|268|Capuchin
+iron_blades_gibbon.qoi|Iron Blades|0.8|1.0|105|308|Gibbon
+iron_blades_japanese_macaque.qoi|Iron Blades|0.8|1.05|113|305|Japanese Macaque
+crossbows_chimpanzee.qoi|Crossbows|0.8|1.05|108|305|Chimpanzee
+crossbows_bonobo.qoi|Crossbows|0.8|1.0|102|316|Bonobo
+crossbows_orangutan.qoi|Crossbows|0.8|1.1|134|315|Orangutan
+crossbows_gorilla.qoi|Crossbows|0.82|1.15|132|326|Gorilla
+crossbows_baboon.qoi|Crossbows|0.8|1.05|129|319|Baboon
+crossbows_capuchin.qoi|Crossbows|0.8|0.95|109|273|Capuchin
+crossbows_gibbon.qoi|Crossbows|0.8|1.0|111|314|Gibbon
+crossbows_japanese_macaque.qoi|Crossbows|0.8|1.05|106|311|Japanese Macaque
+armoured_riders_chimpanzee.qoi|Armoured Riders|0.76|1.37|136|310|Chimpanzee
+armoured_riders_bonobo.qoi|Armoured Riders|0.76|1.3|135|313|Bonobo
+armoured_riders_orangutan.qoi|Armoured Riders|0.76|1.43|135|321|Orangutan
+armoured_riders_gorilla.qoi|Armoured Riders|0.78|1.49|136|349|Gorilla
+armoured_riders_baboon.qoi|Armoured Riders|0.76|1.37|135|331|Baboon
+armoured_riders_capuchin.qoi|Armoured Riders|0.76|1.23|135|304|Capuchin
+armoured_riders_gibbon.qoi|Armoured Riders|0.76|1.3|135|326|Gibbon
+armoured_riders_japanese_macaque.qoi|Armoured Riders|0.76|1.37|135|329|Japanese Macaque
+salvaged_rifles_chimpanzee.qoi|Salvaged Rifles|0.8|1.05|105|288|Chimpanzee
+salvaged_rifles_bonobo.qoi|Salvaged Rifles|0.8|1.0|97|295|Bonobo
+salvaged_rifles_orangutan.qoi|Salvaged Rifles|0.8|1.1|130|299|Orangutan
+salvaged_rifles_gorilla.qoi|Salvaged Rifles|0.82|1.15|127|324|Gorilla
+salvaged_rifles_baboon.qoi|Salvaged Rifles|0.8|1.05|122|301|Baboon
+salvaged_rifles_capuchin.qoi|Salvaged Rifles|0.8|0.95|106|260|Capuchin
+salvaged_rifles_gibbon.qoi|Salvaged Rifles|0.8|1.0|106|297|Gibbon
+salvaged_rifles_japanese_macaque.qoi|Salvaged Rifles|0.8|1.05|110|295|Japanese Macaque
+riflemen_chimpanzee.qoi|Riflemen|0.8|1.05|105|308|Chimpanzee
+riflemen_bonobo.qoi|Riflemen|0.8|1.0|102|315|Bonobo
+riflemen_orangutan.qoi|Riflemen|0.8|1.1|132|316|Orangutan
+riflemen_gorilla.qoi|Riflemen|0.82|1.15|131|334|Gorilla
+riflemen_baboon.qoi|Riflemen|0.8|1.05|129|319|Baboon
+riflemen_capuchin.qoi|Riflemen|0.8|0.95|111|275|Capuchin
+riflemen_gibbon.qoi|Riflemen|0.8|1.0|109|316|Gibbon
+riflemen_japanese_macaque.qoi|Riflemen|0.8|1.05|107|312|Japanese Macaque
+infantry_chimpanzee.qoi|Infantry|0.8|1.05|107|293|Chimpanzee
+infantry_bonobo.qoi|Infantry|0.8|1.0|99|298|Bonobo
+infantry_orangutan.qoi|Infantry|0.8|1.1|129|303|Orangutan
+infantry_gorilla.qoi|Infantry|0.82|1.15|132|319|Gorilla
+infantry_baboon.qoi|Infantry|0.8|1.05|132|301|Baboon
+infantry_capuchin.qoi|Infantry|0.8|0.95|111|271|Capuchin
+infantry_gibbon.qoi|Infantry|0.8|1.0|111|304|Gibbon
+infantry_japanese_macaque.qoi|Infantry|0.8|1.05|107|309|Japanese Macaque
+exo_primates_chimpanzee.qoi|Exo-Primates|0.88|1.16|121|310|Chimpanzee|right
+exo_primates_bonobo.qoi|Exo-Primates|0.88|1.1|110|312|Bonobo|right
+exo_primates_orangutan.qoi|Exo-Primates|0.88|1.21|137|317|Orangutan|right
+exo_primates_gorilla.qoi|Exo-Primates|0.9|1.26|140|343|Gorilla|right
+exo_primates_baboon.qoi|Exo-Primates|0.88|1.16|127|319|Baboon|right
+exo_primates_capuchin.qoi|Exo-Primates|0.88|1.04|92|276|Capuchin|right
+exo_primates_gibbon.qoi|Exo-Primates|0.88|1.1|113|317|Gibbon|right
+exo_primates_japanese_macaque.qoi|Exo-Primates|0.88|1.16|112|313|Japanese Macaque|right

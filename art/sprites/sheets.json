@@ -1,6 +1,6 @@
 {
   "comment": "Each sheet: its picture, grid, and the units in reading order as [unit name in Data.cpp, size, base width]. Size 1 = a standing chimpanzee at its natural height; base width 1 = the usual ring. A fourth number, if any, is how little magenta still counts as cloth (usually 10; lower for faded or dirty cloth). A cell with an empty name is left out. A sheet with \"variants\" shows that one unit as each people (names in g_primates).",
-  "flag right": ["Stone Thrower", "Missionary"],
+  "flag right": ["Stone Thrower", "Missionary", "Exo-Primates"],
   "sheets": [
     {"file": "sheet01_civilians.jpg", "cols": 3, "rows": 2, "units": [
       ["Roaming Band", 0.86, 1.35], ["Elder Troop", 0.96, 1.05], ["Gatherer", 0.96, 1.0],
@@ -68,6 +68,27 @@
       ["Baboon", 0.8, 1.47], ["Capuchin", 0.8, 1.33], ["Gibbon", 0.8, 1.4], ["Japanese Macaque", 0.8, 1.47]]},
     {"file": "species12_missionary.jpg", "cols": 4, "rows": 2, "variants": "Missionary", "units": [
       ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
-      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]}
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species13_iron.jpg", "cols": 4, "rows": 2, "variants": "Iron Blades", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species14_crossbow.jpg", "cols": 4, "rows": 2, "variants": "Crossbows", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species15_armoured.jpg", "cols": 4, "rows": 2, "variants": "Armoured Riders", "units": [
+      ["Chimpanzee", 0.76, 1.37], ["Bonobo", 0.76, 1.3], ["Orangutan", 0.76, 1.43], ["Gorilla", 0.78, 1.49],
+      ["Baboon", 0.76, 1.37], ["Capuchin", 0.76, 1.23], ["Gibbon", 0.76, 1.3], ["Japanese Macaque", 0.76, 1.37]]},
+    {"file": "species16_salvaged.jpg", "cols": 4, "rows": 2, "variants": "Salvaged Rifles", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species17_riflemen.jpg", "cols": 4, "rows": 2, "variants": "Riflemen", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species18_infantry.jpg", "cols": 4, "rows": 2, "variants": "Infantry", "units": [
+      ["Chimpanzee", 0.8, 1.05], ["Bonobo", 0.8, 1.0], ["Orangutan", 0.8, 1.1], ["Gorilla", 0.82, 1.15],
+      ["Baboon", 0.8, 1.05], ["Capuchin", 0.8, 0.95], ["Gibbon", 0.8, 1.0], ["Japanese Macaque", 0.8, 1.05]]},
+    {"file": "species19_exo.jpg", "cols": 4, "rows": 2, "variants": "Exo-Primates", "units": [
+      ["Chimpanzee", 0.88, 1.16], ["Bonobo", 0.88, 1.1], ["Orangutan", 0.88, 1.21], ["Gorilla", 0.9, 1.26],
+      ["Baboon", 0.88, 1.16], ["Capuchin", 0.88, 1.04], ["Gibbon", 0.88, 1.1], ["Japanese Macaque", 0.88, 1.16]]}
   ]
 }
