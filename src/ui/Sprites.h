@@ -38,8 +38,13 @@ public:
     // The leader of a people (0..7) as a round picture d pixels across, dressed in this colour; empty if there is none
     static const int LEADER = 1000;  // listed like a unit called "Leader", one for each people
     const Image& portrait(int primate, Color cloth, int d, uint64_t& key);
+    // The parts of the palace, one for each style (an era, 1..8, in place of the people): PALACE + 0..5 are the
+    // hall, a tower, a wing, a garden, the courtyard's centrepiece and the outer wall
+    static const int PALACE = 1001;
+    // The grounds the palace stands in, filling w x h pixels; empty if there is no picture
+    const Image& grounds(int w, int h) { return scene(groundsIm, groundsMissing, "palace_grounds.qoi", w, h); }
     // The painted title scene, filling w x h pixels (its edges cut to suit the shape); empty if there is none
-    const Image& title(int w, int h);
+    const Image& title(int w, int h) { return scene(titleIm, titleMissing, "title.qoi", w, h); }
 
     static bool decodeQoi(const std::vector<uint8_t>& data, int& w, int& h, std::vector<uint8_t>& rgba);
 
@@ -51,4 +56,7 @@ private:
     std::unordered_map<uint64_t, Image> cache;
     Image titleIm;
     bool titleMissing = false;
+    Image groundsIm;
+    bool groundsMissing = false;
+    const Image& scene(Image& im, bool& missing, const char* file, int w, int h);
 };

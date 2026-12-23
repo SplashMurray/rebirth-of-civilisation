@@ -237,6 +237,7 @@ private:
     void renderHelp();
     // ---- the palace (UIPalace.cpp)
     void renderPalace();
+    bool paintedPalace(const std::vector<int>& pal, int x, int y, int w, int h, int highlight, std::vector<std::array<int, 4>>* areas);
     void drawPalace(const std::vector<int>& pal, int x, int y, int w, int h, int highlight, std::vector<std::array<int, 4>>* areas);
     int palacePart = -1, palacePreview = -1;
     // ---- the timeline (UITimeline.cpp)

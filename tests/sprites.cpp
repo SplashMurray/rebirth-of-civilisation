@@ -52,6 +52,13 @@ int main(int argc, char** argv) {
             check(im.w == d && im.h == d && solid > d * d * 4 / 10, g_primates[p].name + ": no portrait");
         }
     }
+    for (int part = 0; part < 6; part++)
+        for (int style = 1; style <= 8; style++) {
+            bool ok = sp.has(Sprites::PALACE + part, style) && sp.find(Sprites::PALACE + part, style);
+            check(ok, "a part of the palace is missing");
+            if (ok) listed--;
+        }
+    check(sp.grounds(800, 400).w == 800, "the palace grounds are missing");
     for (int w : {1600, 1024}) {
         auto& im = sp.title(w, 768);
         check(im.w == w && im.h == 768 && (im.argb[im.argb.size() / 2] >> 24) == 255, "the title scene is missing");

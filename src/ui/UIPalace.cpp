@@ -275,8 +275,65 @@ static void palaceWall(Canvas* cv, int x0, int x1, int top, int base, int style)
     }
 }
 
+// The painted palace (assets/sprites/palace_*): the parts stand in their grounds like stage scenery, each as large as its
+// box allows without stretching it. False if the pictures are missing: then it is drawn from simple shapes instead.
+bool GameUI::paintedPalace(const std::vector<int>& pal, int x, int y, int w, int h, int highlight, std::vector<std::array<int, 4>>* areas) {
+    float ps = cv->pixelScale();
+    const Sprites::Image& grounds = sprites.grounds((int)std::lround(w * ps), (int)std::lround(h * ps));
+    if (grounds.argb.empty()) return false;
+    for (size_t k = 0; k < pal.size(); k++) {
+        static const int SPR[PAL_COUNT] = {0, 1, 1, 2, 2, 3, 3, 4, 5};
+        if (pal[k] > 0 && !sprites.has(Sprites::PALACE + SPR[k], pal[k])) return false;
+    }
+    cv->image(~1ull, grounds.argb.data(), grounds.w, grounds.h, x, y);
+    // where each part stands, in a scene 1000 wide and 500 high: its middle, its foot, and the box it must fit; back to front
+    struct Place { int part, sprite; double cx, foot, wide, high; };
+    static const Place PLACES[PAL_COUNT] = {
+        {PAL_LWING, 2, 200, 366, 210, 150}, {PAL_RWING, 2, 800, 366, 210, 150},
+        {PAL_LTOWER, 1, 330, 374, 130, 262}, {PAL_RTOWER, 1, 670, 374, 130, 262},
+        {PAL_HALL, 0, 500, 384, 290, 236},
+        {PAL_LGARDEN, 3, 148, 412, 236, 100}, {PAL_RGARDEN, 3, 852, 412, 236, 100},
+        {PAL_COURT, 4, 500, 420, 86, 78},
+        {PAL_WALL, 5, 500, 495, 984, 120},
+    };
+    double s = w / 1000.0;
+    Color own = civColor(game ? game->player : FIRST_PRIMATE_CIV);
+    if (areas) areas->assign(PAL_COUNT, {0, 0, 0, 0});
+    for (auto& p : PLACES) {
+        int style = p.part < (int)pal.size() ? pal[p.part] : 0;
+        double foot = y + p.foot * s;
+        double bw = p.wide * s, bh = p.high * s;
+        if (style > 0) {
+            const Sprites::Sprite* sp = sprites.find(Sprites::PALACE + p.sprite, style);
+            if (!sp) continue;
+            double k = std::min(bw / sp->w, bh / sp->h);
+            bw = sp->w * k; bh = sp->h * k;
+            double left = x + p.cx * s - bw / 2;
+            if (p.sprite != 5) cv->fillEllipseA((int)(x + p.cx * s), (int)foot, (int)(bw * 0.52), std::max(2, (int)(7 * s)), rgb(30, 40, 16), 90);  // its shadow on the grass
+            uint64_t key = 0;
+            const Sprites::Image& im = sprites.painted(Sprites::PALACE + p.sprite, style, own, std::max(1, (int)std::lround(bw * ps)), std::max(1, (int)std::lround(bh * ps)), key);
+            if (!im.argb.empty()) cv->image(key, im.argb.data(), im.w, im.h, left, foot - bh);
+        } else {  // an empty plot, marked out on the ground
+            bw *= p.sprite == 1 ? 0.55 : p.sprite == 5 ? 1.0 : 0.8;
+            double deep = (p.sprite == 5 ? 7 : 12) * s;
+            bh = std::max(deep * 2, bh * 0.35);
+            int x0 = (int)(x + p.cx * s - bw / 2), x1 = (int)(x + p.cx * s + bw / 2), y1 = (int)foot, y0 = (int)(foot - deep);
+            int quad[8] = {x0 + (int)(6 * s), y0, x1 - (int)(6 * s), y0, x1, y1, x0, y1};
+            cv->fillPolyA(quad, 4, highlight == p.part ? rgb(255, 230, 150) : rgb(150, 120, 80), highlight == p.part ? 150 : 90);
+            for (int xx = x0; xx < x1; xx += 12) cv->lineA(xx, y1, std::min(x1, xx + 6), y1, rgb(255, 250, 230), 2, 170);
+        }
+        if (areas) (*areas)[p.part] = {(int)(x + p.cx * s - bw / 2), (int)(foot - bh), (int)bw, (int)bh + 2};
+    }
+    if (highlight >= 0 && areas && highlight < PAL_COUNT) {
+        auto& a = (*areas)[highlight];
+        cv->roundRect(a[0] - 4, a[1] - 4, a[2] + 8, a[3] + 8, 8, rgb(255, 220, 120), 2);
+    }
+    return true;
+}
+
 // The whole palace, scaled to fit (x, y, w, h); 'hot' gets each part's area for clicking.
 void GameUI::drawPalace(const std::vector<int>& pal, int x, int y, int w, int h, int highlight, std::vector<std::array<int, 4>>* areas) {
+    if (paintedPalace(pal, x, y, w, h, highlight, areas)) return;
     auto P = [&](int k) { return k < (int)pal.size() ? pal[k] : 0; };
     // sky, hills and ground
     cv->fillRectGrad(x, y, w, h * 2 / 3, rgb(120, 170, 220), rgb(236, 214, 170));

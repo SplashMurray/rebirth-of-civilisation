@@ -48,6 +48,7 @@
 * **Food stores, then gold:** before Currency your treasury is food put by in your cities - a small larder at first, without limit once you have a Food Cache - it feeds your army and can be traded in deals, at once or per turn, above all to buy peace - and with Currency it becomes your first gold.
 * **Upkeep:** buildings cost gold once there is money, more in every age. Two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home.
 * **Happiness and luxuries:** crowded cities and war-weary peoples grow discontent; luxuries, buildings and festivals keep them content or celebrating.
+* **A palace** that your people add to in your honour, part by part, each in the style of any age you have reached.
 * **Traditions** bought with culture.
 * **Trade caravans** over land, rivers and sea, and roads that improve from worn tracks to tarmac, laid for you if you like: tell a Gatherer which city to join up, or to see to the roads for good.
 * **Great Primates** - Thinkers, Artisans, Merchants, Storytellers and Warleaders - born of your people's deeds, or sponsored late in the game with gold or faith.

@@ -20,7 +20,8 @@ bool Sprites::open(const std::string& d) {
     byUnit.clear();
     cache.clear();
     titleIm = Image();
-    titleMissing = false;
+    titleMissing = groundsMissing = false;
+    groundsIm = Image();
     std::vector<uint8_t> raw;
     if (!readFile(dir + "sprites.txt", raw)) return false;
     std::istringstream in(std::string(raw.begin(), raw.end()));
@@ -40,6 +41,12 @@ bool Sprites::open(const std::string& d) {
         int people = -1;  // the seventh field, if any: the one people it is for
         s.flagRight = f.size() > 7 && f[7] == "right";
         s.flagLeft = f.size() > 7 && f[7] == "left";
+        if (f[1].rfind("Palace ", 0) == 0 && f.size() > 6) {
+            static const char* PARTS[] = {"Hall", "Tower", "Wing", "Garden", "Court", "Wall"};
+            int style = std::atoi(f[6].c_str());
+            for (int k = 0; k < 6; k++) if (f[1].substr(7) == PARTS[k] && style >= 1 && style <= 8) byUnit[id(PALACE + k, style)] = s;
+            continue;
+        }
         if (f.size() > 6 && !f[6].empty()) {
             for (size_t k = 0; k < g_primates.size(); k++) if (g_primates[k].name == f[6]) people = (int)k;
             for (size_t k = 0; k < g_tribes.size(); k++) if (g_tribes[k].name == f[6]) people = peopleOf(-1, (int)k);
@@ -207,13 +214,13 @@ const Sprites::Image& Sprites::portrait(int primate, Color c, int d, uint64_t& k
     return im;
 }
 
-const Sprites::Image& Sprites::title(int w, int h) {
-    if (titleMissing || w <= 0 || h <= 0 || (titleIm.w == w && titleIm.h == h)) return titleIm;
+const Sprites::Image& Sprites::scene(Image& im, bool& missing, const char* file, int w, int h) {
+    if (missing || w <= 0 || h <= 0 || (im.w == w && im.h == h)) return im;
     std::vector<uint8_t> raw, px;
     int sw = 0, sh = 0;
-    if (!readFile(dir + "title.qoi", raw) || !decodeQoi(raw, sw, sh, px)) {
-        titleMissing = true;
-        return titleIm;
+    if (!readFile(dir + file, raw) || !decodeQoi(raw, sw, sh, px)) {
+        missing = true;
+        return im;
     }
     // the largest part of the picture with the window's shape, from its middle
     int cw = std::min(sw, std::max(1, (int)std::lround((double)sh * w / h))), ch = std::min(sh, std::max(1, (int)std::lround((double)sw * h / w)));
@@ -224,16 +231,16 @@ const Sprites::Image& Sprites::title(int w, int h) {
         for (int x = 0; x < w; x++)
             for (size_t j = 0; j < wx.w[x].size(); j++)
                 for (int k = 0; k < 3; k++) mid[((size_t)y * w + x) * 3 + k] += px[((size_t)(y + y0) * sw + x0 + wx.first[x] + j) * 4 + k] * wx.w[x][j];
-    titleIm.w = w;
-    titleIm.h = h;
-    titleIm.argb.resize((size_t)w * h);
+    im.w = w;
+    im.h = h;
+    im.argb.resize((size_t)w * h);
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
             float v[3] = {0, 0, 0};
             for (size_t j = 0; j < wy.w[y].size(); j++)
                 for (int k = 0; k < 3; k++) v[k] += mid[((size_t)(wy.first[y] + j) * w + x) * 3 + k] * wy.w[y][j];
             auto ch8 = [&](int k) { return (uint32_t)std::clamp((int)std::lround(v[k]), 0, 255); };
-            titleIm.argb[(size_t)y * w + x] = 0xFF000000u | ch8(0) << 16 | ch8(1) << 8 | ch8(2);
+            im.argb[(size_t)y * w + x] = 0xFF000000u | ch8(0) << 16 | ch8(1) << 8 | ch8(2);
         }
-    return titleIm;
+    return im;
 }
