@@ -43,13 +43,13 @@
 * **Disasters** - wildfires, droughts, floods, epidemics, earthquakes, harsh winters, reactor leaks and predator migrations - that strike where you live and push evolution on.
 
 ### Building a civilisation
-* 49 technologies across nine eras, from the Awakening to the Rebirth.
-* Cities that grow, claim land, work tiles and build from 44 buildings and six world wonders - and, with nothing left to build, work on never-ending projects for gold, science, culture or faith. Gold can also fund research.
+* 63 technologies across nine eras, from the Awakening to the Rebirth - and no people can leave an era unfinished and run far ahead of itself.
+* Cities that grow, claim land, work tiles and build from more than 50 buildings and six world wonders - and, with nothing left to build, work on never-ending projects for gold, science, culture or faith. Gold can also fund research.
 * **Food stores, then gold:** before Currency your treasury is food put by in your cities - a small larder at first, without limit once you have a Food Cache - it feeds your army and can be traded in deals, at once or per turn, above all to buy peace - and with Currency it becomes your first gold.
-* **Army upkeep:** two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home.
+* **Upkeep:** buildings cost gold once there is money, more in every age. Two units, and two more per city, are free; every soldier beyond that costs upkeep, and an empty treasury sends units home.
 * **Happiness and luxuries:** crowded cities and war-weary peoples grow discontent; luxuries, buildings and festivals keep them content or celebrating.
 * **Traditions** bought with culture.
-* **Trade caravans** over land, rivers and sea, and roads that improve from worn tracks to tarmac.
+* **Trade caravans** over land, rivers and sea, and roads that improve from worn tracks to tarmac, laid for you if you like: tell a Gatherer which city to join up, or to see to the roads for good.
 * **Great Primates** - Thinkers, Artisans, Merchants, Storytellers and Warleaders - born of your people's deeds, or sponsored late in the game with gold or faith.
 
 ### Faith and its price
@@ -61,6 +61,7 @@ Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beli
 * Over 30 unit types, from Warbands and Stone Throwers to Salvaged Rifles, Rebuilt Tanks and Exo-Primates.
 * Experience and promotions for veteran units, and unit upgrades as your technology advances.
 * Navies from dugout canoes to salvaged battleships, with transports and river gunboats.
+* Rivals that gather an invasion force on your borders before they declare war - and sue for peace when nobody is fighting.
 * Walls that must be broken by siege engines, warships or bombers before a city can be stormed, and AI armies that bring them.
 * Walled cities strike back: once a turn, at a target you choose, until their walls are breached.
 * Spotter towers, observation balloons and drones that let archers and siege engines fire a tile further, as do hills.
