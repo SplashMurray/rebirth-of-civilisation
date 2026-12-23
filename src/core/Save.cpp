@@ -16,7 +16,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 42;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY
+const int SAVE_VERSION = 43;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -163,6 +163,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(c.missionariesBought); a.io(c.festivalsHeld); a.io(c.lastAggression); a.io(c.termsAsChair); a.io(c.playerName);
         if (a.since(41)) { a.io(c.slavesBought); a.io(c.slavesSold); }
         if (a.since(42)) { a.io(c.homeX); a.io(c.homeY); }
+        if (a.since(43)) { a.io(c.warPrep); a.io(c.warPrepCity); a.io(c.warPrepSince); a.io(c.warPrepX); a.io(c.warPrepY); a.io(c.warPrepSeen); a.io(c.lastClash); }
     }
     if (!a.writing) g.allyResTurn = -1;
     long long nu = (long long)g.units.size();

@@ -164,6 +164,7 @@ void Game::aiDiplomacy(int c) {
     int myPow = militaryPower(c) + 1;
     int wars = 0;
     for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) if (cv.war[o] && civs[o].alive) wars++;
+    aiPrepTurn(c);
     for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) {
         if (o == c || !civs[o].alive || !cv.met[o]) continue;
         int theirPow = militaryPower(o) + 1;
@@ -171,6 +172,7 @@ void Game::aiDiplomacy(int c) {
         if (cv.war[o]) {
             int len = turn - cv.warSince[o];
             if (human(o) || o == player) continue;
+            if (idleWar(c, o) > dur(12)) { if (proposePeace(c, o)) continue; }  // a war nobody is fighting
             if (sk == 0 && len > dur(8) && (myPow < theirPow * 1.2 || rng.chance(0.15))) proposePeace(c, o);
             else if (sk == 1 && len > dur(12) && (myPow < theirPow || rng.chance(0.08))) aiPeaceTalks(c, o);
             else if (sk >= 2) {
@@ -181,7 +183,7 @@ void Game::aiDiplomacy(int c) {
             continue;
         }
         if (civs[o].minor) continue;  // tribes are handled in aiTribes
-        if (turn < dur(25) || wars > 0) continue;
+        if (turn < dur(25) || wars > 0 || cv.warPrep >= 0 || turn - cv.warPrepSince < dur(45)) continue;
         if (turn - cv.warSince[o] < dur(30)) continue;  // recent peace
         bool weary = false;  // a war with anyone, begun or ended lately
         for (int x = FIRST_PRIMATE_CIV; x < (int)civs.size(); x++) if (x != c && isMajor(x) && cv.warSince[x] > 0 && turn - cv.warSince[x] < dur(20)) weary = true;
@@ -240,10 +242,7 @@ void Game::aiDiplomacy(int c) {
         if (busy && cb != CB_RECLAIM) chance *= sk >= 2 ? 0.4 : 0.1;  // no piling on: one war at a time is trouble enough for anyone
         if (freshWar && cb != CB_RECLAIM) chance = 0;
         if (cv.goldPerTurn < 0) chance *= 0.3;  // an army the treasury cannot feed is in no state to march
-        if (rng.chance(chance)) {
-            declareWar(c, o);
-            return;
-        }
+        if (rng.chance(chance) && aiPrepareWar(c, o)) return;  // the army marches first (WarPrep.cpp)
     }
 }
 
@@ -499,7 +498,12 @@ void Game::aiCity(City& city) {
         kind = BK_UNIT;  // a spotter, so the archers and engines can stand further from the walls
         id = aiBestSpotter(c);
     }
+    else if (cv.warPrep >= 0 && cities[cv.warPrepCity].walls > 0 && siege < 2 && mil >= 3 && aiBestSiege(c) >= 0 && afford(aiBestSiege(c))) {
+        kind = BK_UNIT;  // walls stand in the way of the coming invasion
+        id = aiBestSiege(c);
+    }
     else if (mil < milWant) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }
+    else if (cv.warPrep >= 0 && mil < myCities + aiPrepNeed(c) + 1 && afford(bestMilitary(false))) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }
     else if (mil < milWant + warlike && afford(bestMilitary(false)) && rng.chance(0.5)) { kind = BK_UNIT; id = bestMilitary(mil % 3 == 2); }  // warlike peoples keep a bigger army
     else if (scouts < aiScoutWant(c) && canBuild(city, BK_UNIT, uniqueFor(c, ID.uScout))) { kind = BK_UNIT; id = uniqueFor(c, ID.uScout); }  // someone to look around
     else if (workers < workWant && city.pop >= 2) { kind = BK_UNIT; id = uniqueFor(c, ID.uGatherer); }
@@ -569,6 +573,7 @@ void Game::aiCity(City& city) {
             if (bd.special == BSpecial::FreeTech) v += 10;
             if (bd.special == BSpecial::Veterans)  // drilled troops matter to warlike peoples and to busy, productive cities
                 v += (atWarAny ? 3 : pd && pd->aggression >= 6 ? 1.2 : 0.3) * (city.yields.prod >= 10 ? 1.0 : 0.3);
+            v -= buildingUpkeep(b) * (hasGold(c) && cv.goldPerTurn < 5 ? 3.0 : 0.5);
             if (bd.wonder) v = v * 0.8 + (city.yields.prod >= 8 ? 4 : -100);
             double noise = sk == 0 ? 1.0 : sk == 1 ? 0.4 : sk == 2 ? 0.16 : 0.06;
             v = v * 100.0 / (bd.cost + 30) * (1.0 - noise / 2 + noise * rng.unit());
@@ -877,6 +882,8 @@ void Game::aiUnit(Unit& uref) {
             return;
         }
     }
+    if (aiMusterUnit(U())) return;  // an invasion is being prepared
+    if (!U().alive) return;
     // offensive: march on the nearest enemy city
     if (skillOf(c) < 2) {
         City* tgt = nullptr;

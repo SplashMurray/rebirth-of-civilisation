@@ -254,7 +254,7 @@ void Game::processCiv(int c) {
         if (!ci.alive || ci.owner != c) continue;
         if (treasury) {
             if (!coin) gold += storesIncome(ci);  // before Currency, the treasury is food put by
-            gold += prosperityOf(ci) + buildingStores(ci);
+            gold += prosperityOf(ci) + buildingStores(ci) - cityUpkeep(ci);
         }
         faith += ci.yields.faith;
         sciRaw += ci.sciRaw;
@@ -570,6 +570,7 @@ bool Game::cityStrike(City& city, int tx, int ty) {
     city.strikeTurn = turn;
     target->hp -= dmg;
     meet(city.owner, target->owner);
+    noteClash(city.owner, target->owner);
     civs[city.owner].battles++;
     civs[target->owner].battles++;
     // the look of the shot: the best archers (or guns) the city's people can field

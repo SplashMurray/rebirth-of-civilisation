@@ -100,7 +100,8 @@ void GameUI::renderEmpire() {
     std::string sum = std::to_string(cs.size()) + (cs.size() == 1 ? " city" : " cities") + ", population " + std::to_string(totPop) + "   |   Science +" +
                       std::to_string(me.sciencePerTurn) + "   Culture +" + std::to_string(me.culturePerTurn);
     sum += std::string(gold ? "   Gold " : "   Food stores ") + (me.goldPerTurn >= 0 ? "+" : "") + std::to_string(me.goldPerTurn) + " (" + std::to_string(me.gold) +
-           (gold ? " banked" : " in store") + (g.unitUpkeep(p) > 0 ? ", army upkeep " + std::to_string(g.unitUpkeep(p)) : "") + ")";
+           (gold ? " banked" : " in store") + (g.unitUpkeep(p) > 0 ? ", army upkeep " + std::to_string(g.unitUpkeep(p)) : "") +
+           (g.civBuildingUpkeep(p) > 0 ? ", building upkeep " + std::to_string(g.civBuildingUpkeep(p)) : "") + ")";
     sum += "   |   Trade routes " + std::to_string(g.routesOf(p)) + "/" + std::to_string(g.tradeCapacity(p));
     cv->text(px + 20, py + 46, sum, 13, C_DIM);
 

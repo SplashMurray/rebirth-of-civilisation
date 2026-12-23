@@ -9,6 +9,9 @@
 // every unit beyond that costs 1 a turn, more for the costly ones of later ages (1 + cost / 120). A treasury that
 // runs dry cannot feed its army: the costliest units are disbanded until the books balance.
 //
+// BUILDINGS cost upkeep too, once there is money to pay it with: nothing for the simplest and for those that earn gold
+// themselves, 1 a turn for most early ones and more in every later age (buildingUpkeep).
+//
 // A city with nothing left to build can work for PROSPERITY: a fifth of its production goes into the treasury - or, from
 // Writing, Storytelling and Symbols, for SCHOLARSHIP, FESTIVITIES or OFFERINGS: a fifth as science, culture or faith.
 // Wandering peoples have no treasury, and pay no upkeep.
@@ -23,6 +26,27 @@ bool Game::paysUpkeep(const Unit& u) const {
 }
 
 int Game::upkeepOf(const Unit& u) const { return 1 + g_units[u.type].cost / 120; }
+
+int Game::buildingUpkeep(int b) const {
+    const BuildingDef& d = g_buildings[b];
+    if (d.wonder || d.special == BSpecial::Palace || d.special == BSpecial::Victory || d.techId < 0) return 0;
+    if (d.flat.gold > 0 || d.pct.gold > 0 || d.stores > 0) return 0;
+    static const int BY_ERA[NUM_ERAS] = {0, 1, 1, 2, 3, 4, 5, 6, 7};
+    return BY_ERA[g_techs[d.techId].era];
+}
+
+int Game::cityUpkeep(const City& city) const {
+    if (!isMajor(city.owner) || !hasGold(city.owner)) return 0;
+    int n = 0;
+    for (size_t b = 0; b < g_buildings.size(); b++) if (city.has[b]) n += buildingUpkeep((int)b);
+    return n;
+}
+
+int Game::civBuildingUpkeep(int c) const {
+    int n = 0;
+    for (auto& ci : cities) if (ci.alive && ci.owner == c) n += cityUpkeep(ci);
+    return n;
+}
 
 int Game::unitSupply(int c) const { return 2 + 2 * numCities(c); }
 
@@ -143,7 +167,7 @@ int Game::extraUpkeep(int c, int unitType) const {
 // the AI: dismiss the weakest soldiers when the army costs more than the treasury can bear (in peacetime)
 void Game::aiTrimArmy(int c) {
     Civ& cv = civs[c];
-    if (cv.goldPerTurn >= 0 || cv.gold > -cv.goldPerTurn * 10) return;
+    if (cv.goldPerTurn >= 0 || cv.gold > -cv.goldPerTurn * 10 || cv.warPrep >= 0) return;
     for (int o = FIRST_PRIMATE_CIV; o < (int)civs.size(); o++) if (cv.war[o] && civs[o].alive) return;
     Unit* weakest = nullptr;
     for (auto& u : units) {

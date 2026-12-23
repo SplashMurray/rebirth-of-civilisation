@@ -1071,7 +1071,7 @@ int Game::buyCost(const City& city) const {
     if (city.buildKind == BK_PROJECT) return 0;  // walls are mended by the city's own hands
     int remaining = std::max(0, cityBuildCost(city, city.buildKind, city.buildId) - city.prod);
     if (remaining == 0) return 0;
-    return remaining * 2 + (city.buildKind == BK_BUILDING ? 20 : 10);
+    return remaining * 3 + (city.buildKind == BK_BUILDING ? 30 : 15);
 }
 
 bool Game::buy(City& city) {
@@ -1528,6 +1528,7 @@ bool Game::canAttack(const Unit& u, int tx, int ty) const {
     if (!d.military() || u.attacked || u.moves <= 0 || u.carrier >= 0) return false;
     if (!isEnemyTarget(u.owner, tx, ty)) return false;
     int dd = dist(u.x, u.y, tx, ty);
+    if (!d.naval() && !d.air() && isWater(u.x, u.y)) return false;  // troops at sea can only be shot at
     if (d.ranged()) return dd <= attackRange(u, u.x, u.y, tx, ty) && dd >= 1;
     if (dd != 1) return false;
     if (d.naval()) return waterStep(u.x, u.y, tx, ty, true, d.river);  // rams boats at sea or on the river, or storms a port
@@ -1569,7 +1570,8 @@ int Game::unitStrength(const Unit& u, bool attacking, bool rangedAtk, int x, int
     int base = rangedAtk ? d.rstr : d.str;
     if (base <= 0) base = 1;
     bool water = isWater(x, y);
-    if (water && !attacking && u.owner >= FIRST_PRIMATE_CIV && !d.naval()) base = std::min(base, 4 + era(u.owner) * 4);  // embarked
+    if (water && !attacking && u.owner >= FIRST_PRIMATE_CIV && !d.naval())  // embarked: soldiers on rafts are helpless against real ships
+        return std::max(1, (int)(std::min(base, EMBARKED_STR + era(u.owner)) * 10.0 * (50.0 + u.hp / 2.0) / 100.0));
     int pct = 0;
     if (const PrimateDef* pd = primate(u.owner)) pct += pd->combatPct;
     if (u.owner >= FIRST_PRIMATE_CIV) {
@@ -1638,6 +1640,7 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
     City* city = cityAt(tx, ty);
     if (city && atWar(u.owner, city->owner)) {
         meet(u.owner, city->owner);
+        noteClash(u.owner, city->owner);
         double A = unitStrength(u, true, ranged, u.x, u.y);
         A *= d.cls == UnitClass::Siege ? 3.0 : d.air() ? (d.interceptor ? 1.0 : 2.4) : 1.5;  // cities are built to be besieged
         A *= cityAttackMult(u);
@@ -1687,6 +1690,7 @@ CombatResult Game::attackImpl(Unit& u, int tx, int ty) {
         if (!def) def = civilianAt(tx, ty);
         if (!def) return res;
         meet(u.owner, def->owner);
+        noteClash(u.owner, def->owner);
         double A = unitStrength(u, true, ranged, u.x, u.y);
         double D = unitStrength(*def, false, false, tx, ty);
         res.dmgToDef = combatDamage(A, D);

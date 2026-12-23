@@ -315,7 +315,16 @@ double Game::peaceValue(int c, int o) const {
     if (pd && pd->name == "Bonobo") v += 60;
     if (civs[c].goldPerTurn < 0) v += 40;  // the war is emptying the treasury
     if (len < dur(4)) v -= 80;  // too soon
+    if (int idle = idleWar(c, o); idle > dur(10)) v += (idle - dur(10)) * 1000.0 / dur(100);  // nobody is fighting this war: why go on with it?
     return v;
+}
+
+// What c asks for a luxury: more in richer ages and from bigger empires (whose every city it cheers), and
+// 40% more for each one it already supplies to them.
+double Game::luxuryPrice(int c, int o, int already) const {
+    const PrimateDef* pd = primate(c);
+    double w = 40 + 15 * era(c) + 8 * numCities(o);
+    return w * (1.0 + (pd ? pd->greed : 5) / 10.0) * (1.0 + 0.4 * std::max(0, already));
 }
 
 double Game::dealValue(int c, const Deal& d, std::string* why) const {
@@ -329,6 +338,13 @@ double Game::dealValue(int c, const Deal& d, std::string* why) const {
     auto refuse = [&](const std::string& m) { if (why) *why = m; return -1e9; };
     bool friendshipInDeal = false;
     for (auto& it : d.items) if (it.kind == DI_FRIENDSHIP) friendshipInDeal = true;
+    // luxuries: one for one is a fair swap; any beyond that are sold, and each one more to the same people is dearer
+    int luxIn = 0, luxOut = 0, luxSold = 0;
+    for (auto& it : d.items)
+        if (it.kind == DI_RESOURCE && it.value > 0 && it.value < R_COUNT && g_resources[it.value].kind == RK_LUXURY) (it.from == c ? luxOut : luxIn)++;
+    for (auto& ag : agreements)
+        if (ag.kind == AG_RESOURCE && ag.until > turn && ag.a == c && ag.b == o && g_resources[ag.value].kind == RK_LUXURY) luxSold++;
+    int swaps = std::min(luxIn, luxOut), luxGiven = 0;
     int myPow = militaryPower(c) + 5, theirPow = militaryPower(o) + 5;
     bool bordersTouch = false;
     for (auto& a : cities)
@@ -356,7 +372,9 @@ double Game::dealValue(int c, const Deal& d, std::string* why) const {
                     } else v += useful ? 140 : 15;
                 } else if (gives) {
                     if (att <= -2) return refuse("We will not supply our enemies");
-                    v -= 25 + (strategic && att < 1 ? 70 : 0) + greed * 3;
+                    if (strategic) v -= (40 + 15 * era(o)) * (1.0 + greed / 10.0) + (att < 1 ? 70 : 0);
+                    else if (luxGiven++ < swaps) v -= 25 + greed * 3;
+                    else v -= luxuryPrice(c, o, luxSold + luxGiven - 1 - swaps);
                 }
                 break;
             }
@@ -613,7 +631,8 @@ void Game::answerOffer(int idx, bool accept) {
         notify(me, "You refused the " + civs[ai].name + "'s demand. " + civs[ai].leader + " will not forget it.");
         const PrimateDef* pd = primate(ai);
         std::string w;
-        if (pd && rng.chance(pd->aggression * 0.06) && canDeclareWar(ai, me, &w)) declareWar(ai, me);
+        // angry enough for war? Only if there is a way to bring it to them - and the army gathers first (WarPrep.cpp)
+        if (pd && rng.chance(pd->aggression * 0.06) && canDeclareWar(ai, me, &w) && civs[ai].warPrep < 0) aiPrepareWar(ai, me);
     } else {
         civs[ai].goodwill[me] = std::max(0, civs[ai].goodwill[me] - 2);
     }
@@ -730,6 +749,7 @@ void Game::aiOfferTo(int c, int p) {
     };
     if (civs[c].war[p]) {
         int my = militaryPower(c) + 5, th = militaryPower(p) + 5, len = turn - civs[c].warSince[p];
+        if (idleWar(c, p) > dur(12)) mk({{DI_PEACE, -1, 0}});  // nobody is fighting: end it, no strings attached
         // winning: peace, for a city of theirs (one that was ours first, if any)
         if (skillOf(c) >= 1 && my > th * 2 && len >= dur(8)) {
             auto theirs = cessionCandidates(p, c);
@@ -758,7 +778,8 @@ void Game::aiOfferTo(int c, int p) {
     } else {
         int att = attitude(c, p);
         int my = militaryPower(c) + 5, th = militaryPower(p) + 5;
-        if (aggr >= 7 && att <= 0 && my > th * 2 && civs[p].gold >= 60 && rng.chance(0.3))
+        int tc, tx, ty;  // a threat only works on those we could reach
+        if (aggr >= 7 && att <= 0 && my > th * 2 && civs[p].gold >= 60 && rng.chance(0.3) && aiInvasionRoute(c, p, &tc, &tx, &ty))
             mk({{DI_GOLD, p, std::min(civs[p].gold / 3, sc(120))}}, true);
         if (att >= 1) mk({{DI_FRIENDSHIP, -1, 0}});
         if (att >= 2 && (pd ? pd->pactLove : 5) >= 5) mk({{DI_DEFENSIVE, -1, 0}});

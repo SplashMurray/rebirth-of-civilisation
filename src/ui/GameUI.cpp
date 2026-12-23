@@ -690,7 +690,8 @@ void GameUI::renderTopBar() {
         std::string deals = net == 0 ? "" : std::string("\nDeals: ") + (net > 0 ? "+" : "") + std::to_string(net) + " a turn on top of this.";
         if (g.hasGold(g.player))
             item("Gold " + std::to_string(me.gold) + " (" + fmtPct(me.goldPerTurn) + ")", me.goldPerTurn < 0 ? rgb(240, 120, 90) : C_GOLD,
-                 "Gold in the treasury (per turn, after the army's upkeep). Spend it to buy units and buildings, or in deals." + deals + army);
+                 "Gold in the treasury (per turn, after upkeep). Spend it to buy units and buildings, or in deals." + deals +
+                     "\nBuildings: " + std::to_string(g.civBuildingUpkeep(g.player)) + " a turn in upkeep." + army);
         else if (g.numCities(g.player) > 0 || me.gold > 0) {
             bool cache = g.hasCache(g.player);
             int cap = g.storesCap(g.player);
@@ -1682,6 +1683,7 @@ void GameUI::renderCity() {
         if (bd.happy) eff += (eff.empty() ? "" : ", ") + std::string("+") + std::to_string(bd.happy) + " Happiness";
         if (!bd.desc.empty()) eff += (eff.empty() ? "" : ". ") + bd.desc;
         if (!bd.needs.empty()) eff += ". Uses " + needsText(bd.needs);
+        if (int up = g.buildingUpkeep(b); up > 0) eff += std::string(eff.empty() ? "" : ". ") + "Upkeep " + std::to_string(up) + " gold a turn" + (g.hasGold(g.player) ? "" : " once you have money");
         rows.push_back({BK_BUILDING, b, bd.name + (bd.wonder ? " (Wonder)" : ""), "", bd.name + ": " + eff});
     }
     // cheapest first within each group, so entries appended to the data tables (saves need them appended) still list in a sensible place

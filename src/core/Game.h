@@ -10,6 +10,7 @@
 static const int CIV_HUMANS = 0;   // humanity: alive until the Fall, never playable
 static const int CIV_FERAL = 1;    // feral packs and rogue machines (barbarians)
 static const int FIRST_PRIMATE_CIV = 2;
+static const int EMBARKED_STR = 2;  // land units at sea defend with this, +1 per era
 static const int PROLOGUE_TURNS = 6;
 static const int CULTURE_WIN_POLICIES = 16;  // traditions adopted for a Cultural victory (there are more to choose from)  // the war happens at the end of turn 6 (2034)
 static const int MAX_STRANDS = 2;      // evolutionary strands a species may commit to
@@ -273,6 +274,11 @@ struct Civ {
     std::string playerName;      // a hotseat player's name
     int lastAggression = -1000;  // the last turn they declared war (World Council: censure, sanctions)
     int termsAsChair = 0;
+    // the AI's invasions (saved from v43, see WarPrep.cpp): the army gathers near the enemy first, war comes after
+    int warPrep = -1, warPrepCity = -1, warPrepSince = -10000;  // whom, which city, and since when (kept afterwards: no new plan too soon)
+    int warPrepX = -1, warPrepY = -1;                           // where the army gathers
+    bool warPrepSeen = false;                                   // the victim has been told of the gathering
+    std::vector<int> lastClash;                                 // the last turn we and each other people fought
 };
 
 // ---- the World Council (see Council.cpp)
@@ -531,6 +537,9 @@ public:
     bool paysUpkeep(const Unit& u) const;
     int upkeepOf(const Unit& u) const;
     int unitSupply(int c) const;                 // units supported for free
+    int buildingUpkeep(int b) const;             // gold a turn, once there is money
+    int cityUpkeep(const City& city) const;
+    int civBuildingUpkeep(int c) const;
     int unitUpkeep(int c) const;                 // per turn, for all units beyond the free ones
     bool hasTreasury(int c) const;               // Currency, or a city to keep food stores in
     bool hasCache(int c) const;                  // at least one Food Cache: unlimited stores and a bigger harvest
@@ -941,6 +950,8 @@ public:
     bool aiPeaceWithTerms(int from, int to, bool give);        // AI to AI: peace that hands a city to 'from' (give: from 'from')
     void aiPeaceTalks(int from, int to);
     double peaceValue(int c, int o) const;
+    double luxuryPrice(int c, int o, int already) const;    // what c asks o for one, having sold them this many
+    int idleWar(int a, int b) const;                        // turns of a war since anyone last fought
     void denounce(int a, int b);
     void expelUnits(int a, int b);  // a's military leaves b's lands
     void diplomacyTurn();
@@ -1044,6 +1055,13 @@ public:
     void aiUnit(Unit& u);
     void aiResearch(int c);
     void aiDiplomacy(int c);
+    // invasions (WarPrep.cpp)
+    bool aiPrepareWar(int c, int o);        // pick a city we can march on and start gathering; false if none is within reach
+    bool aiInvasionRoute(int c, int o, int* city, int* rx, int* ry);
+    void aiPrepTurn(int c);                 // keep gathering, declare war once the army stands ready, or call it off
+    int aiPrepNeed(int c) const;
+    bool aiMusterUnit(Unit& u);             // true if the unit has its part in the gathering
+    void noteClash(int a, int b);
     int aiSiteScore(int c, int x, int y) const;
     int skillOf(int c) const { return c >= FIRST_PRIMATE_CIV ? civs[c].aiSkill : 1; }
     double aiTechValue(int c, int t) const;

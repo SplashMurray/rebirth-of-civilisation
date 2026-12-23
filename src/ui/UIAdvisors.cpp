@@ -208,7 +208,7 @@ std::vector<GameUI::Advice> GameUI::gatherAdvice() {
     if (me.goldPerTurn < 0 && g.numCities(p) > 0) {  // the army is emptying the treasury
         int turns = me.gold / std::max(1, -me.goldPerTurn);
         bool coin = g.hasGold(p);
-        add(2, turns < 10 ? 80 : 50, "Our army costs " + std::to_string(g.unitUpkeep(p)) + " a turn and the " + (coin ? "treasury" : "food stores") +
+        add(2, turns < 10 ? 80 : 50, "Our army costs " + std::to_string(g.unitUpkeep(p)) + (coin ? " and our buildings " + std::to_string(g.civBuildingUpkeep(p)) : std::string()) + " a turn and the " + (coin ? "treasury" : "food stores") +
                                          (turns < 1 ? (coin ? " is" : " are") + std::string(" empty: units will be sent home.")
                                                     : " will be empty in " + std::to_string(turns) + " turns. Disband some units, or put a city to work for Prosperity."),
             open(OV_EMPIRE), "Empire");
