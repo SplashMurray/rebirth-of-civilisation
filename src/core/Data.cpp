@@ -1,6 +1,7 @@
 // Rebirth of Civilisation - rules tables
 // SPDX-License-Identifier: MIT
 #include "Data.h"
+#include <algorithm>
 #include <stdexcept>
 
 using UC = UnitClass;
@@ -89,6 +90,36 @@ int policyIndex(const std::string& n) {
     return -1;
 }
 
+// Rows for the tech tree: every column is sorted by where its prerequisites (and what follows from it) sit, back and
+// forth a few times, so the lines cross as little as possible.
+static void layoutTechs() {
+    std::vector<std::vector<int>> cols(TECH_COLS);
+    for (size_t t = 0; t < g_techs.size(); t++) cols[g_techs[t].col].push_back((int)t);
+    size_t tall = 0;
+    for (auto& c : cols) tall = std::max(tall, c.size());
+    std::vector<double> y(g_techs.size(), 0);
+    auto place = [&](std::vector<int>& c) { for (size_t k = 0; k < c.size(); k++) y[c[k]] = (double)k + ((double)tall - (double)c.size()) / 2; };
+    for (auto& c : cols) place(c);
+    auto length = [&] {
+        double len = 0;
+        for (size_t t = 0; t < g_techs.size(); t++) for (int p : g_techs[t].prereqs) len += (y[t] - y[p]) * (y[t] - y[p]);
+        return len;
+    };
+    // swap any two techs of a column while that shortens the lines
+    for (bool better = true; better;) {
+        better = false;
+        for (auto& c : cols)
+            for (size_t a = 0; a < c.size(); a++)
+                for (size_t b = a + 1; b < c.size(); b++) {
+                    double before = length();
+                    std::swap(y[c[a]], y[c[b]]);
+                    if (length() < before - 1e-9) { std::swap(c[a], c[b]); better = true; }
+                    else std::swap(y[c[a]], y[c[b]]);
+                }
+    }
+    for (size_t t = 0; t < g_techs.size(); t++) g_techs[t].row = (int)(y[t] * 2 + 0.5);  // in half rows
+}
+
 static int needTech(const std::string& n) {
     if (n.empty()) return -1;
     int t = techIndex(n);
@@ -119,7 +150,7 @@ void initData() {
         {"Stone", "St", 0, 1, 0, "", rgb(170, 170, 170), RK_BONUS, "Mine: +2 Production"},
         {"Iron", "Fe", 0, 2, 0, "Smelting", rgb(120, 130, 150), RK_STRATEGIC, "Mine: +2 Production"},
         {"Horses", "Ho", 1, 1, 0, "Animal Taming", rgb(200, 150, 100), RK_STRATEGIC, "Pasture: +1 Food, +1 Production"},
-        {"Oil", "Oi", 0, 3, 1, "Combustion", rgb(30, 30, 30), RK_STRATEGIC, "Mine: +2 Production"},
+        {"Oil", "Oi", 0, 3, 1, "Petrochemistry", rgb(30, 30, 30), RK_STRATEGIC, "Mine: +2 Production"},
         {"Scrap Metal", "Sm", 0, 1, 1, "Salvaging", rgb(190, 120, 70), RK_STRATEGIC, "Mine: +2 Production. Counts as Iron."},
         {"Copper", "Cu", 0, 1, 1, "Digging", rgb(204, 112, 60), RK_STRATEGIC, "Mine: +2 Production"},
         {"Tin", "Sn", 0, 1, 0, "Bronze Working", rgb(176, 186, 196), RK_STRATEGIC, "Mine: +2 Production"},
@@ -144,7 +175,7 @@ void initData() {
     g_roads = {
         {"", "", 0, MP, 0},
         {"Worn Track", "", 2, 8, 10},
-        {"Dirt Road", "Bartering", 3, 6, 20},
+        {"Dirt Road", "The Wheel", 3, 6, 20},
         {"Cobblestone Road", "Construction", 4, 4, 32},
         {"Paved Road", "Industrialisation", 4, 3, 45},
         {"Tarmac Road", "Combustion", 5, 2, 60},
@@ -226,63 +257,86 @@ void initData() {
         {"Cultivation", 2, {"Foraging"}, "Seeds dropped by the band sprout where it camped last season. A garden must be tended - and so, for the first time, the band can stay."},
         {"Digging", 2, {"Stone Tools", "Fire"}, "Beneath the soil lie stone, metal and secrets."},
         {"Spearcraft", 2, {"Fire", "Woodcraft"}, "Fire-hardened points."},
-        {"Rafts", 2, {"Woodcraft"}, "Lashed logs carry the troop across the shallows."},
+        {"Rafts", 2, {"Woodcraft", "Foraging"}, "Lashed logs carry the troop across the shallows."},
         {"Symbols", 3, {"Storytelling"}, "Marks on bark that mean something."},
         {"Salvaging", 3, {"Digging"}, "The dead cities are full of strange, useful scrap."},
         {"Archery", 3, {"Spearcraft"}, "Strike from afar."},
         {"Animal Taming", 3, {"Cultivation", "Spearcraft"}, "Feral horses and great dogs learn to carry riders."},
-        {"Masonry", 3, {"Digging"}, "Stacked stone outlasts any nest."},
-        {"Bronze Working", 3, {"Digging"}, "Copper and tin, melted together, make something harder than either."},
+        {"Masonry", 3, {"Digging", "Woodcraft"}, "Stacked stone outlasts any nest."},
+        {"Bronze Working", 3, {"Digging", "Cooking"}, "Copper and tin, melted together, make something harder than either."},
         {"Tribal Law", 4, {"Symbols", "Cultivation"},
          "Marks on the trees say where our land ends. Strangers with spears must ask first. Your borders close to foreign armies, and you can impose embargoes."},
         {"Writing", 4, {"Symbols"}, "Knowledge outlives the one who knew it."},
         {"Smelting", 4, {"Salvaging", "Bronze Working"}, "Melted scrap pours into new shapes."},
-        {"Bartering", 4, {"Cultivation", "Symbols"}, "Two bananas for a sharp stone."},
-        {"Currency", 5, {"Bartering", "Writing"}, "Bottle caps from the old world become money. Unlocks Gold income."},
+        {"Bartering", 4, {"Cultivation", "Symbols", "Rafts"}, "Two bananas for a sharp stone."},
+        {"Currency", 5, {"Bartering", "Writing", "Smelting"}, "Bottle caps from the old world become money. Unlocks Gold income."},
         {"Mathematics", 5, {"Writing", "Masonry"}, "Counting beyond fingers and toes."},
-        {"Deciphering", 6, {"Writing", "Salvaging"}, "We can finally read the humans' books."},
-        {"Philosophy", 6, {"Writing", "Currency"}, "Why did they destroy themselves?"},
-        {"Construction", 6, {"Mathematics"}, "Arches, aqueducts and roads."},
-        {"Steel", 6, {"Smelting", "Mathematics"}, "Stronger than the scrap it came from."},
-        {"Navigation", 6, {"Rafts", "Mathematics"}, "Stars guide boats across the open ocean."},
-        {"Theology", 7, {"Philosophy"}, "Were the humans gods, or warnings?"},
+        {"Deciphering", 6, {"Writing", "Salvaging", "Mathematics"}, "We can finally read the humans' books."},
+        {"Philosophy", 6, {"Tribal Law", "Currency"}, "Why did they destroy themselves?"},
+        {"Construction", 6, {"Mathematics", "The Wheel"}, "Arches, aqueducts and roads."},
+        {"Steel", 6, {"Smelting", "Mathematics", "Archery"}, "Stronger than the scrap it came from."},
+        {"Navigation", 6, {"Rafts", "Mathematics", "Currency"}, "Stars guide boats across the open ocean."},
+        {"Theology", 7, {"Philosophy", "Construction"}, "Were the humans gods, or warnings?"},
         {"Education", 7, {"Philosophy", "Deciphering"}, "Every child of the troop learns to read."},
         {"Mechanics", 7, {"Construction", "Steel"}, "Gears, levers and springs."},
-        {"Chemistry", 8, {"Education"}, "The substances of the world, named and measured."},
-        {"Printing", 8, {"Education"}, "One book becomes a thousand."},
-        {"Reverse Engineering", 8, {"Mechanics", "Deciphering"}, "Taking apart human machines to learn how they worked."},
-        {"Gunpowder", 9, {"Chemistry", "Reverse Engineering"}, "Rusted rifles from the armouries are made to fire again."},
-        {"Radiology", 9, {"Chemistry", "Reverse Engineering"}, "Understanding the invisible poison that killed the humans."},
-        {"Banking", 9, {"Printing", "Currency"}, "Gold stored, lent and multiplied."},
-        {"Steam Power", 10, {"Reverse Engineering"}, "Boiling water turns wheels."},
-        {"Rifling", 10, {"Gunpowder"}, "Spiralled barrels for accuracy."},
-        {"Industrialisation", 11, {"Steam Power", "Banking"}, "Factories rise beside the old ruins."},
-        {"Electricity", 11, {"Radiology", "Steam Power"}, "The lights come back on."},
-        {"Combustion", 11, {"Steam Power", "Chemistry"}, "Oil from the earth powers engines."},
-        {"Ballistics", 12, {"Rifling", "Industrialisation"}, "The mathematics of the shell."},
-        {"Mass Media", 12, {"Electricity", "Printing"}, "Voices carried across the whole world."},
-        {"Computing", 13, {"Electricity", "Mass Media"}, "The humans' silicon minds wake again. Their data archives can be read."},
-        {"Motorised Warfare", 13, {"Combustion", "Ballistics"}, "The humans' tanks roll once more."},
-        {"Nuclear Fission", 13, {"Radiology", "Electricity"}, "The power that ended the old world. Now it is yours."},
-        {"Genetics", 14, {"Computing", "Radiology"}, "We understand what we are, and what we were."},
-        {"Rocketry", 14, {"Computing", "Flight"}, "The sky is no longer the limit."},
-        {"Rebirth", 15, {"Genetics", "Rocketry"}, "Civilisation reborn - wiser than the last."},
-        {"Flight", 12, {"Combustion", "Electricity"}, "The humans' flying machines, patched with canvas and wire, take to the air again."},
-        {"Jet Engines", 14, {"Flight", "Computing"}, "Faster than sound: the last of the humans' warplanes are made to fly."},
+        {"Chemistry", 8, {"Education", "Steel"}, "The substances of the world, named and measured."},
+        {"Printing", 9, {"Guilds", "Education"}, "One book becomes a thousand."},
+        {"Reverse Engineering", 9, {"Chemistry", "Guilds", "Deciphering"}, "Taking apart human machines to learn how they worked."},
+        {"Gunpowder", 10, {"Chemistry", "Reverse Engineering", "Fortification"}, "Rusted rifles from the armouries are made to fire again."},
+        {"Radiology", 10, {"Chemistry", "Reverse Engineering"}, "Understanding the invisible poison that killed the humans."},
+        {"Banking", 10, {"Printing", "Currency", "Astronomy"}, "Gold stored, lent and multiplied."},
+        {"Steam Power", 11, {"Reverse Engineering", "Sanitation"}, "Boiling water turns wheels."},
+        {"Rifling", 11, {"Gunpowder"}, "Spiralled barrels for accuracy."},
+        {"Industrialisation", 12, {"Steam Power", "Banking"}, "Factories rise beside the old ruins."},
+        {"Electricity", 12, {"Radiology", "Scientific Method"}, "The lights come back on."},
+        {"Combustion", 13, {"Industrialisation", "Petrochemistry"}, "Oil from the earth powers engines."},
+        {"Ballistics", 13, {"Rifling", "Industrialisation"}, "The mathematics of the shell."},
+        {"Mass Media", 13, {"Electricity", "Printing"}, "Voices carried across the whole world."},
+        {"Computing", 15, {"Electricity", "Mass Media", "Mass Production"}, "The humans' silicon minds wake again. Their data archives can be read."},
+        {"Motorised Warfare", 15, {"Combustion", "Ballistics"}, "The humans' tanks roll once more."},
+        {"Nuclear Fission", 15, {"Radiology", "Electricity", "Ballistics"}, "The power that ended the old world. Now it is yours."},
+        {"Genetics", 16, {"Computing", "Ecology"}, "We understand what we are, and what we were."},
+        {"Rocketry", 16, {"Computing", "Flight", "Nuclear Fission"}, "The sky is no longer the limit."},
+        {"Rebirth", 17, {"Genetics", "Rocketry", "Robotics"}, "Civilisation reborn - wiser than the last."},
+        {"Flight", 14, {"Combustion", "Electricity"}, "The humans' flying machines, patched with canvas and wire, take to the air again."},
+        {"Jet Engines", 16, {"Flight", "Computing"}, "Faster than sound: the last of the humans' warplanes are made to fly."},
+        {"The Wheel", 4, {"Animal Taming", "Masonry"},
+         "A slice of a fallen trunk rolls downhill, and somebody clever chases after it. Loads that took ten backs now take one beast."},
+        {"Irrigation", 5, {"The Wheel", "Digging", "Tribal Law"},
+         "Ditches lead the river to the fields. When the rains fail, the harvest does not."},
+        {"Guilds", 8, {"Mechanics", "Theology"},
+         "Masons, smiths and weavers each keep their own secrets, their own feasts and their own standards."},
+        {"Astronomy", 8, {"Education", "Navigation"},
+         "The lights in the sky keep time. Some of them move too fast to be stars: the humans left them there."},
+        {"Oaths of Fealty", 8, {"Steel", "Theology"},
+         "Land for loyalty, protection for service. A word given before the whole troop binds for life."},
+        {"Fortification", 9, {"Oaths of Fealty", "Guilds"},
+         "High towers, thick curtains of stone and one well-guarded gate."},
+        {"Sanitation", 10, {"Printing", "Chemistry"},
+         "Clean water in, foul water out. Suddenly the crowded cities stop killing their young."},
+        {"Scientific Method", 11, {"Astronomy", "Radiology", "Printing"},
+         "Do not believe it because an elder said so. Try it, write it down, and let a rival try it too."},
+        {"Petrochemistry", 12, {"Chemistry", "Steam Power"},
+         "Black ooze from the ground, heated and split, becomes fuel, tar and a hundred other things."},
+        {"Mass Production", 14, {"Combustion", "Electricity"},
+         "One worker, one task, a thousand times a day. What only chieftains owned, everyone can have."},
+        {"Ecology", 15, {"Mass Media", "Mass Production"},
+         "The humans learned too late that the world is one living thing. We have the chance to learn it in time."},
+        {"Robotics", 16, {"Computing", "Motorised Warfare"},
+         "Metal hands that never tire - and this time, somebody has thought about the off switch."},
     };
-    static const int ERA_BY_COL[] = {0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8};
-    static const int COST_BY_COL[] = {25, 50, 90, 150, 420, 700, 900, 1300, 1800, 2450, 3300, 4200, 5200, 6300, 7500, 9400};
+    static const int ERA_BY_COL[TECH_COLS] = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8};
+    static const int COST_BY_COL[TECH_COLS] = {25, 50, 90, 150, 330, 480, 850, 1200, 1250, 1450, 1600, 1850, 2150, 2400, 2650, 3000, 3400, 5000};
     {
-        int rowCount[16] = {0};
         for (auto& t : g_techs) {
             t.era = ERA_BY_COL[t.col];
             t.cost = COST_BY_COL[t.col];
-            t.row = rowCount[t.col]++;
             // evolution gates: no real science without language
             t.trait = t.era == 0 ? TR_NEOCORTEX : t.era == 1 ? TR_SPEECH : t.era == 2 ? TR_ADV_SPEECH : TR_ABSTRACT;
         }
         for (auto& t : g_techs)
             for (auto& p : t.prereqNames) t.prereqs.push_back(needTech(p));
+        layoutTechs();
     }
     for (auto& r : g_resources) r.revealTechId = needTech(r.revealTech);
     for (auto& im : g_improvements) im.techId = needTech(im.tech);
@@ -561,15 +615,30 @@ void initData() {
         {"Nuclear Plant", 420, "Nuclear Fission", Y(0, 4, 0, 0, 0), Y(0, 15, 0, 0, 0), 0, 0, false, BSpecial::None,
          "Cheap, clean power - unless it melts down (a small chance every turn): fallout around the city"},
         {"Launch Site", 400, "Rocketry", Y(0, 2, 1, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "+25% Production towards the Rebirth Project here"},
+        // added in 0.57
+        {"Wainwright", 65, "The Wheel", Y(0, 1, 0, 0, 1), Y(0, 5, 0, 0, 0), 0, 0, false, BSpecial::None, "Carts for the fields, the quarry and the market"},
+        {"Water Mill", 90, "Irrigation", Y(2, 1, 0, 0, 0), Y(5, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Grinds the harvest. Coast, river or lake only"},
+        {"Guildhall", 150, "Guilds", Y(0, 3, 0, 1, 1), Y(0, 5, 0, 0, 0), 0, 0, false, BSpecial::None, "Masters, journeymen and a very good dinner"},
+        {"Star Tower", 160, "Astronomy", Y(0, 0, 3, 0, 0), Y(0, 0, 5, 0, 0), 0, 0, false, BSpecial::None, "Watchers of the night sky"},
+        {"Barracks", 150, "Oaths of Fealty", Y(0, 1, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::Veterans,
+         "Military units trained here start with 15 more experience"},
+        {"Castle", 170, "Fortification", Y(0, 0, 0, 1, 0), Y(0, 0, 0, 0, 0), 7, 60, false, BSpecial::None, ""},
+        {"Sewers", 200, "Sanitation", Y(3, 0, 0, 0, 0), Y(5, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Nobody wants to talk about them; nobody wants to be without them"},
+        {"Academy of Sciences", 230, "Scientific Method", Y(0, 0, 4, 0, 0), Y(0, 0, 10, 0, 0), 0, 0, false, BSpecial::None, "Where ideas go to be argued with"},
+        {"Chemical Works", 290, "Petrochemistry", Y(0, 3, 1, 0, 0), Y(0, 5, 0, 0, 0), 0, 0, false, BSpecial::None, "Fuel, tar, dyes and a remarkable smell"},
+        {"Grand Arcade", 290, "Mass Production", Y(0, 0, 0, 1, 3), Y(0, 0, 0, 0, 5), 0, 0, false, BSpecial::None, "A hundred shops under one glass roof"},
+        {"Wildlife Reserve", 320, "Ecology", Y(2, 0, 0, 4, 0), Y(0, 0, 0, 5, 0), 0, 0, false, BSpecial::None, "Land left to itself, and all the better for it"},
+        {"Robot Works", 420, "Robotics", Y(0, 5, 0, 0, 0), Y(0, 15, 0, 0, 0), 0, 0, false, BSpecial::None, ""},
     };
     for (auto& b : g_buildings) b.techId = needTech(b.tech);
     // happiness from buildings
     for (auto& hb : std::vector<std::pair<const char*, int>>{{"Totem", 1}, {"Shrine", 1}, {"Market", 1}, {"Temple", 2}, {"Cathedral", 2}, {"Arena", 3},
                                                              {"Hospital", 1}, {"Stadium", 3}, {"Broadcast Tower", 2}, {"Nest Hall", 1},
-                                                             {"Moot Hall", 1}, {"Apothecary", 1}})
+                                                             {"Moot Hall", 1}, {"Apothecary", 1}, {"Guildhall", 1}, {"Sewers", 1}, {"Grand Arcade", 2}, {"Wildlife Reserve", 2}})
         g_buildings[buildingIndex(hb.first)].happy = hb.second;
     g_buildings[buildingIndex("Fishing Weir")].site = 2;
     g_buildings[buildingIndex("Harbour")].site = 1;
+    g_buildings[buildingIndex("Water Mill")].site = 2;
     g_buildings[buildingIndex("Storehouse")].stores = 3;
     // strategic resource requirements (unique units inherit those of the unit they replace)
     auto needU = [](const char* u, std::vector<int> r) { g_units[unitIndex(u)].needs = r; };

@@ -99,6 +99,7 @@ bool Game::aiOnRebirthPath(int t) const {
     if (path.empty()) {
         path.assign(g_techs.size(), 0);
         std::vector<int> stack = {ID.tRebirth};
+        for (size_t k = 0; k < g_techs.size(); k++) if (g_techs[k].era <= g_techs[ID.tRebirth].era - 2) stack.push_back((int)k);  // the gate of eras
         while (!stack.empty()) {
             int x = stack.back();
             stack.pop_back();
@@ -130,6 +131,7 @@ void Game::aiResearch(int c) {
             for (size_t n = 0; n < g_techs.size(); n++)
                 for (int p : g_techs[n].prereqs)
                     if (p == (int)t && !civs[c].techs[n]) v += aiTechValue(c, (int)n) * 150.0 / techCost((int)n);
+            if (g_techs[t].era < era(c)) v *= 1.0 + 0.35 * (era(c) - g_techs[t].era);  // the next era waits for these
             v *= sk >= 3 ? 1.0 + 0.04 * rng.unit() : 0.9 + 0.2 * rng.unit();
             if (v > bestV) { bestV = v; best = (int)t; }
         }
@@ -1108,7 +1110,7 @@ bool Game::aiArmyUnit(Unit& uref) {
     return true;
 }
 
-// Tiles civ c would like roads on: the way from each of its cities to the nearest other one, and its
+// Tiles civ c would like roads on: the shortest web that joins all of its cities, and its
 // overland trade routes. Worked out once a turn.
 const std::vector<uint8_t>& Game::aiRoadWant(int c) const {
     if (roadWant.size() != civs.size()) {
@@ -1119,13 +1121,22 @@ const std::vector<uint8_t>& Game::aiRoadWant(int c) const {
     if (roadWantTurn[c] == turn && (int)w.size() == W * H) return w;
     roadWantTurn[c] = turn;
     w.assign(W * H, 0);
-    for (auto& a : cities) {
-        if (!a.alive || a.owner != c) continue;
-        int best = -1, bd = 13;
+    // the shortest web of roads that joins them all up: the nearest pairs first, unless already joined
+    struct Link { int d, a, b; };
+    std::vector<Link> links;
+    std::vector<int> group(cities.size());
+    for (size_t i = 0; i < cities.size(); i++) group[i] = (int)i;
+    for (auto& a : cities)
         for (auto& b : cities)
-            if (b.alive && b.owner == c && b.id != a.id && dist(a.x, a.y, b.x, b.y) < bd) { bd = dist(a.x, a.y, b.x, b.y); best = b.id; }
-        if (best < 0) continue;
-        for (int ti : tradePath(c, a.id, best, false)) w[ti] = 1;
+            if (a.alive && b.alive && a.owner == c && b.owner == c && a.id < b.id && dist(a.x, a.y, b.x, b.y) < 13) links.push_back({dist(a.x, a.y, b.x, b.y), a.id, b.id});
+    std::sort(links.begin(), links.end(), [](const Link& p, const Link& q) { return p.d != q.d ? p.d < q.d : p.a != q.a ? p.a < q.a : p.b < q.b; });
+    for (auto& l : links) {
+        int ga = group[l.a], gb = group[l.b];
+        if (ga == gb) continue;
+        std::vector<int> path = tradePath(c, l.a, l.b, false);
+        if (path.empty()) continue;
+        for (int ti : path) w[ti] = 1;
+        for (int& x : group) if (x == gb) x = ga;
     }
     for (auto& r : routes)
         if (r.owner == c && !r.sea)
@@ -1363,6 +1374,67 @@ void Game::aiSpotter(Unit& uref) {
 
 // A Gatherer's turn: dig ruins, then improve the tiles our cities work, then build roads between them.
 // Used by the AI and by the player's automated Gatherers.
+bool Game::aiRoadWork(Unit& uref, bool wide) {
+    int uid = uref.id;
+    auto U = [&]() -> Unit& { return units[uid]; };
+    int c = U().owner;
+    std::vector<uint8_t> want = aiRoadWant(c);
+    if (wide)  // a Gatherer told to see to the roads also mends every old one in our lands
+        for (int i = 0; i < W * H; i++) if (tiles[i].road > 0 && tiles[i].owner == c) want[i] = 1;
+    if (want[idx(U().x, U().y)] && roadOption(U()) >= 0) { startBuild(U(), IMP_ROAD); return true; }
+    int bd = 99, rx = -1, ry = -1;
+    for (int i = 0; i < W * H; i++) {
+        if (!want[i]) continue;
+        int x = i % W, y = i / W, dd = dist(U().x, U().y, x, y);
+        if (dd >= bd || dd > (wide ? 40 : 12)) continue;
+        Unit probe = U();
+        probe.x = x; probe.y = y;
+        if (roadOption(probe) < 0) continue;
+        bool taken = false;
+        for (auto& e : units)
+            if (e.alive && e.id != uid && g_units[e.type].civilian() &&
+                ((e.x == x && e.y == y) || (e.owner == c && e.order == ORD_GOTO && e.gx == x && e.gy == y))) { taken = true; break; }
+        if (taken) continue;
+        if (wide && findPath(U(), x, y).empty()) continue;
+        bd = dd; rx = x; ry = y;
+    }
+    if (rx < 0) return false;
+    U().order = ORD_GOTO; U().gx = rx; U().gy = ry;
+    continueGoto(U());
+    if (U().alive && U().x == rx && U().y == ry && U().moves > 0 && roadOption(U()) >= 0) startBuild(U(), IMP_ROAD);
+    return true;
+}
+
+// The player's order "Road to": build a road tile by tile along the best way to the goal.
+bool Game::roadRoute(Unit& uref) {
+    int uid = uref.id;
+    auto U = [&]() -> Unit& { return units[uid]; };
+    int c = U().owner;
+    for (int guard = 0; guard < 12; guard++) {
+        if (roadOption(U()) >= 0) {
+            if (U().moves <= 0) return true;
+            startBuild(U(), IMP_ROAD);
+            return true;
+        }
+        std::vector<int> path = roadPath(c, U().x, U().y, U().routeX, U().routeY);
+        int next = -1;
+        for (size_t k = 1; k < path.size() && next < 0; k++) {
+            Unit probe = U();
+            probe.x = path[k] % W; probe.y = path[k] / W;
+            if (roadOption(probe) >= 0) next = path[k];
+        }
+        if (next < 0) return false;
+        int nx = next % W, ny = next / W;
+        if (findPath(U(), nx, ny).empty()) return true;  // someone is in the way: wait for them
+        U().order = ORD_GOTO; U().gx = nx; U().gy = ny;
+        continueGoto(U());
+        if (!U().alive) return true;
+        U().order = ORD_NONE;
+        if (U().x != nx || U().y != ny || U().moves <= 0) return true;
+    }
+    return true;
+}
+
 void Game::aiWorker(Unit& uref) {
     int uid = uref.id;
     auto U = [&]() -> Unit& { return units[uid]; };
@@ -1455,31 +1527,7 @@ void Game::aiWorker(Unit& uref) {
         return;
     }
     // nothing to improve: build roads linking our cities and along our trade routes
-    {
-        const std::vector<uint8_t>& want = aiRoadWant(c);
-        if (want[idx(U().x, U().y)] && roadOption(U()) >= 0) { startBuild(U(), IMP_ROAD); return; }
-        int bd = 99, rx = -1, ry = -1;
-        for (int i = 0; i < W * H; i++) {
-            if (!want[i]) continue;
-            int x = i % W, y = i / W, dd = dist(U().x, U().y, x, y);
-            if (dd >= bd || dd > 12) continue;
-            Unit probe = U();
-            probe.x = x; probe.y = y;
-            if (roadOption(probe) < 0) continue;
-            bool taken = false;
-            for (auto& e : units)
-                if (e.alive && e.id != uid && e.owner == c && g_units[e.type].civilian() &&
-                    ((e.x == x && e.y == y) || (e.order == ORD_GOTO && e.gx == x && e.gy == y))) { taken = true; break; }
-            if (taken) continue;
-            bd = dd; rx = x; ry = y;
-        }
-        if (rx >= 0) {
-            U().order = ORD_GOTO; U().gx = rx; U().gy = ry;
-            continueGoto(U());
-            if (U().alive && U().x == rx && U().y == ry && U().moves > 0 && roadOption(U()) >= 0) startBuild(U(), IMP_ROAD);
-            return;
-        }
-    }
+    if (aiRoadWork(U(), false)) return;
     U().order = ORD_SKIP;
     return;
 }

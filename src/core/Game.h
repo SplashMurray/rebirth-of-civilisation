@@ -98,7 +98,8 @@ struct Unit {
     uint32_t promos = 0;  // promotions taken (bit per PromoId)
     int religion = -1;    // a Missionary's faith
     int interceptTurn = -1;  // aircraft: the last turn this fighter rose to intercept
-    uint8_t autoMode = 0;    // the player's orders: 1 an automated Gatherer, 2 exploring on its own
+    uint8_t autoMode = 0;    // the player's orders: 1 an automated Gatherer, 2 exploring on its own, 3 roads only, 4 a road to (routeX, routeY)
+    int routeX = -1, routeY = -1;  // saved from v43
 };
 
 enum PromoId { PR_SHOCK1, PR_SHOCK2, PR_GUARD1, PR_GUARD2, PR_WOODSMAN, PR_HIGHLANDER, PR_RAIDER, PR_MEDIC, PR_SWIFT, PR_SIGHT, PR_SEALEGS, PR_COUNT };
@@ -399,7 +400,7 @@ struct Notification {
     int cat = NC_WORLD;
 };
 
-enum PopupKind { POP_INFO, POP_NUKE, POP_INTRO, POP_TECH, POP_RUIN, POP_WAR, POP_VICTORY, POP_DEFEAT, POP_WONDER, POP_EVOLUTION, POP_DISASTER, POP_SETTLE, POP_DEAL, POP_NATURAL, POP_GREAT, POP_CAPTURE };
+enum PopupKind { POP_INFO, POP_NUKE, POP_INTRO, POP_TECH, POP_RUIN, POP_WAR, POP_VICTORY, POP_DEFEAT, POP_WONDER, POP_EVOLUTION, POP_DISASTER, POP_SETTLE, POP_DEAL, POP_NATURAL, POP_GREAT, POP_CAPTURE, POP_ERA };
 struct Popup {
     int kind = POP_INFO;
     std::string title, body;
@@ -507,6 +508,9 @@ public:
     // traditions and the Rebirth Project cost more on them. Derived from the map size, not saved.
     int mapCostPct() const { static const int P[] = {100, 130, 170}; return P[std::clamp(settings.mapSize, 0, 2)]; }
     int researchCost(int v) const { return (int)((long long)sc(v) * mapCostPct() * 140 / 10000); }  // +40%: Great Primates (born and bought), happier cities, the World Council, fewer wars and more buildings speed things up
+    int eraGate(int c, int t) const;                      // the first era that must be finished before t can be studied (-1: none)
+    std::vector<uint8_t> techPath(int c, int goal) const; // every technology still needed for goal, itself included
+    std::string techUnlocks(int c, int t) const;
     int techCost(int t) const { return researchCost(g_techs[t].cost); }
     int traitCost(int t, int k) const { return sc(g_traits[t].cost[k]); }
     int statWars = 0, statCaptures = 0, statRazes = 0, statNukes = 0;  // diagnostics only (not saved)
@@ -880,6 +884,9 @@ public:
     std::vector<TradeRoute> routes;
     int roadLevelAt(int x, int y) const;               // cities count as roads
     int bestRoad(int c) const;                         // the best road level civ c can build
+    std::vector<int> roadPath(int c, int x, int y, int tx, int ty) const;  // the tiles a road from here to there would take (own and open land)
+    bool aiRoadWork(Unit& u, bool wide);               // build, or go and build, the nearest road wanted; false: none left
+    bool roadRoute(Unit& u);                           // carry on with a road to (routeX, routeY); false: finished, or no way there
     int roadOption(const Unit& u) const;               // next road level a Gatherer could build here, or -1
     int tradeCapacity(int c) const;                    // trade routes (and caravans) civ c may have
     int tradeUsed(int c) const;                        // active routes plus caravans in the field

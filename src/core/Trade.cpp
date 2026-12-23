@@ -40,9 +40,8 @@ int Game::roadOption(const Unit& u) const {
     if (isWater(u.x, u.y) || t.mountain || t.fallout >= 2 || cityAt(u.x, u.y)) return -1;
     if (t.site >= 0 && !warHappened) return -1;
     if (t.owner >= 0 && t.owner != u.owner) return -1;  // not in someone else's land
-    int next = t.road + 1;
-    if (next >= ROAD_LEVELS || next > bestRoad(u.owner)) return -1;
-    return next;
+    int best = bestRoad(u.owner);  // straight to the best road we know how to build
+    return best > t.road ? best : -1;
 }
 
 // ------------------------------------------------------------ capacity
@@ -421,4 +420,43 @@ void Game::aiTrader(Unit& uref) {
         U().order = ORD_NONE;
         establishRoute(U(), bestTo, bestSea);
     }
+}
+
+// ------------------------------------------------------------ road building
+std::vector<int> Game::roadPath(int c, int x, int y, int tx, int ty) const {
+    std::vector<int> path;
+    if (!inMap(x, y) || !inMap(tx, ty)) return path;
+    int N = W * H, s = idx(x, y), goal = idx(tx, ty);
+    std::vector<int> cost(N, 1 << 29), prev(N, -1);
+    typedef std::pair<int, int> QE;
+    std::priority_queue<QE, std::vector<QE>, std::greater<QE>> pq;
+    cost[s] = 0;
+    pq.push({0, s});
+    while (!pq.empty()) {
+        auto [cc, cur] = pq.top();
+        pq.pop();
+        if (cc != cost[cur]) continue;
+        if (cur == goal) break;
+        Pt nb[6];
+        int n = neighbors(cur % W, cur / W, nb);
+        for (int k = 0; k < n; k++) {
+            int ni = idx(nb[k].x, nb[k].y);
+            const Tile& t = tiles[ni];
+            if (isWater(nb[k].x, nb[k].y) || t.mountain || (!civs[c].explored[ni] && ni != goal) || (t.site >= 0 && !warHappened)) continue;
+            int step = 10;
+            if (t.road > 0 || cityAt(nb[k].x, nb[k].y)) step = 6;      // use what is there already
+            else if (hasRiver(nb[k].x, nb[k].y)) step = 11;
+            if (t.owner >= 0 && t.owner != c && t.road == 0) step = 30;  // we cannot build there
+            if (t.fallout >= 2) step += 25;
+            if (cc + step < cost[ni]) {
+                cost[ni] = cc + step;
+                prev[ni] = cur;
+                pq.push({cost[ni], ni});
+            }
+        }
+    }
+    if (goal != s && prev[goal] < 0) return path;
+    for (int cur = goal; cur >= 0; cur = prev[cur]) path.push_back(cur);
+    std::reverse(path.begin(), path.end());
+    return path;
 }

@@ -271,9 +271,21 @@ void Game::autoUnits(int c) {
         if (!u.alive || u.owner != c || !u.autoMode || u.moves <= 0 || u.carrier >= 0) continue;
         if (u.order == ORD_BUILD || u.order == ORD_EXCAVATE || u.order == ORD_DECON) continue;
         int uid = u.id;
+        if (u.order == ORD_SKIP) u.order = ORD_NONE;  // look again for work
         if (u.autoMode == 1) {
-            if (u.order == ORD_SKIP) u.order = ORD_NONE;  // look again for work
             aiWorker(u);
+        } else if (u.autoMode == 3) {
+            if (u.order == ORD_GOTO) continueGoto(units[uid]);
+            Unit& v = units[uid];
+            if (v.alive && v.order != ORD_GOTO && v.moves > 0 && !aiRoadWork(v, true)) units[uid].order = ORD_SKIP;  // all done: wait for better roads or new cities
+        } else if (u.autoMode == 4) {
+            if (!roadRoute(u)) {
+                Unit& v = units[uid];
+                v.autoMode = 0;
+                v.order = ORD_NONE;
+                const City* to = v.routeX >= 0 ? cityAt(v.routeX, v.routeY) : nullptr;
+                notify(c, "The road" + (to ? " to " + to->name : std::string()) + " is as good as we can make it.", v.x, v.y);
+            }
         } else {
             bool more = g_units[u.type].naval() ? aiExploreSea(u) : aiScout(u);
             Unit& v = units[uid];

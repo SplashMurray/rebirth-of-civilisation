@@ -537,6 +537,7 @@ void GameUI::renderGame() {
         renderNotifications();
         renderUnitPanel();
         renderPromote();
+        renderRoadTo();
         renderTileInfo();
     }
     renderMinimap();
@@ -1112,13 +1113,13 @@ void GameUI::renderUnitPanel() {
         int ro = g.roadOption(u);
         if (ro > 0) {
             const RoadDef& rd = g_roads[ro];
-            acts.push_back({"Build " + rd.name, u.moves > 0, [this, uid] { game->startBuild(game->units[uid], IMP_ROAD); buildSound(IMP_ROAD); afterUnitAction(); },
+            acts.push_back({rd.name, u.moves > 0, [this, uid] { game->startBuild(game->units[uid], IMP_ROAD); buildSound(IMP_ROAD); afterUnitAction(); },
                             rd.name + " (" + std::to_string(g.workTurns(u, rd.turns)) + " turns): moving along it costs " + fmtMoves(rd.cost) +
                                 (ro == ROAD_TRACK ? " or two-thirds of the usual," : "") + " of a move between road tiles, and trade routes over it earn +" +
                                 std::to_string(rd.tradePct) + "%."});
         } else if (g.at(u.x, u.y).road > 0 && g.at(u.x, u.y).road + 1 < ROAD_LEVELS && g.at(u.x, u.y).owner == u.owner) {
             const RoadDef& nx = g_roads[g.at(u.x, u.y).road + 1];
-            acts.push_back({"Build " + nx.name, false, nullptr, "Research " + nx.tech + " to upgrade this road"});
+            acts.push_back({nx.name, false, nullptr, "Research " + nx.tech + " to upgrade this road"});
         }
         if (g.canDecon(u)) acts.push_back({"Decontaminate (X)", u.moves > 0, [this] { unitCommand('X'); }, "Reduce fallout on this tile by one level"});
     }
@@ -1196,10 +1197,22 @@ void GameUI::renderUnitPanel() {
     acts.push_back({"Sleep (S)", u.order != ORD_SLEEP, [this] { unitCommand('S'); }, "Stay put until woken or an enemy appears"});
     if (u.order != ORD_NONE) acts.push_back({"Wake (W)", true, [this] { unitCommand('W'); }, "Cancel current orders"});
     if (!d.air()) acts.push_back({moveMode ? "Pick target..." : "Move (M)", u.moves > 0, [this] { moveMode = !moveMode; }, "Then left-click a destination. Right-click also moves."});
-    if (d.cls == UnitClass::Worker)
+    if (d.cls == UnitClass::Worker) {
         acts.push_back({u.autoMode == 1 ? "Automated" : "Automate (J)", true, [this] { unitCommand('J'); },
                         u.autoMode == 1 ? "Working on its own. Click (or give any order) to take charge again."
                                         : "Let it work on its own: dig ruins, improve the land your cities work and build roads between them"});
+        acts.push_back({u.autoMode == 3 ? "On the roads" : "Roads (Y)", true, [this] { unitCommand('Y'); },
+                        u.autoMode == 3 ? "Seeing to the roads on its own. Click (or give any order) to take charge again."
+                                        : "Let it see to the roads on its own, and nothing else: join up your cities, follow your trade routes, and upgrade every "
+                                          "old road as better ones are discovered"});
+        const City* to = u.autoMode == 4 ? g.cityAt(u.routeX, u.routeY) : nullptr;
+        acts.push_back({u.autoMode == 4 ? "Road: " + (to ? to->name : std::string("on its way")) : "Road to...", true, [this, uid] {
+            Unit& w = game->units[uid];
+            if (w.autoMode == 4) { w.autoMode = 0; w.order = ORD_NONE; roadFor = -1; }
+            else { roadFor = roadFor == uid ? -1 : uid; promoteFor = -1; }
+        }, u.autoMode == 4 ? "Building a road on its own. Click (or give any order) to stop."
+                           : "Pick a city: it builds a road all the way there from where it stands, or brings the old one up to date"});
+    }
     if (d.cls == UnitClass::Recon || (d.naval() && d.military()))
         acts.push_back({u.autoMode == 2 ? "Exploring" : "Explore (Q)", true, [this] { unitCommand('Q'); },
                         u.autoMode == 2 ? "Exploring on its own. Click (or give any order) to take charge again."
@@ -1259,6 +1272,66 @@ void GameUI::renderPromote() {
         }, "Take this promotion (also restores 25 HP)");
         y += rowH + 4;
     }
+}
+
+// "Road to": the player's cities, nearest first (or any place clicked on the map).
+void GameUI::renderRoadTo() {
+    Game& g = *game;
+    Unit* up = sel();
+    if (roadFor < 0 || !up || up->id != roadFor || up->owner != g.player || g_units[up->type].cls != UnitClass::Worker) { roadFor = -1; return; }
+    Unit& u = *up;
+    struct Opt { int id, tiles, turns; };
+    std::vector<Opt> opts;
+    for (auto& ci : g.cities) {
+        if (!ci.alive || ci.owner != g.player || (ci.x == u.x && ci.y == u.y)) continue;
+        std::vector<int> path = g.roadPath(g.player, u.x, u.y, ci.x, ci.y);
+        if (path.empty() || path.size() > 40) continue;
+        int n = 0;
+        for (int ti : path) {
+            Unit probe = u;
+            probe.x = ti % g.W; probe.y = ti / g.W;
+            if (g.roadOption(probe) >= 0) n++;
+        }
+        opts.push_back({ci.id, n, n * (g.workTurns(u, g_roads[g.bestRoad(g.player)].turns) + 1)});
+    }
+    std::sort(opts.begin(), opts.end(), [&](const Opt& a, const Opt& b) {
+        return g.dist(u.x, u.y, g.cities[a.id].x, g.cities[a.id].y) < g.dist(u.x, u.y, g.cities[b.id].x, g.cities[b.id].y); });
+    if (opts.size() > 10) opts.resize(10);
+    int rowH = 28, pw = 420, ph = 68 + std::max(1, (int)opts.size()) * (rowH + 3) + 6;
+    int px = 0, py = std::max(TOP + 4, H - 178 - ph - 6);
+    panel(px, py, pw, ph, rgb(26, 30, 40));
+    Hot area{px, py, pw, ph, nullptr, "", true};
+    hots.push_back(area);
+    cv->text(px + 14, py + 12, "Road to...", 17, C_GOLD, AL_LEFT, true);
+    cv->text(px + 14, py + 36, "Pick a city here, or click any place on the map", 12, C_DIM);
+    button(px + pw - 36, py + 8, 26, 26, "X", true, [this] { roadFor = -1; }, "Never mind");
+    int y = py + 58;
+    if (opts.empty()) cv->text(px + 14, y + 6, "No other city of yours can be reached by road from here.", 12, C_DIM);
+    for (auto& o : opts) {
+        const City& ci = g.cities[o.id];
+        cv->fillRoundRectGrad(px + 10, y, pw - 20, rowH, 6, rgb(48, 56, 72), rgb(34, 40, 52));
+        cv->text(px + 22, y + 6, ci.name, 14, o.tiles ? C_TEXT : C_DIM, AL_LEFT, true);
+        cv->text(px + pw - 22, y + 7, o.tiles ? std::to_string(o.tiles) + (o.tiles == 1 ? " tile" : " tiles") + ", about " + std::to_string(o.turns) + " turns" : "already joined", 12, C_DIM, AL_RIGHT);
+        int tx = ci.x, ty = ci.y;
+        if (o.tiles) hot(px + 10, y, pw - 20, rowH, [this, tx, ty] { orderRoadTo(tx, ty); }, "Build a road to " + ci.name);
+        y += rowH + 3;
+    }
+}
+
+void GameUI::orderRoadTo(int tx, int ty) {
+    Game& g = *game;
+    Unit* up = sel();
+    roadFor = -1;
+    if (!up || up->owner != g.player) return;
+    Unit& u = *up;
+    std::vector<int> path = g.roadPath(g.player, u.x, u.y, tx, ty);
+    if (path.empty()) { toast = "There is no way to build a road there"; toastMs = 2200; return; }
+    u.routeX = tx; u.routeY = ty;
+    u.autoMode = 4;
+    u.order = ORD_NONE;
+    g.autoUnits(g.player);
+    g.updateVisibility(g.player);
+    afterUnitAction();
 }
 
 // A small emblem for each promotion: chevrons for attack, a shield for defence, and so on.
@@ -1764,14 +1837,14 @@ void GameUI::renderTech() {
     Hot area{0, top, W, h, nullptr, "", true};
     hots.push_back(area);
     const int colW = 232, boxW = 206, boxH = 62, rowH = 78, left = 24;
-    int totalW = left + 16 * colW + 40;
+    int totalW = left + TECH_COLS * colW + 40;
     techScroll = std::clamp(techScroll, 0, std::max(0, totalW - W));
     int ox = left - techScroll, oy = top + 56;
     // eras
     int eraStart[NUM_ERAS + 1];
     for (int e = 0; e <= NUM_ERAS; e++) eraStart[e] = 99;
     for (auto& t : g_techs) eraStart[t.era] = std::min(eraStart[t.era], t.col);
-    eraStart[NUM_ERAS] = 16;
+    eraStart[NUM_ERAS] = TECH_COLS;
     for (int e = 0; e < NUM_ERAS; e++) {
         int x0 = ox + eraStart[e] * colW - 8, x1 = ox + eraStart[e + 1] * colW - 14;
         cv->fillRect(x0, top + 8, x1 - x0, 28, e % 2 ? rgb(34, 40, 54) : rgb(40, 34, 50));
@@ -1780,28 +1853,28 @@ void GameUI::renderTech() {
         if (need >= 0 && e <= 3) hdr += g.hasTrait(g.player, need) ? "" : "  -  requires " + g_traits[need].name;
         cv->text((x0 + x1) / 2, top + 14, hdr, 14, need >= 0 && !g.hasTrait(g.player, need) ? rgb(240, 140, 110) : C_GOLD, AL_CENTER, true);
     }
-    auto boxPos = [&](int t, int& bx, int& by) { bx = ox + g_techs[t].col * colW; by = oy + g_techs[t].row * rowH; };
+    auto boxPos = [&](int t, int& bx, int& by) { bx = ox + g_techs[t].col * colW; by = oy + g_techs[t].row * rowH / 2; };
     // goal path
-    std::vector<uint8_t> onPath(g_techs.size(), 0);
-    if (me.goal >= 0) {
-        std::vector<int> st = {me.goal};
-        while (!st.empty()) {
-            int t = st.back(); st.pop_back();
-            if (onPath[t] || me.techs[t]) continue;
-            onPath[t] = 1;
-            for (int p : g_techs[t].prereqs) st.push_back(p);
-        }
+    std::vector<uint8_t> onPath = g.techPath(g.player, me.goal);
+    // lines: each technology has its own lane between the columns; those of the one under the mouse stand out
+    int hov = -1;
+    for (size_t t = 0; t < g_techs.size(); t++) {
+        int bx, by;
+        boxPos((int)t, bx, by);
+        if (over(bx, by, boxW, boxH)) hov = (int)t;
     }
-    // lines
+    for (int pass = 0; pass < 2; pass++)
     for (size_t t = 0; t < g_techs.size(); t++) {
         int bx, by;
         boxPos((int)t, bx, by);
         for (int p : g_techs[t].prereqs) {
             int px, py;
+            bool lit = hov >= 0 && ((int)t == hov || p == hov);
+            if (lit != (pass == 1)) continue;
             boxPos(p, px, py);
             int x1 = px + boxW, y1 = py + boxH / 2, x2 = bx, y2 = by + boxH / 2;
-            int mx = x2 - 12;
-            Color lc = me.techs[p] ? rgb(110, 150, 110) : rgb(80, 88, 104);
+            int mx = x2 - 5 - (g_techs[p].row * 2 % 11) * 2;
+            Color lc = lit ? rgb(255, 214, 110) : me.techs[p] ? rgb(96, 140, 98) : rgb(80, 88, 104);
             cv->line(x1, y1, mx, y1, lc, 2);
             cv->line(mx, y1, mx, y2, lc, 2);
             cv->line(mx, y2, x2, y2, lc, 2);
@@ -1827,14 +1900,16 @@ void GameUI::renderTech() {
         if (t == ID.tCurrency) cv->text(bx + boxW - 8, by + 5, "GOLD", 10, C_GOLD, AL_RIGHT, true);
         std::string info;
         bool traitLocked = td.trait >= 0 && !g.hasTrait(g.player, td.trait);
+        int gate = known ? -1 : g.eraGate(g.player, t);
         if (known) info = "Researched";
         else if (traitLocked) info = "Needs " + g_traits[td.trait].name + " (evolution)";
+        else if (gate >= 0) info = "First finish the " + std::string(ERA_NAMES[gate]) + " era";
         else {
             int sp = std::max(1, me.sciencePerTurn);
             int left = g.techCost(t) - me.techProgress[t];
             info = std::to_string(g.techCost(t)) + " science  (" + std::to_string((left + sp - 1) / sp) + " turns)";
         }
-        cv->text(bx + 8, by + 24, info, 11, !known && traitLocked ? rgb(240, 140, 110) : C_DIM);
+        cv->text(bx + 8, by + 24, info, 11, !known && (traitLocked || gate >= 0) ? rgb(240, 140, 110) : C_DIM);
         std::string un;
         for (auto& u : g_units)
             if (u.techId == t && u.primate != -2 && (u.primate == -1 ? g.uniqueFor(g.player, unitIndex(u.name)) == unitIndex(u.name) : u.primate == me.primate))
@@ -1846,7 +1921,18 @@ void GameUI::renderTech() {
         cv->text(bx + 8, by + 40, un, 11, rgb(190, 200, 150));
         if (cur) bar(bx + 1, by + boxH - 4, boxW - 2, 3, (double)me.techProgress[t] / g.techCost(t), C_SCI);
         std::string tip = td.name + " - " + td.flavor;
-        if (!known && !avail) tip += " (Click to set as a research goal.)";
+        if (!known) {
+            std::string pre;
+            for (int p : td.prereqs) pre += (pre.empty() ? "" : ", ") + g_techs[p].name + (me.techs[p] ? " (known)" : "");
+            if (!pre.empty()) tip += "\nNeeds: " + pre + ".";
+            if (gate >= 0) {
+                std::string miss;
+                for (auto& o : g_techs) if (o.era <= td.era - 2 && !me.techs[&o - &g_techs[0]]) miss += (miss.empty() ? "" : ", ") + o.name;
+                tip += "\nEvery technology of the " + std::string(ERA_NAMES[td.era - 2]) + " era must be known first. Still missing: " + miss + ".";
+            }
+        }
+        if (std::string all = g.techUnlocks(g.player, t); !all.empty()) tip += "\nUnlocks: " + all + ".";
+        if (!known && !avail) tip += "\n(Click to set as a research goal.)";
         hot(bx, by, boxW, boxH, known ? std::function<void()>() : std::function<void()>([this, t] { game->setGoal(game->player, t); }), tip);
     }
     cv->fillRect(0, H - 34, W, 34, rgb(20, 24, 31));
@@ -3029,7 +3115,7 @@ void GameUI::renderPopup() {
     if (p.kind == POP_NUKE) ph = std::max(ph, 330);
     int px = (W - pw) / 2, py = std::max(TOP + 10, (H - ph) / 2);
     Color head = p.kind == POP_NUKE ? rgb(150, 50, 30) : p.kind == POP_WAR ? rgb(140, 40, 40) : p.kind == POP_VICTORY ? rgb(150, 120, 40) :
-                 p.kind == POP_DEFEAT ? rgb(80, 40, 40) : p.kind == POP_RUIN ? rgb(130, 84, 40) : p.kind == POP_TECH ? rgb(40, 80, 130) : p.kind == POP_EVOLUTION ? rgb(40, 110, 70) : p.kind == POP_DISASTER ? rgb(150, 70, 20) : p.kind == POP_SETTLE ? rgb(150, 112, 40) : p.kind == POP_DEAL ? rgb(60, 90, 120) : p.kind == POP_NATURAL ? rgb(40, 104, 96) : p.kind == POP_GREAT ? rgb(120, 92, 30) : p.kind == POP_CAPTURE ? rgb(120, 60, 40) : rgb(56, 70, 92);
+                 p.kind == POP_DEFEAT ? rgb(80, 40, 40) : p.kind == POP_RUIN ? rgb(130, 84, 40) : p.kind == POP_TECH ? rgb(40, 80, 130) : p.kind == POP_EVOLUTION ? rgb(40, 110, 70) : p.kind == POP_DISASTER ? rgb(150, 70, 20) : p.kind == POP_SETTLE ? rgb(150, 112, 40) : p.kind == POP_DEAL ? rgb(60, 90, 120) : p.kind == POP_NATURAL ? rgb(40, 104, 96) : p.kind == POP_GREAT ? rgb(120, 92, 30) : p.kind == POP_CAPTURE ? rgb(120, 60, 40) : p.kind == POP_ERA ? rgb(130, 100, 30) : rgb(56, 70, 92);
     cv->fillRectA(0, TOP, W, H - TOP, rgb(0, 0, 0), 70);  // dim the world behind
     if (p.kind == POP_DEAL && p.deal >= 0 && p.deal < (int)g.offers.size())
         for (auto& it : g.offers[p.deal].items) if (it.kind == DI_TILE) outlineTile(it.value, rgb(255, 220, 90), 80, 4);  // the land in question
@@ -3194,10 +3280,10 @@ void GameUI::unitCommand(char cmd) {
     if (!up || up->owner != game->player) return;
     Unit& u = *up;
     Game& g = *game;
-    if (cmd == 'J' || cmd == 'Q') {  // standing orders: switch on (and act at once), or off
-        int mode = cmd == 'J' ? 1 : 2;
+    if (cmd == 'J' || cmd == 'Q' || cmd == 'Y') {  // standing orders: switch on (and act at once), or off
+        int mode = cmd == 'J' ? 1 : cmd == 'Y' ? 3 : 2;
         const UnitDef& d = g_units[u.type];
-        if (mode == 1 && d.cls != UnitClass::Worker) return;
+        if (mode != 2 && d.cls != UnitClass::Worker) return;
         if (mode == 2 && !(d.cls == UnitClass::Recon || (d.naval() && d.military()))) return;
         if (u.autoMode == mode) { u.autoMode = 0; u.order = ORD_NONE; return; }
         u.autoMode = (uint8_t)mode;
@@ -3262,6 +3348,10 @@ void GameUI::clickMap(int tx, int ty) {
         std::string why;
         if (g.canNukeAt(g.player, tx, ty, &why)) { nukeArmX = tx; nukeArmY = ty; nukeMode = false; }
         else { toast = why; toastMs = 2500; }
+        return;
+    }
+    if (roadFor >= 0 && roadFor == selUnit && sel() && game->civs[game->player].explored[game->idx(tx, ty)] && !game->isWater(tx, ty) && !game->at(tx, ty).mountain) {
+        orderRoadTo(tx, ty);
         return;
     }
     if (moveMode && sel()) {
@@ -3658,7 +3748,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         case KEY_TAB: { int n = nextUnitNeedingOrders(selUnit); if (n >= 0) selectUnit(n, true); return; }
         case 'C': if (sel()) centerOn(sel()->x, sel()->y); return;
         case 'M': if (sel()) moveMode = !moveMode; return;
-        case 'B': case 'F': case 'S': case 'W': case 'E': case 'X': case 'G': case 'R': case 'U': case 'K': case 'J': case 'Q': case KEY_SPACE: unitCommand((char)k); return;
+        case 'B': case 'F': case 'S': case 'W': case 'E': case 'X': case 'G': case 'R': case 'U': case 'K': case 'J': case 'Q': case 'Y': case KEY_SPACE: unitCommand((char)k); return;
         case 'Z':
             if (sel() && sel()->owner == game->player && game->canPromote(*sel())) promoteFor = promoteFor == selUnit ? -1 : selUnit;
             return;

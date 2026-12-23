@@ -16,7 +16,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 43;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash
+const int SAVE_VERSION = 43;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -173,6 +173,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(u.id); a.io(u.type); a.io(u.owner); a.io(u.x); a.io(u.y); a.io(u.hp); a.io(u.moves);
         a.io(u.order); a.io(u.gx); a.io(u.gy); a.io(u.work); a.io(u.buildImp); a.io(u.fortTurns); a.io(u.autoMode);
         a.io(u.acted); a.io(u.attacked); a.io(u.alive); a.io(u.band); a.io(u.bandFood); a.io(u.name); a.io(u.rallyUntil); a.io(u.xp); a.io(u.promos); a.io(u.carrier); a.io(u.ferryX); a.io(u.ferryY); a.io(u.religion); a.io(u.interceptTurn);
+        if (a.since(43)) { a.io(u.routeX); a.io(u.routeY); }
     }
     long long ncity = (long long)g.cities.size();
     a.num(ncity);
@@ -339,6 +340,20 @@ void Game::fixupAfterLoad(int version) {
         cv.policies.resize(g_policies.size(), 0);
         cv.traits.resize(g_traits.size(), 0);
         if (cv.palace.size() != PAL_COUNT) cv.palace.resize(PAL_COUNT, 0);
+    }
+    if (version < 43) {  // techs added in 0.57: a people already past their era is taken to know them
+        for (int c = 0; c < (int)civs.size(); c++) {
+            int e = era(c);
+            for (bool more = true; more;) {
+                more = false;
+                for (size_t t = 51; t < g_techs.size(); t++) {
+                    if (civs[c].techs[t] || g_techs[t].era >= e) continue;
+                    bool ok = true;
+                    for (int p : g_techs[t].prereqs) if (!civs[c].techs[p]) ok = false;
+                    if (ok) { civs[c].techs[t] = 1; more = true; }
+                }
+            }
+        }
     }
     if (version < 41)  // armies were free before 0.42: a stockpile of 20 turns' upkeep, so nobody is disbanded on the first turn
         for (int c = FIRST_PRIMATE_CIV; c < (int)civs.size(); c++)

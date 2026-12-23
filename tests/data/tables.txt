@@ -66,6 +66,18 @@ Airport
 Assembly Plant
 Nuclear Plant
 Launch Site
+Wainwright
+Water Mill
+Guildhall
+Star Tower
+Barracks
+Castle
+Sewers
+Academy of Sciences
+Chemical Works
+Grand Arcade
+Wildlife Reserve
+Robot Works
 [features]
 
 Floodplain
@@ -185,6 +197,18 @@ Rocketry
 Rebirth
 Flight
 Jet Engines
+The Wheel
+Irrigation
+Guilds
+Astronomy
+Oaths of Fealty
+Fortification
+Sanitation
+Scientific Method
+Petrochemistry
+Mass Production
+Ecology
+Robotics
 [terrain]
 Ocean
 Coast

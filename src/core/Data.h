@@ -207,6 +207,7 @@ extern const int SPEED_PCT[3];
 extern const int SPEED_TURNS[3];
 extern const int SPEED_COST[3];
 static const int NUM_ERAS = 9;
+static const int TECH_COLS = 18;  // columns of the technology tree
 
 // ---------------------------------------------------------------- traditions (policies)
 enum class PolicyEffect { Food, Prod, Sci, Culture, Gold, Combat, RuinBonus, SettlerCost, UnitCost, CityDefense, Borders, Heal, FlatSci, FlatCult, Happy, Weariness };

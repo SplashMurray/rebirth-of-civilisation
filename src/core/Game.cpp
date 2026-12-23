@@ -195,7 +195,34 @@ bool Game::canResearch(int c, int t) const {
     if (t < 0 || civs[c].techs[t]) return false;
     if (g_techs[t].trait >= 0 && !hasTrait(c, g_techs[t].trait)) return false;
     for (int p : g_techs[t].prereqs) if (!civs[c].techs[p]) return false;
-    return true;
+    return eraGate(c, t) < 0;
+}
+
+// No people can run far ahead of itself: a technology waits until every one of the era two before its own is known.
+int Game::eraGate(int c, int t) const {
+    int worst = -1;
+    for (size_t k = 0; k < g_techs.size(); k++)
+        if (g_techs[k].era <= g_techs[t].era - 2 && !civs[c].techs[k] && (worst < 0 || g_techs[k].era < worst)) worst = g_techs[k].era;
+    return worst;
+}
+
+std::vector<uint8_t> Game::techPath(int c, int goal) const {
+    std::vector<uint8_t> need(g_techs.size(), 0);
+    if (goal < 0) return need;
+    std::vector<int> stack = {goal};
+    int gated = -1;  // eras up to this one are needed in full
+    while (!stack.empty()) {
+        int t = stack.back();
+        stack.pop_back();
+        if (need[t] || civs[c].techs[t]) continue;
+        need[t] = 1;
+        for (int p : g_techs[t].prereqs) stack.push_back(p);
+        if (g_techs[t].era - 2 > gated) {
+            gated = g_techs[t].era - 2;
+            for (size_t k = 0; k < g_techs.size(); k++) if (g_techs[k].era <= gated) stack.push_back((int)k);
+        }
+    }
+    return need;
 }
 
 void Game::setResearch(int c, int t) {
@@ -211,15 +238,7 @@ void Game::setResearch(int c, int t) {
 
 int Game::nextTowardGoal(int c, int goal) const {
     if (goal < 0 || civs[c].techs[goal]) return -1;
-    std::vector<uint8_t> need(g_techs.size(), 0);
-    std::vector<int> stack = {goal};
-    while (!stack.empty()) {
-        int t = stack.back();
-        stack.pop_back();
-        if (need[t] || civs[c].techs[t]) continue;
-        need[t] = 1;
-        for (int p : g_techs[t].prereqs) stack.push_back(p);
-    }
+    std::vector<uint8_t> need = techPath(c, goal);
     int best = -1;
     for (size_t t = 0; t < g_techs.size(); t++)
         if (need[t] && canResearch(c, (int)t) && (best < 0 || techCost(t) < techCost(best))) best = (int)t;
@@ -234,9 +253,34 @@ void Game::setGoal(int c, int t) {
     if (n >= 0) setResearch(c, n);
 }
 
+std::string Game::techUnlocks(int c, int t) const {
+    std::string s;
+    auto add = [&](const std::string& n) { s += (s.empty() ? "" : ", ") + n; };
+    for (auto& u : g_units)
+        if (u.techId == t && (u.primate == -1 || u.primate == civs[c].primate) && uniqueFor(c, unitIndex(u.name)) == unitIndex(u.name)) add(u.name);
+    for (auto& b : g_buildings) if (b.techId == t) add(b.name + (b.wonder ? " (Wonder)" : ""));
+    for (auto& im : g_improvements) if (im.techId == t && !im.name.empty()) add(im.name);
+    for (int r = ROAD_TRACK + 1; r < ROAD_LEVELS; r++) if (g_roads[r].techId == t) add(g_roads[r].name);
+    for (auto& p : g_policies) if (p.techId == t) add(p.name + " (tradition)");
+    return s;
+}
+
+// what the people make of each new age
+static const char* ERA_TEXT[NUM_ERAS] = {
+    "",
+    "The bands have become tribes. They have words for one another, gods in the trees, and gardens worth staying for.",
+    "Laws are cut into bark, metal runs into moulds, and the first towns have names that strangers know.",
+    "Philosophers argue in the shade of real columns. Your people have begun to ask not only how the world works, but why.",
+    "Oaths, guilds and castle walls: an age of banners, when the word of a ruler carries as far as a rider can go.",
+    "The humans' machines are no longer mysteries but lessons. What they lost, your people are taking back piece by piece.",
+    "Chimneys rise over the old ruins and the nights are bright again. Everything is faster now - including the mistakes.",
+    "Your people hold the powers that ended the last world. What is done with them this time is up to you.",
+    "All that the humans knew, and the one thing they never learned. The Rebirth of civilisation is within reach."};
+
 void Game::grantTech(int c, int t, bool announce) {
     Civ& cv = civs[c];
     if (cv.techs[t]) return;
+    int eraBefore = era(c);
     cv.techs[t] = 1;
     if (t == ID.tLaw) {  // our borders close: foreign armies at peace with us must leave
         for (int x = FIRST_PRIMATE_CIV; x < (int)civs.size(); x++)
@@ -251,16 +295,7 @@ void Game::grantTech(int c, int t, bool announce) {
     if (cv.goal == t) cv.goal = -1;
     markResourcesDirty();
     if (announce && (c == player || human(c))) {
-        std::string unlocks;
-        for (auto& u : g_units)
-            if (u.techId == t && (u.primate == -1 || u.primate == cv.primate)) {
-                int real = uniqueFor(c, unitIndex(u.name));
-                if (real == unitIndex(u.name)) unlocks += (unlocks.empty() ? "" : ", ") + u.name;
-            }
-        for (auto& b : g_buildings)
-            if (b.techId == t) unlocks += (unlocks.empty() ? "" : ", ") + b.name + (b.wonder ? " (Wonder)" : "");
-        for (auto& im : g_improvements)
-            if (im.techId == t && !im.name.empty()) unlocks += (unlocks.empty() ? "" : ", ") + im.name;
+        std::string unlocks = techUnlocks(c, t);
         std::string extra;
         if (t == ID.tCurrency) {
             extra = "\n\nYour civilisation now earns GOLD. Gold can be used to purchase units and buildings in cities.";
@@ -287,9 +322,28 @@ void Game::grantTech(int c, int t, bool announce) {
         std::string body = g_techs[t].flavor;
         if (!unlocks.empty()) body += "\n\nUnlocks: " + unlocks;
         body += extra;
-        if (!extra.empty())
-            popup(c, POP_TECH, "Discovered: " + g_techs[t].name, body);
+        std::string leads;
+        for (size_t k = 0; k < g_techs.size(); k++)
+            if (!cv.techs[k] && std::find(g_techs[k].prereqs.begin(), g_techs[k].prereqs.end(), t) != g_techs[k].prereqs.end())
+                leads += (leads.empty() ? "" : ", ") + g_techs[k].name;
+        if (!leads.empty()) body += "\n\nLeads to: " + leads;
+        popup(c, POP_TECH, "Discovered: " + g_techs[t].name, body);
         notify(c, "Research complete: " + g_techs[t].name);
+    }
+    if (int now = era(c); now > eraBefore && isMajor(c) && turn > 0) {  // a new age
+        if (announce && (c == player || human(c))) {
+            std::string body = ERA_TEXT[now];
+            int left = 0;
+            std::string names;
+            for (size_t k = 0; k < g_techs.size(); k++)
+                if (g_techs[k].era == now - 1 && !cv.techs[k]) { left++; names += (names.empty() ? "" : ", ") + g_techs[k].name; }
+            if (now + 1 < NUM_ERAS && left > 0)
+                body += "\n\nBefore your people can go on to the " + std::string(ERA_NAMES[now + 1]) + " era they must finish what they began in the " + ERA_NAMES[now - 1] +
+                        " era: " + names + ".";
+            popup(c, POP_ERA, "The " + std::string(ERA_NAMES[now]) + " Era", body);
+        }
+        for (int v : viewers())
+            if (v != c && civs[v].met[c]) notify(v, "The " + cv.name + " have entered the " + ERA_NAMES[now] + " era.");
     }
     if (cv.research < 0 && cv.goal >= 0) {
         int n = nextTowardGoal(c, cv.goal);

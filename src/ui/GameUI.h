@@ -319,6 +319,9 @@ private:
     std::string zealTip(int c);
     int relPickName = -1, relPickFollower = -1, relPickFounder = -1;  // Religion screen choices
     void renderPromote();
+    int roadFor = -1;  // Gatherer whose "Road to" chooser is open
+    void renderRoadTo();
+    void orderRoadTo(int tx, int ty);
     void drawPromoBadge(int p, int cx, int cy, int r);
     std::string promoSummary(const Unit& u) const;
     void drawTribeBadge(int x, int y, int r, int tribeCiv);
