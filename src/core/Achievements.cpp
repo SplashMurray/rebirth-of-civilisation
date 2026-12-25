@@ -37,6 +37,8 @@ const std::vector<AchievementDef> g_achievements = {
     {"OLD_WAYS", "The Old Ways", "Adopt 8 traditions.", "Civilisation"},
     {"SILK_ROAD", "Silk Road", "Run 5 trade routes at once.", "Civilisation"},
     {"ALL_ROADS", "All Roads Lead Home", "Build a Tarmac Road.", "Civilisation"},
+    {"ROUND_THE_WORLD", "Right Back Where We Started", "Circumnavigate the world: take one unit all the way round it.", "Civilisation"},
+    {"FIRST_ROUND_THE_WORLD", "Ferdinand Magibbon", "Be the first civilisation in the game to circumnavigate the world.", "Civilisation"},
     {"HIGHWAY_ROBBERY", "Highway Robbery", "Plunder an enemy trade route.", "War"},
     // war
     {"GONE_BANANAS", "Gone Bananas", "Declare war.", "War"},
@@ -166,6 +168,8 @@ std::vector<std::string> checkAchievements(const Game& g, AchievementStore& st) 
     give("OLD_WAYS", cv.policiesAdopted >= 8);
     give("SILK_ROAD", g.routesOf(p) >= 5);
     give("ALL_ROADS", cv.bestRoad >= ROAD_TARMAC);
+    give("ROUND_THE_WORLD", cv.circledTurn >= 0);
+    give("FIRST_ROUND_THE_WORLD", g.firstCircled == p);
     give("HIGHWAY_ROBBERY", cv.routesPlundered > 0);
     give("GONE_BANANAS", cv.warsDeclared > 0);
     give("SPOILS_OF_WAR", cv.citiesCaptured > 0);

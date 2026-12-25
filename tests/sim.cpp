@@ -44,6 +44,8 @@ static void invariants(Game& g) {
     }
     for (auto& u : g.units)
         if (u.alive && g_units[u.type].naval()) CHECK(g.cargoCount(u) <= g_units[u.type].cargo, "ship overloaded %s", g_units[u.type].name.c_str());
+    for (auto& u : g.units)
+        if (u.alive) CHECK(u.lonMin <= u.lon && u.lon <= u.lonMax && u.lonMax - u.lonMin < g.W, "a unit has lost count of its longitude");
     // aircraft: only in their own cities, never more than a city can base
     for (auto& u : g.units)
         if (u.alive && g_units[u.type].air()) {

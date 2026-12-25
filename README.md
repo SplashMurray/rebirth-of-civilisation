@@ -62,6 +62,7 @@ Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beli
 * Over 30 unit types, from Warbands and Stone Throwers to Salvaged Rifles, Rebuilt Tanks and Exo-Primates.
 * Experience and promotions for veteran units, and unit upgrades as your technology advances.
 * Navies from dugout canoes to salvaged battleships, with transports and river gunboats.
+* A round world: its east and west edges meet, and somebody will be the first to sail right round it.
 * Rivals that gather an invasion force on your borders before they declare war - and sue for peace when nobody is fighting.
 * Walls that must be broken by siege engines, warships or bombers before a city can be stormed, and AI armies that bring them.
 * Walled cities strike back: once a turn, at a target you choose, until their walls are breached.
@@ -87,7 +88,7 @@ Four victories: **Rebirth** (science), **Domination**, **Cultural** and **Score*
 * **Four difficulty levels** that change how well the rivals play - never extra yields or units for the computer.
 * **Hotseat multiplayer** for up to four players at one computer, with player names, an optional turn clock and a summary of what happened since your last turn.
 * A guided **tutorial**, four **advisors**, an empire overview, filterable messages and tooltips throughout.
-* 51 achievements to earn.
+* 53 achievements to earn.
 * Illustrated, animated graphics - units painted as figures of their own species, and cities that grow and change with each era - and music, sound effects and ambience that follow your story - including the calls of each primate species.
 
 ## The primates

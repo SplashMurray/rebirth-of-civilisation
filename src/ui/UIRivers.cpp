@@ -274,15 +274,16 @@ void GameUI::drawNatural(int x, int y, int sx, int sy) {
 }
 
 // Names of the natural wonders you have found, so they read as places on the map.
-void GameUI::drawNaturalLabels(int x0, int x1, int y0, int y1) {
+void GameUI::drawNaturalLabels(int y0, int y1) {
     if (hs < 20) return;
     Game& g = *game;
     const Civ& me = g.civs[g.player];
     for (auto& s : g.naturals) {
-        if (s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1 || !me.explored[g.idx(s.x, s.y)]) continue;
+        if (s.y < y0 || s.y > y1 || !me.explored[g.idx(s.x, s.y)]) continue;
         if (g.cityAt(s.x, s.y)) continue;
         int sx, sy;
         tileCenter(s.x, s.y, sx, sy);
+        if (sx < -hs * 4 || sx > W + hs * 4) continue;
         int size = std::max(10, hs / 4);
         const std::string& name = g_naturals[s.type].name;
         int w = cv->textWidth(name, size, true) + 10;
@@ -301,7 +302,8 @@ void GameUI::drawLiveFeatures(int x0, int x1, int y0, int y1) {
     double tm = animMs / 1000.0;
     int u = hs;
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++) {
+        for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx);
             int i = g.idx(x, y);
             if (!me.visible[i]) continue;
             const Tile& t = g.tiles[i];

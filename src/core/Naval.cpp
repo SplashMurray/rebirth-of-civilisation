@@ -96,6 +96,7 @@ void Game::aiNaval(Unit& uref) {
         return false;
     };
     if (strike()) return;
+    if (aiVoyage(U())) return;  // round the world
 
     // exploring: the first ships (ocean-going ones first) chart unknown waters, at peace or at war
     U().explorer = false;

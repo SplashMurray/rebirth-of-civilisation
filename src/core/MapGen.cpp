@@ -31,53 +31,59 @@ const char* SEA_LEVEL_NAMES[3] = {"Low", "Medium", "High"};
 
 void Game::generateMap() {
     tiles.assign(W * H, Tile());
+    // The world is round: near its western edge the noise fades into what lies beyond its eastern one, so the two join up.
+    const int BLEND = W / 7;
+    auto round = [&](const Noise& n, double scale, int x, int y, double ox = 0, double oy = 0) {
+        double v = n.at(x / scale + ox, y / scale + oy);
+        if (x >= BLEND) return v;
+        double beyond = n.at((x + W) / scale + ox, y / scale + oy);
+        return beyond + (v - beyond) * Noise::sm((x + 0.5) / BLEND);
+    };
     Noise n1, n2, n3, moist, hillN;
-    n1.init(rng, W / 7 + 2, H / 7 + 2);
-    n2.init(rng, W / 3 + 2, H / 3 + 2);
-    n3.init(rng, W / 2 + 2, H / 2 + 2);
-    moist.init(rng, W / 5 + 2, H / 5 + 2);
-    hillN.init(rng, W / 3 + 2, H / 3 + 2);
+    n1.init(rng, (W + BLEND) / 7 + 2, H / 7 + 2);
+    n2.init(rng, (W + BLEND) / 3 + 2, H / 3 + 2);
+    n3.init(rng, (W + BLEND) / 2 + 2, H / 2 + 2);
+    moist.init(rng, (W + BLEND) / 5 + 2, H / 5 + 2);
+    hillN.init(rng, (W + BLEND) / 3 + 2, H / 3 + 2);
     std::vector<double> elev(W * H);
     int type = std::clamp(settings.mapType, 0, MT_COUNT - 1);
-    // how far from the map's edge land may reach (0 at the edge, 1 inside the margin)
-    auto edgeF = [&](int x, int y, double m) {
-        double ex = std::min(x, W - 1 - x) / (W * m), ey = std::min(y, H - 1 - y) / (H * m);
-        return std::min(1.0, std::min(ex, ey));
-    };
+    // how near the poles land may reach (0 at the edge, 1 inside the margin); open water rings them
+    auto edgeF = [&](int, int y, double m) { return std::min(1.0, std::min(y, H - 1 - y) / (H * m)); };
     // Continents: the seams between landmasses wander from top to bottom
     int nCont = settings.mapSize >= 2 ? 3 : 2;
     Noise seam, channel;
     seam.init(rng, 4, H / 4 + 2);
-    channel.init(rng, W / 4 + 2, H / 4 + 2);
+    channel.init(rng, (W + BLEND) / 4 + 2, H / 4 + 2);
     std::vector<double> shape(W * H, 0.0);  // the map type's own push up or down, kept apart from the land's relief
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
             double e;
             switch (type) {
                 case MT_PANGAEA: {
-                    e = 0.55 * n1.at(x / 7.0, y / 7.0) + 0.3 * n2.at(x / 3.0, y / 3.0) + 0.15 * n3.at(x / 2.0, y / 2.0);
+                    e = 0.55 * round(n1, 7, x, y) + 0.3 * round(n2, 3, x, y) + 0.15 * round(n3, 2, x, y);
                     double dx = (x - (W - 1) / 2.0) / (W * 0.5), dy = (y - (H - 1) / 2.0) / (H * 0.5);
                     shape[idx(x, y)] = -std::sqrt(dx * dx + dy * dy) * 0.6 - (1 - edgeF(x, y, 0.08)) * 0.45;  // one landmass in the middle
                     break;
                 }
                 case MT_ARCHIPELAGO:
                 {
-                    e = 0.2 * n1.at(x / 7.0, y / 7.0) + 0.5 * n2.at(x / 3.0, y / 3.0) + 0.3 * n3.at(x / 2.0, y / 2.0);
+                    e = 0.2 * round(n1, 7, x, y) + 0.5 * round(n2, 3, x, y) + 0.3 * round(n3, 2, x, y);
                     // a web of straits cuts the land into islands
-                    double c1 = (channel.at(x / 4.0, y / 4.0) - 0.5) / 0.09, c2 = (channel.at(x / 5.0 + 7.3, y / 5.0 + 3.1) - 0.5) / 0.09;
+                    double c1 = (round(channel, 4, x, y) - 0.5) / 0.09, c2 = (round(channel, 5, x, y, 7.3, 3.1) - 0.5) / 0.09;
                     shape[idx(x, y)] = -(1 - edgeF(x, y, 0.06)) * 0.45 - 0.5 * std::exp(-c1 * c1) - 0.5 * std::exp(-c2 * c2);
                     break;
                 }
                 case MT_FRACTAL:
-                    e = 0.45 * n1.at(x / 7.0, y / 7.0) + 0.35 * n2.at(x / 3.0, y / 3.0) + 0.2 * n3.at(x / 2.0, y / 2.0);
+                    e = 0.45 * round(n1, 7, x, y) + 0.35 * round(n2, 3, x, y) + 0.2 * round(n3, 2, x, y);
                     shape[idx(x, y)] = -(1 - edgeF(x, y, 0.07)) * 0.45;
                     break;
                 default: {  // continents
-                    e = 0.6 * n1.at(x / 7.0, y / 7.0) + 0.3 * n2.at(x / 3.0, y / 3.0) + 0.1 * n3.at(x / 2.0, y / 2.0);
+                    e = 0.6 * round(n1, 7, x, y) + 0.3 * round(n2, 3, x, y) + 0.1 * round(n3, 2, x, y);
                     double sh = -(1 - edgeF(x, y, 0.10)) * 0.45;
-                    for (int k = 1; k < nCont; k++) {
+                    for (int k = 0; k < nCont; k++) {
                         double cx = W * (double)k / nCont + (seam.at(k * 1.3, y / 4.0) - 0.5) * W * 0.16;
-                        double d = (x - cx) / (W * 0.035);
+                        double off = std::fmod(x - cx + W * 1.5, (double)W) - W * 0.5;  // round the world
+                        double d = off / (W * 0.035);
                         sh -= 0.6 * std::exp(-d * d);
                     }
                     shape[idx(x, y)] = sh;
@@ -102,7 +108,7 @@ void Game::generateMap() {
             double e = elev[idx(x, y)];
             if (e < seaLevel) { t.terrain = T_OCEAN; continue; }
             double lat = std::abs(y - (H - 1) / 2.0) / ((H - 1) / 2.0);
-            double m = moist.at(x / 5.0, y / 5.0) + (rng.unit() - 0.5) * 0.12;
+            double m = round(moist, 5, x, y) + (rng.unit() - 0.5) * 0.12;
             if (lat > 0.86) t.terrain = T_SNOW;
             else if (lat > 0.70) t.terrain = T_TUNDRA;
             else if (m < 0.33 && lat > 0.12 && lat < 0.6) t.terrain = T_DESERT;
@@ -113,7 +119,7 @@ void Game::generateMap() {
                 else if (m > 0.62 || (t.terrain == T_TUNDRA && m > 0.5)) t.veg = V_FOREST;
                 else if (rng.chance(0.08)) t.veg = V_FOREST;
             }
-            double h = hillN.at(x / 3.0, y / 3.0);
+            double h = round(hillN, 3, x, y);
             if (e - shape[idx(x, y)] > mountLevel || (h > 0.83 && rng.chance(0.5))) { t.mountain = true; t.veg = V_NONE; }
             else if (h > 0.66 || rng.chance(0.05)) t.hills = true;
         }
@@ -297,7 +303,7 @@ std::vector<Pt> Game::chooseStarts(int count) {
         int dCity = 7 - relax, minLand = 12 - relax * 2;
         int minMass = relax < 3 ? 45 : 30;  // room for a few cities at least
         for (int y = 2; y < H - 2; y++)
-            for (int x = 2; x < W - 2; x++) {
+            for (int x = 0; x < W; x++) {
                 const Tile& t = at(x, y);
                 if (isWater(x, y) || t.mountain || t.terrain == T_SNOW || t.site >= 0 || t.owner >= 0 || t.feature == F_WONDER || t.feature == F_OASIS) continue;
                 bool ok = true;

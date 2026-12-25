@@ -28,18 +28,20 @@ int Game::neighbors(int x, int y, Pt out[6]) const {
     int par = y & 1;
     for (int d = 0; d < 6; d++) {
         int nx = x + DIRS[par][d][0], ny = y + DIRS[par][d][1];
-        if (inMap(nx, ny)) out[n++] = {nx, ny};
+        if (ny >= 0 && ny < H) out[n++] = {wrapX(nx), ny};
     }
     return n;
 }
 
 bool Game::neighborDir(int x, int y, int d, Pt& out) const {
     int par = y & 1;
-    out = {x + DIRS[par][d][0], y + DIRS[par][d][1]};
+    out = {wrapX(x + DIRS[par][d][0]), y + DIRS[par][d][1]};
     return inMap(out.x, out.y);
 }
 
 int Game::dist(int x1, int y1, int x2, int y2) const {
+    if (x2 - x1 > W / 2) x2 -= W;  // the short way round the world
+    else if (x1 - x2 > W / 2) x2 += W;
     int q1 = x1 - (y1 - (y1 & 1)) / 2, q2 = x2 - (y2 - (y2 & 1)) / 2;
     int dq = q1 - q2, dr = y1 - y2;
     return (std::abs(dq) + std::abs(dr) + std::abs(dq + dr)) / 2;
@@ -47,9 +49,10 @@ int Game::dist(int x1, int y1, int x2, int y2) const {
 
 std::vector<Pt> Game::ring(int x, int y, int r) const {
     std::vector<Pt> out;
-    for (int yy = y - r; yy <= y + r; yy++)
-        for (int xx = x - r - 1; xx <= x + r + 1; xx++)
-            if (inMap(xx, yy) && dist(x, y, xx, yy) <= r) out.push_back({xx, yy});
+    int x0 = x - r - 1, x1 = std::min(x + r + 1, x0 + W - 1);
+    for (int yy = std::max(0, y - r); yy <= std::min(H - 1, y + r); yy++)
+        for (int xx = x0; xx <= x1; xx++)
+            if (dist(x, y, wrapX(xx), yy) <= r) out.push_back({wrapX(xx), yy});
     return out;
 }
 
@@ -1526,6 +1529,7 @@ bool Game::stepUnit(Unit& u, int nx, int ny) {
         u.carrier = ship ? ship->id : -1;
         if (ship && before < 0) {
             civs[u.owner].unitsFerried += u.owner >= FIRST_PRIMATE_CIV ? 1 : 0;
+            noteLongitude(u, nx);
             u.x = nx; u.y = ny;
             u.moves = 0;
             u.order = ORD_SLEEP;
@@ -1536,6 +1540,7 @@ bool Game::stepUnit(Unit& u, int nx, int ny) {
         }
     }
     if (g_units[u.type].naval() && u.owner >= FIRST_PRIMATE_CIV && hasRiver(nx, ny) && riverLink(u.x, u.y, nx, ny)) civs[u.owner].riverSailed++;
+    noteLongitude(u, nx);
     u.x = nx; u.y = ny;
     if (g_units[u.type].naval())  // the cargo sails with the ship
         for (auto& o : units)

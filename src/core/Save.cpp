@@ -16,7 +16,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 43;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY
+const int SAVE_VERSION = 44;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY; 44: Unit.lon*, Civ.circledTurn, firstCircled
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -164,6 +164,7 @@ void ioGame(Archive& a, Game& g) {
         if (a.since(41)) { a.io(c.slavesBought); a.io(c.slavesSold); }
         if (a.since(42)) { a.io(c.homeX); a.io(c.homeY); }
         if (a.since(43)) { a.io(c.warPrep); a.io(c.warPrepCity); a.io(c.warPrepSince); a.io(c.warPrepX); a.io(c.warPrepY); a.io(c.warPrepSeen); a.io(c.lastClash); }
+        if (a.since(44)) a.io(c.circledTurn);
     }
     if (!a.writing) g.allyResTurn = -1;
     long long nu = (long long)g.units.size();
@@ -174,6 +175,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(u.order); a.io(u.gx); a.io(u.gy); a.io(u.work); a.io(u.buildImp); a.io(u.fortTurns); a.io(u.autoMode);
         a.io(u.acted); a.io(u.attacked); a.io(u.alive); a.io(u.band); a.io(u.bandFood); a.io(u.name); a.io(u.rallyUntil); a.io(u.xp); a.io(u.promos); a.io(u.carrier); a.io(u.ferryX); a.io(u.ferryY); a.io(u.religion); a.io(u.interceptTurn);
         if (a.since(43)) { a.io(u.routeX); a.io(u.routeY); }
+        if (a.since(44)) { a.io(u.lon); a.io(u.lonMin); a.io(u.lonMax); }
     }
     long long ncity = (long long)g.cities.size();
     a.num(ncity);
@@ -252,6 +254,7 @@ void ioGame(Archive& a, Game& g) {
         if (!a.writing) d.items.assign((size_t)std::max(0LL, ni), DealItem());
         for (auto& it : d.items) { a.io(it.kind); a.io(it.from); a.io(it.value); }
     }
+    if (a.since(44)) a.io(g.firstCircled);
 }
 }  // namespace
 

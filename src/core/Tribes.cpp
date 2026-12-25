@@ -104,7 +104,7 @@ void Game::placeTribes(const std::vector<Pt>& starts) {
         int best = -1, bs = -1;
         for (int tries = 0; tries < 3000; tries++) {
             int x = rng.range(W), y = rng.range(H);
-            if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) continue;
+            if (y < 2 || y >= H - 2) continue;
             const Tile& tile = at(x, y);
             if (isWater(x, y) || tile.mountain || tile.terrain == T_SNOW || tile.site >= 0 || tile.feature == F_WONDER || tile.feature == F_OASIS || tile.owner >= 0)
                 continue;

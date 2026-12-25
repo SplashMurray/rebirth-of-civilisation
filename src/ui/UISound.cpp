@@ -186,11 +186,11 @@ void GameUI::updateSound(int ms) {
     int rowH = std::max(1, (int)(hs * 1.5));
     double colW = hs * SQ3;
     int y0 = std::max(0, (int)(camY / rowH)), y1 = std::min(g.H - 1, (int)((camY + H) / rowH));
-    int x0 = std::max(0, (int)(camX / colW)), x1 = std::min(g.W - 1, (int)((camX + W) / colW));
+    int x0 = (int)std::floor(camX / colW), x1 = std::min(x0 + g.W - 1, (int)std::floor((camX + W) / colW));
     int n = 0, water = 0, jungle = 0, green = 0, harsh = 0;
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++) {
-            int i = g.idx(x, y);
+        for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx), i = g.idx(x, y);
             if (!me.explored[i]) continue;
             const Tile& t = g.tiles[i];
             n++;

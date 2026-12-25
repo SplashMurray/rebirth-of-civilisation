@@ -87,7 +87,7 @@ void GameUI::renderTimeline() {
     cv->fillRoundRectGrad(sx0, sy, sw, 8, 4, rgb(16, 18, 24), rgb(40, 46, 58));
     // marks on the slider for the great events
     for (auto& e : g.histEvents) {
-        if (e.kind != HK_WAR && e.kind != HK_WONDER && e.kind != HK_FALL && e.kind != HK_NUKE && e.kind != HK_VICTORY && e.kind != HK_CAPTURE) continue;
+        if (e.kind != HK_WAR && e.kind != HK_WONDER && e.kind != HK_FALL && e.kind != HK_NUKE && e.kind != HK_VICTORY && e.kind != HK_CAPTURE && e.kind != HK_VOYAGE) continue;
         auto it = std::lower_bound(g.history.begin(), g.history.end(), e.turn, [](const HistTurn& a, int t) { return a.turn < t; });
         int k = (int)(it - g.history.begin());
         int mx = sx0 + (int)((double)k / std::max(1, n - 1) * sw);

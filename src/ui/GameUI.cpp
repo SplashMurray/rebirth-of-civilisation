@@ -1043,6 +1043,8 @@ void GameUI::renderUnitPanel() {
         if (!aboard.empty()) hot(px + 62, py + 32, 340, 20, nullptr, "Aboard: " + aboard);
     }
     if (u.carrier >= 0 && u.carrier < (int)g.units.size()) stats += "   Aboard " + g_units[g.units[u.carrier].type].name;
+    if (int way = u.lonMax - u.lonMin; (d.naval() || u.autoMode == 2) && g.civs[u.owner].circledTurn < 0 && way * 4 >= g.W)
+        stats += "   Round the world " + std::to_string(way * 100 / g.W) + "%";
     cv->text(px + 62, py + 36, stats, 13, C_DIM);
     cv->text(px + 62, py + 54, "Moves " + fmtMoves(u.moves) + "/" + fmtMoves(g.maxMoves(u)) + "    HP " + std::to_string(u.hp) + "    " +
              orderName(u.order) + (u.order == ORD_BUILD || u.order == ORD_EXCAVATE || u.order == ORD_DECON ? " (" + std::to_string(u.work) + " turns)" : ""),
@@ -1441,7 +1443,8 @@ void GameUI::renderMinimap() {
     const double SQ3 = 1.7320508075688772;
     double vx = camX / (hs * SQ3), vy = camY / (hs * 1.5), vw = W / (hs * SQ3), vh = H / (hs * 1.5);
     cv->clip(mmX - 2, mmY - 2, mmW + 4, mmH + 4);
-    cv->rect(mmX + (int)(vx * sc), mmY + (int)(vy * sc), (int)(vw * sc), (int)(vh * sc), rgb(255, 255, 255));
+    for (int side = 0; side < 2; side++)  // a view over the map's edge shows on both sides
+        cv->rect(mmX + (int)((vx - side * g.W) * sc), mmY + (int)(vy * sc), (int)(vw * sc), (int)(vh * sc), rgb(255, 255, 255));
     cv->unclip();
     hot(mmX, mmY, mmW, mmH, [this] {
         int tx = (int)((mouseX - mmX) / mmScale), ty = (int)((mouseY - mmY) / mmScale);
@@ -2855,6 +2858,9 @@ const char* GameUI::helpText() {
         "wearies both sides, and they will offer peace.\n"
         "THE AGES  Every technology belongs to an era, and none can be studied until every technology of the era two before it is known: no "
         "Kingdoms before all of the Ancient era is mastered. A research goal counts these in.\n"
+        "THE ROUND WORLD  The map has no eastern or western edge: sail far enough and you come home from the other side. Take one unit all the "
+        "way round - an ocean-going ship is best - and you have circumnavigated the world; the first people to do so are remembered for it. "
+        "A ship under way shows how much of the circle it has completed.\n"
         "CONQUERED CITIES  When you take a city, choose its people's fate. Occupy: a third are lost; for 25 turns -30% Production and +1 "
         "unhappy (conduct +4). Enslave: most are kept; for 40 turns +20% Production, -25% Science and Culture and +3 or more unhappy - and "
         "while they are unhappy they may rise up and return to their old masters, far less often with military units in or beside the city "
@@ -3454,9 +3460,9 @@ void GameUI::endTurnNow() {
         for (auto& s : g.sites)
             if (s.type == RUIN_CITY && (!best || g.dist(s.x, s.y, ax, ay) < g.dist(best->x, best->y, ax, ay))) best = &s;
         if (best) {
-            centerOn((best->x + std::max(0, ax)) / 2, (best->y + std::max(0, ay)) / 2);
+            int midX = g.wrapX(best->x + (ax >= 0 ? g.wrapDx(best->x, ax) / 2 : 0)), midY = ay >= 0 ? (best->y + ay) / 2 : best->y;
             hs = std::max(22, hs - 8);
-            centerOn((best->x + std::max(0, ax)) / 2, (best->y + std::max(0, ay)) / 2);
+            centerOn(midX, midY);
         }
     }
     selUnit = -1;
@@ -3612,7 +3618,7 @@ void GameUI::wheel(int x, int y, int delta) {
     if (screen != SCR_GAME || !game) return;
     if (overlay != OV_NONE && overlay != OV_CITY && overlay != OV_LAND) return;
     int old = hs;
-    hs = std::clamp(hs + delta * 4, 14, 64);
+    hs = std::clamp(hs + delta * 4, minZoom(), 64);
     if (hs == old) return;
     double wx = (x + camX) / old, wy = (y + camY) / old;
     camX = wx * hs - x;

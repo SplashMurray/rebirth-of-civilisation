@@ -343,7 +343,7 @@ private:
     void drawImprovement(int x, int y, int sx, int sy);
     void drawVolcanoCone(int sx, int sy, bool great);
     void drawNatural(int x, int y, int sx, int sy);
-    void drawNaturalLabels(int x0, int x1, int y0, int y1);
+    void drawNaturalLabels(int y0, int y1);
     void drawLiveFeatures(int x0, int x1, int y0, int y1);
     void drawHumanSite(int x, int y, int sx, int sy, bool visible);
     void drawCityOnMap(const City& c, int sx, int sy);
@@ -357,6 +357,10 @@ private:
     void drawPathPreview();
     void drawAirPreview(const Unit& u);  // strike range, bases in reach, what a click would do
     void tileCenter(int tx, int ty, int& sx, int& sy) const;
+    void tileCenterNear(int tx, int ty, int nearX, int& sx, int& sy) const;
+    void shiftIntoView(int* xy, int n) const;
+    int minZoom() const;
+    const double* viewMid = nullptr;  // the middle of what is being drawn, if not the screen's own
     bool pickTile(int sx, int sy, int& tx, int& ty) const;
     void clampCamera();
 

@@ -284,7 +284,7 @@ void Game::religionTurn() {
         int r = s.religion;
         s.pressure[r] += 6;
         for (auto& t : cities)
-            if (t.alive && t.id != s.id && std::abs(t.x - s.x) <= 12) t.pressure[r] += religionPressure(s, t, r);
+            if (t.alive && t.id != s.id && std::abs(wrapDx(t.x, s.x)) <= 12) t.pressure[r] += religionPressure(s, t, r);
     }
     // trade routes carry it further
     for (auto& rt : routes) {

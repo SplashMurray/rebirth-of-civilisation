@@ -327,7 +327,7 @@ void Game::generateFeatures() {
             int x = i % W, y = i / W;
             const Tile& t = tiles[i];
             if (t.feature != F_NONE && t.feature != F_FLOODPLAIN) continue;
-            if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) continue;
+            if (y < 2 || y >= H - 2) continue;
             double lat = latOf(y);
             bool water = isWater(x, y), flat = !water && !t.mountain && !t.hills;
             bool ok = false;

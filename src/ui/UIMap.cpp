@@ -25,8 +25,18 @@ void GameUI::hexCorners(int cx, int cy, int r, int* xy) const {
 void GameUI::tileCenter(int tx, int ty, int& sx, int& sy) const {
     double wx = hs * SQ3 * (tx + 0.5 * (ty & 1)) + hs * SQ3 / 2;
     double wy = hs * 1.5 * ty + hs;
+    // the world is round: of all the places this tile could be drawn, the one nearest the middle of the view
+    double round = hs * SQ3 * game->W, mid = viewMid ? *viewMid : camX + W / 2.0;
+    wx += round * std::round((mid - wx) / round);
     sx = (int)std::lround(wx - camX);
     sy = (int)std::lround(wy - camY);
+}
+
+// The same, but on the side of the world nearest to screen column nearX: for lines from one tile to the next.
+void GameUI::tileCenterNear(int tx, int ty, int nearX, int& sx, int& sy) const {
+    tileCenter(tx, ty, sx, sy);
+    double round = hs * SQ3 * game->W;
+    sx += (int)std::lround(round * std::round((nearX - sx) / round));
 }
 
 bool GameUI::pickTile(int sx, int sy, int& tx, int& ty) const {
@@ -41,18 +51,26 @@ bool GameUI::pickTile(int sx, int sy, int& tx, int& ty) const {
     int row = (int)rr;
     if (row < 0) return false;
     int col = (int)rq + (row - (row & 1)) / 2;
-    tx = col; ty = row;
-    return game && game->inMap(tx, ty);
+    if (!game) return false;
+    tx = game->wrapX(col); ty = row;
+    return game->inMap(tx, ty);
 }
 
 void GameUI::clampCamera() {
     if (!game) return;
-    double ww = hs * SQ3 * (game->W + 0.5), wh = hs * 1.5 * (game->H - 1) + hs * 2;
-    camX = std::clamp(camX, -W * 0.4, std::max(-W * 0.4, ww - W * 0.6));
+    hs = std::max(hs, minZoom());
+    double round = hs * SQ3 * game->W, wh = hs * 1.5 * (game->H - 1) + hs * 2;
+    camX -= round * std::floor(camX / round);  // round and round the world
     camY = std::clamp(camY, -H * 0.4, std::max(-H * 0.4, wh - H * 0.6));
 }
 
+// The furthest out the map may be zoomed: never so far that the same place would show twice.
+int GameUI::minZoom() const {
+    return game ? std::clamp((int)std::ceil(W / (SQ3 * (game->W - 4))), 14, 64) : 14;
+}
+
 void GameUI::centerOn(int tx, int ty) {
+    if (game) hs = std::max(hs, minZoom());
     double wx = hs * SQ3 * (tx + 0.5 * (ty & 1)) + hs * SQ3 / 2;
     double wy = hs * 1.5 * ty + hs;
     camX = wx - W / 2.0;
@@ -725,7 +743,14 @@ void GameUI::drawPathPreview() {
     if (moves <= 0) moves = g.maxMoves(*u);
     int px = u->x, py = u->y;
     int lsx, lsy;
-    tileCenter(px, py, lsx, lsy);
+    // laid out backwards from the tile under the mouse, so a way round the edge of the map runs on without a break
+    std::vector<Pt> at(path.size());
+    tileCenter(hoverX, hoverY, sx, sy);
+    for (size_t i = path.size(); i-- > 0;) {
+        tileCenterNear(path[i].x, path[i].y, sx, sx, sy);
+        at[i] = {sx, sy};
+    }
+    tileCenterNear(px, py, sx, lsx, lsy);
     for (size_t i = 0; i < path.size(); i++) {
         Pt p = path[i];
         Unit probe = *u;
@@ -735,7 +760,7 @@ void GameUI::drawPathPreview() {
         if (moves <= 0) { turnNo++; moves = g.maxMoves(probe); }
         if (mc >= 99) moves = 0;
         else moves -= mc;
-        tileCenter(p.x, p.y, sx, sy);
+        sx = at[i].x; sy = at[i].y;
         cv->line(lsx, lsy, sx, sy, rgb(255, 255, 255), 2);
         bool endsTurn = moves <= 0 || i + 1 == path.size();
         if (endsTurn) {
@@ -761,14 +786,16 @@ void GameUI::drawTerrainRegion(int x0, int x1, int y0, int y1) {
     Game& g = *game;
     const Civ& me = g.civs[g.player];
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++) {
+        for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx);
             if (!me.explored[g.idx(x, y)]) continue;
             int sx, sy;
             tileCenter(x, y, sx, sy);
             drawTileGround(x, y, sx, sy);
         }
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++) {
+        for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx);
             if (!me.explored[g.idx(x, y)]) continue;
             int sx, sy;
             tileCenter(x, y, sx, sy);
@@ -776,7 +803,8 @@ void GameUI::drawTerrainRegion(int x0, int x1, int y0, int y1) {
         }
     // fog of war: remembered but unseen tiles are dimmed, not hidden
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++) {
+        for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx);
             int i = g.idx(x, y);
             if (!me.explored[i] || me.visible[i]) continue;
             int sx, sy;
@@ -788,7 +816,8 @@ void GameUI::drawTerrainRegion(int x0, int x1, int y0, int y1) {
     // the known world fades into the unknown
     if (hs >= 10)
         for (int y = y0; y <= y1; y++)
-            for (int x = x0; x <= x1; x++) {
+            for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx);
                 if (!me.explored[g.idx(x, y)]) continue;
                 int sx, sy;
                 tileCenter(x, y, sx, sy);
@@ -803,7 +832,8 @@ void GameUI::drawTerrainRegion(int x0, int x1, int y0, int y1) {
     // borders: a crisp line with a soft glow of the owner's colour inside it
     int bt = std::max(2, hs / 11);
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++) {
+        for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx);
             int i = g.idx(x, y);
             const Tile& t = g.tiles[i];
             if (!me.explored[i] || t.owner < 0) continue;
@@ -834,7 +864,8 @@ void GameUI::drawLiveWater(int x0, int x1, int y0, int y1) {
     double t = animMs / 1000.0;
     int u = hs, lw = std::max(1, hs / 18);
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++) {
+        for (int xx = x0; xx <= x1; xx++) {
+            int x = g.wrapX(xx);
             int i = g.idx(x, y);
             if (!me.visible[i] || !g.isWater(x, y)) continue;
             int sx, sy;
@@ -870,7 +901,13 @@ void GameUI::renderMap() {
     int rowH = (int)(hs * 1.5);
     int y0 = std::max(0, (int)(camY / rowH) - 1), y1 = std::min(g.H - 1, (int)((camY + H) / rowH) + 1);
     double colW = hs * SQ3;
-    int x0 = std::max(0, (int)(camX / colW) - 1), x1 = std::min(g.W - 1, (int)((camX + W) / colW) + 1);
+    int x0 = (int)std::floor(camX / colW) - 1, x1 = std::min(x0 + g.W - 1, (int)std::floor((camX + W) / colW) + 1);  // may run past the edge: wrapX
+    auto away = [&](int x, int y, int margin) {  // out of sight?
+        if (y < y0 - margin || y > y1 + margin) return true;
+        int sx, sy;
+        tileCenter(x, y, sx, sy);
+        return sx < -(margin + 1) * colW || sx > W + (margin + 1) * colW;
+    };
     // The terrain (ground, plants, fog, borders) is cut into chunks that the canvas caches, so panning
     // only draws the strips that scroll into view. Backends without a cache draw it directly.
     camX = std::round(camX);
@@ -890,17 +927,20 @@ void GameUI::renderMap() {
         long cj0 = fdiv(camPY, CH), cj1 = fdiv(camPY + (long)std::ceil(H * S), CH);
         double saveX = camX, saveY = camY;
         camX = camY = 0;  // chunks are drawn in world coordinates
+        double mid = 0;
+        viewMid = &mid;
         for (long cj = cj0; cj <= cj1; cj++)
             for (long ci = ci0; ci <= ci1; ci++) {
                 double wx0 = ci * CH / S, wy0 = cj * CH / S, wx1 = (ci + 1) * CH / S, wy1 = (cj + 1) * CH / S;
                 // tiles that can touch the chunk, with a margin for trees and peaks that overhang their hex
-                int tx0 = std::max(0, (int)std::floor(wx0 / colW) - 2), tx1 = std::min(g.W - 1, (int)std::ceil(wx1 / colW) + 1);
+                mid = (wx0 + wx1) / 2;
+                int tx0 = (int)std::floor(wx0 / colW) - 2, tx1 = (int)std::ceil(wx1 / colW) + 1;
                 int ty0 = std::max(0, (int)std::floor(wy0 / rowH) - 2), ty1 = std::min(g.H - 1, (int)std::ceil(wy1 / rowH) + 2);
                 uint64_t key = global;
                 auto mix = [&](uint64_t v) { key = (key ^ v) * 1099511628211ull; };
                 for (int y = std::max(0, ty0 - 1); y <= std::min(g.H - 1, ty1 + 1); y++)
-                    for (int x = std::max(0, tx0 - 1); x <= std::min(g.W - 1, tx1 + 1); x++) {
-                        int i = g.idx(x, y);
+                    for (int xx = tx0 - 1; xx <= tx1 + 1; xx++) {
+                        int x = g.wrapX(xx), i = g.idx(x, y);
                         const Tile& t = g.tiles[i];
                         mix((uint64_t)me.explored[i] | (uint64_t)me.visible[i] << 1 | (uint64_t)t.veg << 2 | (uint64_t)t.imp << 4 |
                             (uint64_t)t.fallout << 8 | (uint64_t)(uint8_t)t.owner << 12 | (uint64_t)t.res << 20 | (uint64_t)t.ruinDone << 28 |
@@ -916,6 +956,7 @@ void GameUI::renderMap() {
                 if (tx0 <= tx1 && ty0 <= ty1) drawTerrainRegion(tx0, tx1, ty0, ty1);
                 cv->chunkEnd(id, key, px, py);
             }
+        viewMid = nullptr;
         camX = saveX;
         camY = saveY;
     } else {
@@ -924,7 +965,7 @@ void GameUI::renderMap() {
     }
     drawLiveWater(x0, x1, y0, y1);
     drawLiveFeatures(x0, x1, y0, y1);
-    drawNaturalLabels(x0, x1, y0, y1);
+    drawNaturalLabels(y0, y1);
     drawTradeRoutes();
     // selected band: what it can forage, and how picked-over the land around it is
     if (overlay == OV_NONE && sel() && g_units[sel()->type].cls == UnitClass::Band && sel()->owner == g.player) {
@@ -992,7 +1033,7 @@ void GameUI::renderMap() {
     if (hs >= 22)
         for (auto& st : g.sites) {
             if (st.type != RUIN_CITY || !me.explored[g.idx(st.x, st.y)]) continue;
-            if (st.x < x0 - 2 || st.x > x1 + 2 || st.y < y0 - 2 || st.y > y1 + 2) continue;
+            if (away(st.x, st.y, 2)) continue;
             int sx, sy;
             tileCenter(st.x, st.y, sx, sy);
             bool alive = !g.warHappened;
@@ -1006,7 +1047,7 @@ void GameUI::renderMap() {
     // pass 3: cities
     for (auto& c : g.cities) {
         if (!c.alive || !me.explored[g.idx(c.x, c.y)]) continue;
-        if (c.x < x0 - 2 || c.x > x1 + 2 || c.y < y0 - 2 || c.y > y1 + 2) continue;
+        if (away(c.x, c.y, 2)) continue;
         int sx, sy;
         tileCenter(c.x, c.y, sx, sy);
         drawCityOnMap(c, sx, sy);
@@ -1015,7 +1056,7 @@ void GameUI::renderMap() {
     int r = std::max(7, hs * 47 / 100);
     for (auto& u : g.units) {
         if (!u.alive || !me.visible[g.idx(u.x, u.y)]) continue;
-        if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue;
+        if (away(u.x, u.y, 1)) continue;
         if (u.carrier >= 0 && u.id != selUnit) continue;  // aboard a ship: shown as the ship's cargo badge
         int sx, sy;
         unitScreenPos(u, sx, sy);
@@ -1068,7 +1109,7 @@ void GameUI::renderMap() {
     // city banners above units
     for (auto& c : g.cities) {
         if (!c.alive || !me.explored[g.idx(c.x, c.y)]) continue;
-        if (c.x < x0 - 2 || c.x > x1 + 2 || c.y < y0 - 2 || c.y > y1 + 2) continue;
+        if (away(c.x, c.y, 2)) continue;
         int sx, sy;
         tileCenter(c.x, c.y, sx, sy);
         drawCityBanner(c, sx, sy);
@@ -1101,7 +1142,7 @@ void GameUI::drawRoads(int x, int y, int sx, int sy) {
         if (city && g.at(n.x, n.y).road == 0) continue;
         links++;
         int nx, ny;
-        tileCenter(n.x, n.y, nx, ny);
+        tileCenterNear(n.x, n.y, sx, nx, ny);
         int mx = (sx + nx) / 2, my = (sy + ny) / 2;
         int w = lv == ROAD_TRACK ? std::max(2, hs / 9) : lv == ROAD_DIRT ? std::max(3, hs / 7) : std::max(3, hs / 6);
         switch (lv) {
@@ -1136,6 +1177,17 @@ void GameUI::drawRoads(int x, int y, int sx, int sy) {
     if (!links && !city) cv->fillCircle(sx, sy, std::max(2, hs / 10), here == ROAD_TRACK ? rgb(150, 120, 80) : rgb(150, 136, 110));
 }
 
+// Moves a line of n points round the world to where most of it can be seen.
+void GameUI::shiftIntoView(int* xy, int n) const {
+    int round = (int)std::lround(hs * SQ3 * game->W), best = 0, most = -1;
+    for (int s : {0, -round, round}) {
+        int k = 0;
+        for (int i = 0; i < n; i++) k += xy[i * 2] + s >= 0 && xy[i * 2] + s <= W;
+        if (k > most) { most = k; best = s; }
+    }
+    for (int i = 0; i < n; i++) xy[i * 2] += best;
+}
+
 // Trade routes you run or receive, with caravans and cargo boats travelling along them.
 void GameUI::drawTradeRoutes() {
     Game& g = *game;
@@ -1151,10 +1203,12 @@ void GameUI::drawTradeRoutes() {
         bool seen = false;
         for (int i = 0; i < n; i++) {
             int ti = r.path[i];
-            tileCenter(ti % g.W, ti / g.W, xy[i * 2], xy[i * 2 + 1]);
+            if (i == 0) tileCenter(ti % g.W, ti / g.W, xy[0], xy[1]);
+            else tileCenterNear(ti % g.W, ti / g.W, xy[i * 2 - 2], xy[i * 2], xy[i * 2 + 1]);
             if (me.explored[ti]) seen = true;
         }
         if (!seen) continue;
+        shiftIntoView(xy, n);
         Color c = r.sea ? rgb(150, 210, 255) : rgb(250, 206, 110);
         cv->polylineA(xy, n, rgb(0, 0, 0), 3, 50);
         cv->polylineA(xy, n, c, 1, mine ? 170 : 100);
@@ -1189,7 +1243,9 @@ void GameUI::drawTradeRoutes() {
         int n = std::min<int>((int)o.path.size(), 128);
         if (n >= 2) {
             int xy[256];
-            for (int i = 0; i < n; i++) tileCenter(o.path[i] % g.W, o.path[i] / g.W, xy[i * 2], xy[i * 2 + 1]);
+            tileCenter(o.path[0] % g.W, o.path[0] / g.W, xy[0], xy[1]);
+            for (int i = 1; i < n; i++) tileCenterNear(o.path[i] % g.W, o.path[i] / g.W, xy[i * 2 - 2], xy[i * 2], xy[i * 2 + 1]);
+            shiftIntoView(xy, n);
             cv->polylineA(xy, n, rgb(0, 0, 0), 7, 120);
             cv->polylineA(xy, n, o.sea ? rgb(150, 210, 255) : rgb(255, 220, 120), 4, 255);
         }
@@ -1248,7 +1304,7 @@ void GameUI::unitScreenPos(const Unit& u, int& sx, int& sy) const {
         double p = std::clamp((animMs - gl.start) / (double)gl.dur, 0.0, 1.0);
         p = p * p * (3 - 2 * p);
         int ax, ay;
-        tileCenter(gl.fx, gl.fy, ax, ay);
+        tileCenterNear(gl.fx, gl.fy, sx, ax, ay);
         sx = ax + (int)std::lround((sx - ax) * p);
         sy = ay + (int)std::lround((sy - ay) * p) - (int)(std::sin(p * 3.14159265) * hs / 8);  // a little hop
     }
@@ -1258,7 +1314,7 @@ void GameUI::unitScreenPos(const Unit& u, int& sx, int& sy) const {
         if (el < 0 || el >= 340) continue;
         int tx, ty, ax, ay;
         tileCenter(f.c.tx, f.c.ty, tx, ty);
-        tileCenter(f.c.ax, f.c.ay, ax, ay);
+        tileCenterNear(f.c.ax, f.c.ay, tx, ax, ay);
         double k = std::sin(el / 340.0 * 3.14159265) * 0.42;
         sx += (int)((tx - ax) * k);
         sy += (int)((ty - ay) * k);
@@ -1271,8 +1327,8 @@ void GameUI::renderFx() {
         if (el < 0) continue;
         const CombatFx& c = f.c;
         int ax, ay, tx, ty;
-        tileCenter(c.ax, c.ay, ax, ay);
         tileCenter(c.tx, c.ty, tx, ty);
+        tileCenterNear(c.ax, c.ay, tx, ax, ay);
         const UnitDef& d = g_units[c.atkType];
         int era = d.techId >= 0 ? g_techs[d.techId].era : 0;
         int hit = c.ranged ? 340 : 170;

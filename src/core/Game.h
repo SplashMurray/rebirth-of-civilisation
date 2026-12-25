@@ -100,6 +100,7 @@ struct Unit {
     int interceptTurn = -1;  // aircraft: the last turn this fighter rose to intercept
     uint8_t autoMode = 0;    // the player's orders: 1 an automated Gatherer, 2 exploring on its own, 3 roads only, 4 a road to (routeX, routeY)
     int routeX = -1, routeY = -1;  // saved from v43
+    int lon = 0, lonMin = 0, lonMax = 0;  // tiles travelled east (less those west), and the extremes: a whole circle is W (Voyage.cpp; saved from v44)
 };
 
 enum PromoId { PR_SHOCK1, PR_SHOCK2, PR_GUARD1, PR_GUARD2, PR_WOODSMAN, PR_HIGHLANDER, PR_RAIDER, PR_MEDIC, PR_SWIFT, PR_SIGHT, PR_SEALEGS, PR_COUNT };
@@ -280,6 +281,7 @@ struct Civ {
     int warPrepX = -1, warPrepY = -1;                           // where the army gathers
     bool warPrepSeen = false;                                   // the victim has been told of the gathering
     std::vector<int> lastClash;                                 // the last turn we and each other people fought
+    int circledTurn = -1;  // when a unit of theirs first went right round the world (saved from v44)
 };
 
 // ---- the World Council (see Council.cpp)
@@ -376,7 +378,7 @@ struct Deal {
 
 // The history of a game, recorded every turn for the end-game timeline (History.cpp)
 enum HistStat { HS_SCORE, HS_CITIES, HS_POP, HS_LAND, HS_GOLD, HS_SCIENCE, HS_CULTURE, HS_FAITH, HS_MILITARY, HS_TECHS, HS_WONDERS, HS_ERA, HS_COUNT };
-enum HistKind { HK_FOUND, HK_CAPTURE, HK_RAZE, HK_TRANSFER, HK_WONDER, HK_WAR, HK_PEACE, HK_RELIGION, HK_NUKE, HK_FALL, HK_ERA, HK_GONE, HK_VICTORY, HK_COUNT };
+enum HistKind { HK_FOUND, HK_CAPTURE, HK_RAZE, HK_TRANSFER, HK_WONDER, HK_WAR, HK_PEACE, HK_RELIGION, HK_NUKE, HK_FALL, HK_ERA, HK_GONE, HK_VICTORY, HK_VOYAGE, HK_COUNT };
 struct HistEvent {
     int turn = 0, kind = 0, civ = -1, other = -1, x = -1, y = -1;
     std::string text;
@@ -524,6 +526,12 @@ public:
     // ---- map helpers
     bool inMap(int x, int y) const { return x >= 0 && y >= 0 && x < W && y < H; }
     int idx(int x, int y) const { return y * W + x; }
+    // the world is round: its east and west edges meet (there is no way over the poles)
+    int wrapX(int x) const { x %= W; return x < 0 ? x + W : x; }
+    int wrapDx(int from, int to) const {  // the short way from one column to another: below 0 is westwards
+        int d = wrapX(to - from);
+        return d > W / 2 ? d - W : d;
+    }
     Tile& at(int x, int y) { return tiles[idx(x, y)]; }
     const Tile& at(int x, int y) const { return tiles[idx(x, y)]; }
     int neighbors(int x, int y, Pt out[6]) const;
@@ -1065,6 +1073,11 @@ public:
     // invasions (WarPrep.cpp)
     bool aiPrepareWar(int c, int o);        // pick a city we can march on and start gathering; false if none is within reach
     bool aiInvasionRoute(int c, int o, int* city, int* rx, int* ry);
+    // round the world (Voyage.cpp)
+    int firstCircled = -1;                  // the people who did it first
+    void noteLongitude(Unit& u, int nx);    // call before a unit steps to column nx
+    std::vector<Pt> voyageRoute(const Unit& u) const;  // the shortest way for it to complete the circle
+    bool aiVoyage(Unit& u);                 // true if the ship is on such a voyage and has moved
     void aiPrepTurn(int c);                 // keep gathering, declare war once the army stands ready, or call it off
     int aiPrepNeed(int c) const;
     bool aiMusterUnit(Unit& u);             // true if the unit has its part in the gathering

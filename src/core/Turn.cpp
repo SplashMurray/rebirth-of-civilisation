@@ -736,7 +736,7 @@ void Game::feralTurn() {
             int x, y;
             if (!sites.empty() && rng.chance(0.6)) {
                 const HumanSite& s = sites[rng.range((int)sites.size())];
-                x = s.x + rng.between(-3, 3);
+                x = wrapX(s.x + rng.between(-3, 3));
                 y = s.y + rng.between(-3, 3);
             } else {
                 x = rng.range(W);
