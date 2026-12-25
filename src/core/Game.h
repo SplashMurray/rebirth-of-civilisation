@@ -622,6 +622,7 @@ public:
     // ---- traditions
     int policyCost(int c) const;
     bool canAdopt(int c, int p) const;
+    bool policyOpen(int c, int p) const;  // the one before it in its line is adopted, and its technology known
     void adoptPolicy(int c, int p);
 
     // ---- tiles & cities
@@ -682,6 +683,7 @@ public:
     std::vector<Pt> blasts;  // detonations this turn, for the UI to show (not saved)
     void claimTile(City& city, int x, int y);
     bool canBuild(const City& city, int kind, int id) const;
+    bool canQueue(const City& city, int kind, int id) const;  // as canBuild, but what is being built or queued counts as standing
     int buildCost(int c, int kind, int id) const;
     int buyCost(const City& city) const;
     bool buy(City& city);

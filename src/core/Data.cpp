@@ -283,19 +283,19 @@ void initData() {
         {"Printing", 9, {"Guilds", "Education"}, "One book becomes a thousand."},
         {"Reverse Engineering", 9, {"Chemistry", "Guilds", "Deciphering"}, "Taking apart human machines to learn how they worked."},
         {"Gunpowder", 10, {"Chemistry", "Reverse Engineering", "Fortification"}, "Rusted rifles from the armouries are made to fire again."},
-        {"Radiology", 10, {"Chemistry", "Reverse Engineering"}, "Understanding the invisible poison that killed the humans."},
+        {"Radiology", 14, {"Electricity", "Petrochemistry"}, "Rays that see through fur and flesh - and an understanding, at last, of the invisible poison that killed the humans."},
         {"Banking", 10, {"Printing", "Currency", "Astronomy"}, "Gold stored, lent and multiplied."},
         {"Steam Power", 11, {"Reverse Engineering", "Sanitation"}, "Boiling water turns wheels."},
         {"Rifling", 11, {"Gunpowder"}, "Spiralled barrels for accuracy."},
         {"Industrialisation", 12, {"Steam Power", "Banking"}, "Factories rise beside the old ruins."},
-        {"Electricity", 12, {"Radiology", "Scientific Method"}, "The lights come back on."},
+        {"Electricity", 12, {"Steam Power", "Scientific Method"}, "The lights come back on."},
         {"Combustion", 13, {"Industrialisation", "Petrochemistry"}, "Oil from the earth powers engines."},
         {"Ballistics", 13, {"Rifling", "Industrialisation"}, "The mathematics of the shell."},
         {"Mass Media", 13, {"Electricity", "Printing"}, "Voices carried across the whole world."},
         {"Computing", 15, {"Electricity", "Mass Media", "Mass Production"}, "The humans' silicon minds wake again. Their data archives can be read."},
         {"Motorised Warfare", 15, {"Combustion", "Ballistics"}, "The humans' tanks roll once more."},
         {"Nuclear Fission", 15, {"Radiology", "Electricity", "Ballistics"}, "The power that ended the old world. Now it is yours."},
-        {"Genetics", 16, {"Computing", "Ecology"}, "We understand what we are, and what we were."},
+        {"Genetics", 16, {"Computing", "Ecology", "Radiology"}, "We understand what we are, and what we were."},
         {"Rocketry", 16, {"Computing", "Flight", "Nuclear Fission"}, "The sky is no longer the limit."},
         {"Rebirth", 17, {"Genetics", "Rocketry", "Robotics"}, "Civilisation reborn - wiser than the last."},
         {"Flight", 14, {"Combustion", "Electricity"}, "The humans' flying machines, patched with canvas and wire, take to the air again."},
@@ -314,7 +314,7 @@ void initData() {
          "High towers, thick curtains of stone and one well-guarded gate."},
         {"Sanitation", 10, {"Printing", "Chemistry"},
          "Clean water in, foul water out. Suddenly the crowded cities stop killing their young."},
-        {"Scientific Method", 11, {"Astronomy", "Radiology", "Printing"},
+        {"Scientific Method", 11, {"Astronomy", "Reverse Engineering", "Printing"},
          "Do not believe it because an elder said so. Try it, write it down, and let a rival try it too."},
         {"Petrochemistry", 12, {"Chemistry", "Steam Power"},
          "Black ooze from the ground, heated and split, becomes fuel, tar and a hundred other things."},
@@ -578,7 +578,7 @@ void initData() {
         {"University", 180, "Education", Y(0, 0, 4, 0, 0), Y(0, 0, 25, 0, 0), 0, 0, false, BSpecial::None, ""},
         {"Printing House", 200, "Printing", Y(0, 0, 2, 3, 0), Y(0, 0, 10, 10, 0), 0, 0, false, BSpecial::None, ""},
         {"Bank", 170, "Banking", Y(0, 0, 0, 0, 3), Y(0, 0, 0, 0, 25), 0, 0, false, BSpecial::None, ""},
-        {"Hospital", 220, "Radiology", Y(3, 0, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::HealBonus, "Units in or next to the city heal fully"},
+        {"Hospital", 220, "Scientific Method", Y(3, 0, 0, 0, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::HealBonus, "Units in or next to the city heal fully"},
         {"Cathedral", 200, "Mechanics", Y(0, 0, 0, 3, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Vaulted halls raised to the sky"},
         {"Arena", 140, "Construction", Y(0, 0, 0, 1, 0), Y(0, 0, 0, 0, 0), 0, 0, false, BSpecial::None, "Games and contests"},
         {"Steam Workshop", 200, "Steam Power", Y(0, 3, 0, 0, 0), Y(0, 15, 0, 0, 0), 0, 0, false, BSpecial::None, ""},
@@ -640,6 +640,29 @@ void initData() {
     g_buildings[buildingIndex("Harbour")].site = 1;
     g_buildings[buildingIndex("Water Mill")].site = 2;
     g_buildings[buildingIndex("Storehouse")].stores = 3;
+    // buildings of one kind follow on from each other: a city needs the one before
+    for (auto& line : std::vector<std::vector<const char*>>{
+             {"Training Ground", "Barracks", "Military Academy"},
+             {"Palisade", "Stone Walls", "Castle", "Bastion"},
+             {"Shrine", "Temple", "Cathedral"},
+             {"Elder Circle", "Knowledge Hut", "University", "Academy of Sciences", "Research Lab"},
+             {"Food Cache", "Storehouse"},
+             {"Aqueduct", "Sewers"},
+             {"Fishing Weir", "Harbour"},
+             {"Corral", "Wainwright"},
+             {"Flint Workshop", "Tool Shed", "Bronze Foundry", "Guildhall"},
+             {"Steam Workshop", "Factory", "Assembly Plant", "Robot Works"},
+             {"Chemical Works", "Refinery"},
+             {"Power Station", "Nuclear Plant"},
+             {"Market", "Counting House", "Bank", "Grand Arcade"},
+             {"Apothecary", "Hospital", "Gene Clinic"},
+             {"Arena", "Stadium"},
+             {"Printing House", "Broadcast Tower"}})
+        for (size_t k = 0; k < line.size(); k++) {
+            int b = buildingIndex(line[k]);
+            if (b < 0) throw std::runtime_error(std::string("unknown building ") + line[k]);
+            if (k) g_buildings[b].prev = buildingIndex(line[k - 1]);
+        }
     // strategic resource requirements (unique units inherit those of the unit they replace)
     auto needU = [](const char* u, std::vector<int> r) { g_units[unitIndex(u)].needs = r; };
     auto needB = [](const char* b, std::vector<int> r) { g_buildings[buildingIndex(b)].needs = r; };
@@ -720,11 +743,29 @@ void initData() {
         {"Mutual Grooming", "+1 Happiness in every city", PolicyEffect::Happy, 1, ""},
         {"Public Festivals", "+2 Happiness in every city", PolicyEffect::Happy, 2, "Construction"},
         {"Rally Calls", "War weariness builds half as fast", PolicyEffect::Weariness, 50, "Mass Media"},
-        {"Field Medicine", "Units heal +10 HP per turn", PolicyEffect::Heal, 10, "Radiology"},
+        {"Field Medicine", "Units heal +10 HP per turn", PolicyEffect::Heal, 10, "Sanitation"},
         {"Industrial Will", "+20% Production", PolicyEffect::Prod, 20, "Industrialisation"},
         {"Open Archives", "+25% Science", PolicyEffect::Sci, 25, "Computing"},
     };
     for (auto& p : g_policies) p.techId = needTech(p.tech);
+    {   // the lines of traditions: each one asks for the one before it
+        const std::vector<std::vector<const char*>> LINES = {
+            {"Grooming Circles", "Mutual Grooming", "Public Festivals", "Festival Songs"},
+            {"Communal Feeding", "Nomad Spirit", "Spreading Canopy", "Merchant Troops"},
+            {"Craft Lore", "Scavenger Code", "Industrial Will"},
+            {"Elder Wisdom", "Free Thought", "Field Medicine", "Open Archives"},
+            {"Alpha Hierarchy", "Warrior Bands", "Fortified Nests", "Rally Calls"}};
+        size_t placed = 0;
+        for (size_t l = 0; l < LINES.size(); l++)
+            for (size_t k = 0; k < LINES[l].size(); k++, placed++) {
+                int i = policyIndex(LINES[l][k]);
+                if (i < 0) throw std::runtime_error(std::string("unknown tradition ") + LINES[l][k]);
+                g_policies[i].line = (int)l;
+                g_policies[i].tier = (int)k;
+                g_policies[i].prev = k ? policyIndex(LINES[l][k - 1]) : -1;
+            }
+        if (placed != g_policies.size()) throw std::runtime_error("a tradition belongs to no line");
+    }
     // faith from the houses of worship
     g_buildings[buildingIndex("Shrine")].flat.faith = 2;
     g_buildings[buildingIndex("Temple")].flat.faith = 4;

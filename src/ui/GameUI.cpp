@@ -1763,6 +1763,13 @@ void GameUI::renderCity() {
         if (int up = g.buildingUpkeep(b); up > 0) eff += std::string(eff.empty() ? "" : ". ") + "Upkeep " + std::to_string(up) + " gold a turn" + (g.hasGold(g.player) ? "" : " once you have money");
         rows.push_back({BK_BUILDING, b, bd.name + (bd.wonder ? " (Wonder)" : ""), "", bd.name + ": " + eff});
     }
+    groupEnds.push_back(rows.size());
+    for (size_t b = 0; b < g_buildings.size(); b++) {  // the next step of a line whose step before is not built yet
+        const BuildingDef& bd = g_buildings[b];
+        if (bd.prev < 0 || c.has[b] || c.has[bd.prev] || !g.hasTech(g.player, bd.techId) || !g.canQueue(c, BK_BUILDING, bd.prev)) continue;
+        if (!g.hasNeeds(g.player, bd.needs) || (c.buildKind == BK_BUILDING && c.buildId == (int)b)) continue;
+        rows.push_back({BK_BUILDING, (int)b, bd.name, "", bd.name + ": requires " + g_buildings[bd.prev].name + " in this city first."});
+    }
     // cheapest first within each group, so entries appended to the data tables (saves need them appended) still list in a sensible place
     groupEnds.push_back(rows.size());
     for (size_t k = 0; k + 1 < groupEnds.size(); k++)
@@ -1802,6 +1809,9 @@ void GameUI::renderCity() {
                                          : std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
         cv->text(px + 22, ry + 7, r.name, 13, ok ? C_TEXT : C_DIM, AL_LEFT, true);
         bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
+        bool stepLocked = !needLocked && r.kind == BK_BUILDING && !ok && g_buildings[r.id].prev >= 0 && !c.has[g_buildings[r.id].prev];
+        bool canAdd = ok || (stepLocked && g.canQueue(c, r.kind, r.id));
+        if (stepLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "after " + g_buildings[g_buildings[r.id].prev].name, 11, rgb(220, 130, 100));
         if (needLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "needs " + needsText(r.kind == BK_UNIT ? g_units[r.id].needs : g_buildings[r.id].needs), 11, rgb(220, 130, 100));
         if (r.kind == BK_PROJECT && isConversion(r.id)) cv->text(pw - 20, ry + 7, "every turn", 13, C_DIM, AL_RIGHT);
         else cv->text(pw - 20, ry + 7, std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
@@ -1810,13 +1820,13 @@ void GameUI::renderCity() {
         if (queued) cv->text(pw - 138, ry + 8, "#" + std::to_string(queued), 12, C_GOLD, AL_RIGHT, true);
         if (ry >= listTop && ry + rh <= listTop + listH + 2) {
             int kind = r.kind, id = r.id;
-            hot(px + 10, ry, pw - 20, rh - 2, ok ? std::function<void()>([this, kind, id] {
+            hot(px + 10, ry, pw - 20, rh - 2, canAdd ? std::function<void()>([this, kind, id] {
                 City& cc = game->cities[selCity];
-                if (shiftHeld) game->enqueue(cc, kind, id);
+                if (shiftHeld || !game->canBuild(cc, kind, id)) game->enqueue(cc, kind, id);
                 else game->setProduction(cc, kind, id);
             }) : std::function<void()>(), r.tip + (ok || r.kind == BK_PROJECT || r.tip.find("Requires") != std::string::npos || r.tip.find("requires") != std::string::npos ? "" : " (city must be size 2)") +
-                                                (ok ? "\nClick to build now; Shift+click (or +) to add to the queue." : ""));
-            if (ok && c.buildKind != BK_NONE && !cur && r.kind != BK_PROJECT)
+                                                (ok ? "\nClick to build now; Shift+click (or +) to add to the queue." : canAdd ? "\nClick to add it to the queue." : ""));
+            if (canAdd && c.buildKind != BK_NONE && !cur && r.kind != BK_PROJECT)
                 button(pw - 128, ry + 3, 24, rh - 8, "+", true, [this, kind, id] { City& cc = game->cities[selCity]; game->enqueue(cc, kind, id); },
                        "Add to the queue: built after what this city is making now", rgb(46, 66, 56), 13);
         }
@@ -1964,20 +1974,30 @@ void GameUI::renderPolicies() {
              std::to_string(me.culturePerTurn) + " per turn).  Adopted " + std::to_string(me.policiesAdopted) + " of " + std::to_string(g_policies.size()) +
              " - adopting " + std::to_string(CULTURE_WIN_POLICIES) + " wins a Cultural victory.", 13, C_DIM);
     button(px + pw - 40, py + 12, 28, 28, "X", true, [this] { overlay = OV_NONE; });
-    int cols = g_policies.size() > 16 ? 5 : 4, gap = 10;
-    int rows = ((int)g_policies.size() + cols - 1) / cols;
-    int cw = (pw - 40 - gap * (cols - 1)) / cols, ch = std::min(112, (ph - 90 - gap * (rows - 1)) / rows);
+    // five lines, one to a column: each tradition asks for the one above it
+    int cols = (int)(sizeof(POLICY_LINES) / sizeof(POLICY_LINES[0])), rows = 1, gap = 10, gapY = 20;
+    for (auto& p : g_policies) rows = std::max(rows, p.tier + 1);
+    int cw = (pw - 40 - gap * (cols - 1)) / cols, ch = std::min(112, (ph - 112 - gapY * (rows - 1)) / rows);
+    for (int l = 0; l < cols; l++) cv->text(px + 20 + l * (cw + gap) + cw / 2, py + 76, POLICY_LINES[l], 15, C_GOLD, AL_CENTER, true);
     for (size_t i = 0; i < g_policies.size(); i++) {
         const PolicyDef& p = g_policies[i];
-        int x = px + 20 + (int)(i % cols) * (cw + gap), y = py + 78 + (int)(i / cols) * (ch + gap);
-        bool has = me.policies[i], can = g.canAdopt(g.player, (int)i), locked = !g.hasTech(g.player, p.techId);
+        int x = px + 20 + p.line * (cw + gap), y = py + 100 + p.tier * (ch + gapY);
+        bool has = me.policies[i], can = g.canAdopt(g.player, (int)i), noTech = !g.hasTech(g.player, p.techId);
+        bool noPrev = p.prev >= 0 && !me.policies[p.prev], locked = !has && (noTech || noPrev);
+        if (p.prev >= 0) {  // the arrow down to it
+            Color ac = me.policies[p.prev] ? C_CULT : rgb(80, 82, 96);
+            int ax = x + cw / 2;
+            cv->line(ax, y - gapY + 2, ax, y - 7, ac, 2);
+            int tri[6] = {ax - 6, y - 9, ax + 6, y - 9, ax, y - 2};
+            cv->fillPoly(tri, 3, ac);
+        }
         Color bg = has ? rgb(70, 44, 84) : can ? rgb(52, 46, 74) : rgb(32, 34, 44);
         if (can && over(x, y, cw, ch)) bg = lighten(bg, 0.15f);
         cv->fillRect(x, y, cw, ch, bg);
         cv->rect(x, y, cw, ch, has ? C_CULT : can ? rgb(240, 200, 255) : rgb(70, 72, 84), can ? 2 : 1);
         cv->text(x + 10, y + 8, p.name, 15, locked ? C_DIM : C_TEXT, AL_LEFT, true);
         textBlock(x + 10, y + 30, cw - 20, p.desc, 13, locked ? C_DIM : rgb(220, 210, 240), 3);
-        std::string st = has ? "ADOPTED" : locked ? "Requires " + p.tech : can ? "Click to adopt" : "Not enough culture";
+        std::string st = has ? "ADOPTED" : noPrev ? "First: " + g_policies[p.prev].name : noTech ? "Requires " + p.tech : can ? "Click to adopt" : "Not enough culture";
         cv->text(x + 10, y + ch - 20, st, 11, has ? C_CULT : locked ? rgb(200, 120, 100) : C_DIM, AL_LEFT, true);
         int pi = (int)i;
         hot(x, y, cw, ch, can ? std::function<void()>([this, pi] {
@@ -1985,7 +2005,8 @@ void GameUI::renderPolicies() {
             bool more = false;
             for (size_t q = 0; q < g_policies.size(); q++) if (game->canAdopt(game->player, (int)q)) more = true;
             if (!more) overlay = OV_NONE;
-        }) : std::function<void()>(), "");
+        }) : std::function<void()>(), has || !locked ? "" : p.name + " needs" + (noPrev ? " the tradition " + g_policies[p.prev].name : std::string()) +
+                                          (noPrev && noTech ? " and" : "") + (noTech ? " the technology " + p.tech : std::string()) + " first.");
     }
 }
 
@@ -2983,6 +3004,9 @@ const char* GameUI::helpText() {
         "and Public Festivals traditions and any natural wonder in a city's lands. A city grows only while it has at least 1 happiness to spare. With 3 "
         "or more to spare (size 3+) it celebrates: +10% Food and Gold. Below 0 it is unhappy and stops growing; 3 or more short, "
         "it falls into unrest: no growth and -25% Production, Science, Culture and Gold. The face beside a city's name shows its mood.\n"
+        "TRADITIONS AND BUILDINGS IN LINES  Traditions stand in five lines, and each asks for the one above it. Buildings of one kind follow on from "
+        "each other in the same way: a Barracks needs a Training Ground in that city, a University a Knowledge Hut, a Bank a Counting House. The next "
+        "step shows in the city's list as soon as you know how to build it, and can be queued behind the one it needs.\n"
         "COMBAT  Move a military unit onto an enemy to attack. Ranged units attack from a distance. Hills, forest, jungle and fortifying help defence. "
         "Capture cities by reducing their HP to zero with a melee unit. Beware the feral packs that roam the wastelands. Battles give units experience; each level brings a promotion of your choice (Z, or the Promote button) - a gold ring around a unit means one is waiting.\n"
         "CONTROLS  Left-click: select.  Right-click: move / attack.  Drag or arrow keys: scroll.  Wheel or +/-: zoom.  Enter: end turn.  "

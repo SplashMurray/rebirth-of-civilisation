@@ -138,6 +138,7 @@ struct BuildingDef {
     std::vector<int> needs;  // strategic resources required to build it
     int happy = 0;           // happiness in this city
     int site = 0;            // where it can be built: 0 anywhere, 1 a coastal city, 2 by the coast or a river or lake
+    int prev = -1;           // the building that must stand in the city first (the one below it in its line)
     int stores = 0;          // added to the treasury every turn (food before Currency, gold after)
 };
 
@@ -217,7 +218,10 @@ struct PolicyDef {
     int value;
     std::string tech;
     int techId = -1;
+    int line = 0, tier = 0;  // its place in the five lines of traditions
+    int prev = -1;           // the tradition that must be adopted first
 };
+const char* const POLICY_LINES[] = {"Kinship", "The Wide World", "Making", "Learning", "The Warband"};
 
 // ---------------------------------------------------------------- primates
 struct PrimateDef {

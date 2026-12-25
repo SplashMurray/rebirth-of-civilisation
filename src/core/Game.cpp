@@ -630,7 +630,11 @@ int Game::policyCost(int c) const {
     return researchCost(40 + 60 * n + 24 * n * n);
 }
 bool Game::canAdopt(int c, int p) const {
-    return !civs[c].policies[p] && hasTech(c, g_policies[p].techId) && civs[c].culture >= policyCost(c);
+    return !civs[c].policies[p] && policyOpen(c, p) && civs[c].culture >= policyCost(c);
+}
+bool Game::policyOpen(int c, int p) const {
+    const PolicyDef& d = g_policies[p];
+    return hasTech(c, d.techId) && (d.prev < 0 || civs[c].policies[d.prev]);
 }
 void Game::adoptPolicy(int c, int p) {
     if (!canAdopt(c, p)) return;
@@ -1094,6 +1098,8 @@ bool Game::canBuild(const City& city, int kind, int id) const {
         if (b.special == BSpecial::Palace || city.has[id]) return false;
         if (b.special == BSpecial::Victory && !(settings.victories & VK_REBIRTH)) return false;  // that victory is off in this game
         if (!hasTech(c, b.techId)) return false;
+        // the one below it in its line comes first (work already begun goes on, even if that is lost meanwhile)
+        if (b.prev >= 0 && !city.has[b.prev] && !(city.buildKind == BK_BUILDING && city.buildId == id)) return false;
         if (b.wonder && wonderCity[id] >= 0) return false;
         if (!hasNeeds(c, b.needs)) return false;
         if (b.site == 1 && !isCoastal(city.x, city.y)) return false;
@@ -1101,6 +1107,16 @@ bool Game::canBuild(const City& city, int kind, int id) const {
         return true;
     }
     return false;
+}
+
+bool Game::canQueue(const City& city, int kind, int id) const {
+    if (canBuild(city, kind, id)) return true;
+    if (kind != BK_BUILDING || id < 0 || id >= (int)g_buildings.size() || city.buildKind == BK_NONE) return false;
+    City then = city;
+    auto stands = [&](int k, int b) { if (k == BK_BUILDING && b >= 0 && b < (int)then.has.size() && b != id) then.has[b] = 1; };
+    stands(city.buildKind, city.buildId);
+    for (size_t q = 0; q + 1 < city.queue.size(); q += 2) stands(city.queue[q], city.queue[q + 1]);
+    return canBuild(then, kind, id);
 }
 
 int Game::buildCost(int c, int kind, int id) const {

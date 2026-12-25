@@ -267,7 +267,7 @@ int Game::aiChoosePolicy(int c) {
     for (auto& s : sites) if (at(s.x, s.y).owner == c) ruins++;
     int best = -1;
     double bestV = -1;
-    for (int p : ok) {
+    auto worth = [&](int p) {
         const PolicyDef& pol = g_policies[p];
         double w = 0;
         switch (pol.eff) {
@@ -299,6 +299,12 @@ int Game::aiChoosePolicy(int c) {
             if (pol.eff == PolicyEffect::Happy) w = (2 + 3.0 * sad + 1.5 * tight) * (0.7 + 0.3 * pol.value);
             else w = civs[c].weariness >= 25 ? 4 + civs[c].weariness / 10.0 : war ? 3 : 0.5;
         }
+        return w;
+    };
+    for (int p : ok) {
+        double w = worth(p);
+        for (size_t q = 0; q < g_policies.size(); q++)  // and what it opens the way to
+            if (g_policies[q].prev == p && !cv.policies[q] && hasTech(c, g_policies[q].techId)) w += 0.4 * worth((int)q);
         if (w > bestV) { bestV = w; best = p; }
     }
     return best;

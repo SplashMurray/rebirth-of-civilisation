@@ -46,6 +46,12 @@ static void invariants(Game& g) {
         if (u.alive && g_units[u.type].naval()) CHECK(g.cargoCount(u) <= g_units[u.type].cargo, "ship overloaded %s", g_units[u.type].name.c_str());
     for (auto& u : g.units)
         if (u.alive) CHECK(u.lonMin <= u.lon && u.lon <= u.lonMax && u.lonMax - u.lonMin < g.W, "a unit has lost count of its longitude");
+    for (auto& ci : g.cities)  // nothing is begun before the step below it stands
+        if (ci.alive && ci.buildKind == BK_BUILDING && g_buildings[ci.buildId].prev >= 0 && ci.prod == 0)
+            CHECK(ci.has[g_buildings[ci.buildId].prev] || g.canBuild(ci, ci.buildKind, ci.buildId), "a building begun out of order");
+    for (auto& cv : g.civs)
+        for (size_t p = 0; p < cv.policies.size(); p++)
+            if (cv.policies[p] && g_policies[p].prev >= 0) CHECK(cv.policies[g_policies[p].prev], "a tradition adopted out of order");
     // aircraft: only in their own cities, never more than a city can base
     for (auto& u : g.units)
         if (u.alive && g_units[u.type].air()) {
