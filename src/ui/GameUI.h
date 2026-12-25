@@ -93,6 +93,7 @@ public:
     void launchPlayerNuke();
 
 private:
+    friend struct UiTest;  // tests/title.cpp
     // ---- hotspots registered while rendering
     struct Hot {
         int x, y, w, h;

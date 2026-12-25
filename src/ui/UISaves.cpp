@@ -145,7 +145,7 @@ void GameUI::renderSaveLoad() {
     panel(px, py, pw, ph, rgb(20, 24, 32));
     cv->text(px + 24, py + 14, slMode == 1 ? "Save Game" : "Load Game", 24, C_GOLD, AL_LEFT, true);
     button(px + pw - 40, py + 12, 28, 28, "X", true, [this] { overlay = (decltype(overlay))slBack; }, "Close (Esc)");
-    if (game) {
+    if (game && screen == SCR_GAME) {
         button(px + pw - 270, py + 12, 110, 28, "Save", slMode != 1, [this] { openSaveLoad(1); }, "Save this game", slMode == 1 ? rgb(70, 96, 130) : C_PANEL2, 13);
         button(px + pw - 154, py + 12, 106, 28, "Load", slMode != 0, [this] { openSaveLoad(0); }, "Load a saved game", slMode == 0 ? rgb(70, 96, 130) : C_PANEL2, 13);
     }

@@ -275,6 +275,7 @@ void GameUI::renderTitle() {
     cv->text(W - 12, H - 22, "Open source - MIT licence", 12, rgb(170, 200, 170), AL_RIGHT);
     if (overlay == OV_HELP) renderHelp();
     if (overlay == OV_ACHIEVEMENTS) renderAchievements();
+    if (overlay == OV_SAVELOAD) renderSaveLoad();
 }
 
 // ============================================================ setup
