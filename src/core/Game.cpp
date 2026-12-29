@@ -265,7 +265,7 @@ std::string Game::techUnlocks(int c, int t) const {
     for (auto& im : g_improvements) if (im.techId == t && !im.name.empty()) add(im.name);
     for (int r = ROAD_TRACK + 1; r < ROAD_LEVELS; r++) if (g_roads[r].techId == t) add(g_roads[r].name);
     if (t == ID.tCanals) add("Canals (a city project)");
-    if (t == ID.tSteam) add("Canals through hills");
+    if (t == ID.tSteam) add("Canal Locks (canals over hills)");
     for (auto& p : g_policies) if (p.techId == t) add(p.name + " (tradition)");
     return s;
 }
@@ -956,7 +956,7 @@ std::string Game::buildName(int kind, int id) const {
     if (kind == BK_UNIT && id >= 0 && id < (int)g_units.size()) return g_units[id].name;
     if (kind == BK_BUILDING && id >= 0 && id < (int)g_buildings.size()) return g_buildings[id].name;
     if (kind == BK_PROJECT) return projectName(id);
-    if (kind == BK_CANAL) return "Canal";
+    if (kind == BK_CANAL) return id >= 0 && id < (int)tiles.size() && tiles[id].hills ? "Canal Lock" : "Canal";
     return "";
 }
 

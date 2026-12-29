@@ -890,6 +890,7 @@ public:
     bool shipCanStand(const Unit& u, int x, int y) const;
     // ---- canals (Canals.cpp)
     bool hasCanal(int x, int y) const { return at(x, y).canal != 0; }
+    bool isLock(int x, int y) const { return at(x, y).canal != 0 && at(x, y).hills; }  // on hills a canal is a lock
     bool canalGround(int c, int x, int y, std::string* why = nullptr) const;
     bool canCanal(const City& city, int tile, bool planned = false, std::string* why = nullptr) const;
     bool canalPlanned(int c, int tile, int exceptCity) const;

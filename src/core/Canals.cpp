@@ -28,7 +28,7 @@ bool Game::canalGround(int c, int x, int y, std::string* why) const {
     if (hasRiver(x, y)) return fail("The river runs here already");
     if (t.feature == F_WONDER || t.feature == F_OASIS || t.feature == F_VOLCANO) return fail("Not through this place");
     if (t.site >= 0 || t.ruin != RUIN_NONE) return fail("Human ruins are in the way");
-    if (t.hills && !hasTech(c, ID.tSteam)) return fail("Digging through hills needs Steam Power");
+    if (t.hills && !hasTech(c, ID.tSteam)) return fail("An ordinary canal cannot climb hills: a lock can, with Steam Power");
     return true;
 }
 
@@ -62,7 +62,7 @@ std::vector<int> Game::canalSites(const City& city) const {
 int Game::canalCost(int tile) const {
     const Tile& t = tiles[tile];
     int cost = 110;
-    if (t.hills) cost += 110;
+    if (t.hills) cost += 110;  // a lock
     if (t.veg != V_NONE || t.feature == F_MARSH) cost += 30;
     return sc(cost);
 }
@@ -91,7 +91,7 @@ void Game::finishCanal(City& city, int tile) {
     t.veg = V_NONE;
     if (t.feature == F_MARSH) t.feature = F_NONE;
     if (t.imp == IMP_LUMBER) t.imp = IMP_NONE;
-    std::string s = city.name + " has finished a stretch of canal.";
+    std::string s = city.name + (t.hills ? " has finished a lock: ships can now climb the hills there." : " has finished a stretch of canal.");
     for (int id : ports) if (seaPort(cities[id].x, cities[id].y)) s += " " + cities[id].name + " is now a port!";
     notify(c, s, x, y);
 }

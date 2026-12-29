@@ -427,7 +427,8 @@ static void canalTests() {
     g.at(20, y).hills = true;
     CHECK(!g.canBuild(ci, BK_CANAL, at(20)), "through hills without Steam Power");
     techs[ID.tSteam] = 1;
-    CHECK(g.canBuild(ci, BK_CANAL, at(20)) && g.canalCost(at(20)) > g.canalCost(at(21)), "hills with Steam Power, at more cost");
+    CHECK(g.canBuild(ci, BK_CANAL, at(20)) && g.canalCost(at(20)) > g.canalCost(at(21)), "a lock on hills with Steam Power, at more cost");
+    CHECK(g.buildName(BK_CANAL, at(20)) == "Canal Lock" && g.buildName(BK_CANAL, at(21)) == "Canal", "a lock by name");
     techs[ID.tSteam] = 0;
     g.at(20, y).hills = false;
     techs[ID.tCurrency] = 1;

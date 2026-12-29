@@ -31,7 +31,7 @@
 
 ### A world worth exploring
 * Randomly generated hex maps in three sizes (4, 6 or 8 species), four map types - Continents, Pangaea, Archipelago and Fractal - and three sea levels.
-* Canals: cities dig them tile by tile, opening short cuts for every ship and making inland cities into ports.
+* Canals: cities dig them tile by tile, opening short cuts for every ship and making inland cities into ports, with locks to climb the hills.
 * Navigable rivers: boats sail up and down them, river cities are inland ports, and waterfalls block the way.
 * Lakes, floodplains, marshes, oases, reefs, volcanoes and eight natural wonders.
 * Resources that appear only once your people understand them, each with its own icon and look on the map - and that give nothing until your Gatherers build the right improvement: farms, plantations, camps, pastures, fishing boats, quarries, mines and oil wells.

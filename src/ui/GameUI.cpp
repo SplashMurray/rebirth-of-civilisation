@@ -944,7 +944,7 @@ void GameUI::renderTileInfo() {
         if (g.isFalls(hoverX, hoverY)) rv = "Waterfall: boats cannot pass";
         lines.push_back({rv, rgb(130, 190, 240)});
     }
-    if (t.canal) lines.push_back({"Canal: ships of every kind can sail through; +1 production, +1 gold", rgb(130, 190, 240)});
+    if (t.canal) lines.push_back({std::string(t.hills ? "Canal Lock" : "Canal") + ": open to every ship; +1 production, +1 gold", rgb(130, 190, 240)});
     if (t.feature == F_WONDER && t.natural >= 0) lines.push_back({"Natural wonder: " + g_naturals[t.natural].desc, rgb(240, 214, 140)});
     else if (t.feature != F_NONE && !g_features[t.feature].desc.empty()) lines.push_back({g_features[t.feature].desc, rgb(170, 200, 150)});
     if (!g.isWater(hoverX, hoverY) && !t.mountain && g.freshWater(hoverX, hoverY) && g.canFoundAt(g.player, hoverX, hoverY))
@@ -1766,13 +1766,18 @@ void GameUI::renderCity() {
             tip += " Under attack: can be started in " + std::to_string(wait) + (wait == 1 ? " turn" : " turns") + " if the city is not hit again.";
         rows.push_back({BK_PROJECT, PRJ_REPAIR_WALLS, "Repair Walls (" + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) + ")", "", tip});
     }
-    std::vector<int> digs = g.canalSites(c);
-    if (!digs.empty()) {
-        int cheap = digs[0];
-        for (int d : digs) if (g.canalCost(d) < g.canalCost(cheap)) cheap = d;
-        rows.push_back({BK_CANAL, cheap, "Build Canal...", "", "Build Canal: choose a tile within 3 of the city to dig. Every kind of ship can sail through a canal, warships and "
-                        "transports too. It joins the sea, lakes, rivers, other canals and cities beside it, and makes an inland city a port. One tile at a time: +1 production and +1 gold on each."});
+    int cheap[2] = {-1, -1};  // the easiest place for a canal, and for a lock
+    for (int d : g.canalSites(c)) {
+        int& best = cheap[g.tiles[d].hills ? 1 : 0];
+        if (best < 0 || g.canalCost(d) < g.canalCost(best)) best = d;
     }
+    if (cheap[0] >= 0)
+        rows.push_back({BK_CANAL, cheap[0], "Build Canal...", "", "Build Canal: choose a tile within 3 of the city to dig. Every kind of ship can sail through a canal, warships and "
+                        "transports too. It joins the sea, lakes, rivers, other canals and cities beside it, and makes an inland city a port. One tile at a time: +1 production and +1 gold on each. "
+                        "Hills need a lock (Steam Power)."});
+    if (cheap[1] >= 0)
+        rows.push_back({BK_CANAL, cheap[1], "Build Lock...", "", "Build Lock: gates and chambers that lift ships over hills, where an ordinary canal cannot go. Choose a hill tile within 3 of the city, "
+                        "beside water, a river, a city or another canal. It joins up with canals like any other stretch, and gives +1 production and +1 gold."});
     std::vector<size_t> groupEnds{rows.size()};
     for (int u : g.availableUnits(g.player)) {
         if (!g.canBuild(c, BK_UNIT, u) && g_units[u].cls != UnitClass::Settler) continue;
@@ -1847,7 +1852,7 @@ void GameUI::renderCity() {
         if (ry + rh < listTop || ry > listTop + listH) continue;
         const Row& r = rows[i];
         bool dig = r.kind == BK_CANAL;
-        bool cur = c.buildKind == r.kind && (dig || c.buildId == r.id);
+        bool cur = c.buildKind == r.kind && (dig ? g.tiles[c.buildId].hills == g.tiles[r.id].hills : c.buildId == r.id);
         bool ok = dig || g.canBuild(c, r.kind, r.id);
         bool hv = over(px + 10, ry, pw - 20, rh - 2) && mouseY >= listTop && mouseY < listTop + listH;
         Color bg = cur ? rgb(80, 66, 30) : hv ? rgb(48, 58, 76) : (i % 2 ? rgb(30, 36, 46) : rgb(34, 40, 52));
@@ -2888,7 +2893,8 @@ const char* GameUI::helpText() {
         "Cities count as roads. Roads serve everyone - including invaders.\n"
         "CANALS  From Mechanics on, a city can dig a canal: choose Build Canal in its list, then the tile on the map. It is dug one tile at a time, within three "
         "tiles of the city and inside your borders, starting at water, a river, a city or another canal; click several tiles to queue them. Every ship can use "
-        "it, not only river boats, and a city it joins to the sea becomes a port. Each canal tile a city works gives +1 production and +1 gold. Hills need Steam Power and cost twice as much. In peacetime other peoples' "
+        "it, not only river boats, and a city it joins to the sea becomes a port. Each canal tile a city works gives +1 production and +1 gold. An ordinary canal cannot climb hills: Steam Power brings the Canal Lock (Build Lock), "
+        "which carries a canal over a hill tile for about twice the work. In peacetime other peoples' "
         "warships need open borders to pass.\n"
         "RIVERS  Rivers run from the hills down to the sea and to lakes, and they are navigable. Dugout Canoes, War Galleys, Archer Galleys, "
         "Ironclads and River Gunboats (Steam Power, Coal) can sail up and down them; downstream, riding the current, costs two-thirds of a "

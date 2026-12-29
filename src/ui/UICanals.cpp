@@ -7,7 +7,7 @@
 namespace {
 const int TOP = 36;  // matches GameUI.cpp
 const Color C_TEXT = {234, 238, 242}, C_DIM = {150, 160, 174};
-const Color CAN_DIG = {90, 190, 255}, PLANNED = {120, 235, 120};
+const Color CAN_DIG = {90, 190, 255}, PLANNED = {120, 235, 120}, CAN_LOCK = {255, 190, 80};
 const int EDGE[6][2] = {{0, 1}, {5, 0}, {4, 5}, {3, 4}, {2, 3}, {1, 2}};  // hex corners on each side
 }  // namespace
 
@@ -67,14 +67,34 @@ void GameUI::drawCanal(int x, int y, int sx, int sy) {
             cv->line(sx - nx, sy - ny, sx + nx, sy + ny, rgb(186, 150, 104), std::max(2, th / 2));
             break;
         }
-    if (own && g.at(x, y).hills && hs >= 16)  // a lock lifts ships through the hills
+    if (g.isLock(x, y) && hs >= 12) {  // a lock: walled chambers with a pair of gates at each end, and the keeper's hut
         for (int d = 0; d < 6; d++) {
             if (!arm[d]) continue;
             int a = EDGE[d][0], b = EDGE[d][1];
             double dx = (xy[a * 2] + xy[b * 2]) / 2 - sx, dy = (xy[a * 2 + 1] + xy[b * 2 + 1]) / 2 - sy, len = std::max(1.0, std::sqrt(dx * dx + dy * dy));
-            int mx = sx + (int)(dx * 0.55), my = sy + (int)(dy * 0.55), nx = (int)(-dy / len * (w / 2 + rim)), ny = (int)(dx / len * (w / 2 + rim));
-            cv->line(mx - nx, my - ny, mx + nx, my + ny, rgb(96, 62, 34), std::max(2, hs / 14));
+            double ux = dx / len, uy = dy / len, half = w / 2.0 + rim * 0.6;
+            for (int side = -1; side <= 1; side += 2) {  // the thick walls of the chamber
+                int ox = (int)(-uy * half * side), oy = (int)(ux * half * side);
+                cv->line(sx + ox + (int)(dx * 0.3), sy + oy + (int)(dy * 0.3), sx + ox + (int)(dx * 0.86), sy + oy + (int)(dy * 0.86), rgb(120, 112, 100), std::max(3, rim + 1));
+                cv->line(sx + ox + (int)(dx * 0.3), sy + oy + (int)(dy * 0.3) - 1, sx + ox + (int)(dx * 0.86), sy + oy + (int)(dy * 0.86) - 1, rgb(214, 206, 188), std::max(1, rim / 2));
+            }
+            for (double at : {0.36, 0.8}) {  // mitred gates, pointing uphill, with their long balance beams
+                int tipX = sx + (int)(dx * (at - 0.1)), tipY = sy + (int)(dy * (at - 0.1));
+                for (int side = -1; side <= 1; side += 2) {
+                    int hx = sx + (int)(dx * at - uy * half * side), hy = sy + (int)(dy * at + ux * half * side);
+                    cv->line(hx, hy, tipX, tipY, rgb(84, 52, 28), std::max(2, hs / 14));
+                    cv->line(hx, hy, hx - (int)(uy * w * 0.5 * side), hy + (int)(ux * w * 0.5 * side), rgb(240, 236, 226), std::max(1, hs / 20));
+                }
+            }
         }
+        if (hs >= 20) {
+            int hx = sx + hs * 34 / 100, hy = sy - hs * 26 / 100, s = std::max(3, hs / 9);
+            cv->fillRect(hx - s, hy - s, s * 2, s * 3 / 2, rgb(206, 192, 164));
+            cv->fillRect(hx - s / 4, hy - s / 4, std::max(1, s / 2), s * 3 / 4, rgb(80, 52, 30));
+            int roof[6] = {hx - s * 4 / 3, hy - s, hx, hy - s * 2, hx + s * 4 / 3, hy - s};
+            cv->fillPoly(roof, 3, rgb(150, 70, 48));
+        }
+    }
 }
 
 void GameUI::openCanal(int city, bool queue) {
@@ -111,7 +131,9 @@ void GameUI::renderCanal() {
     const City& c = g.cities[canalCity];
     int hov = g.inMap(hoverX, hoverY) ? g.idx(hoverX, hoverY) : -1;
     std::vector<int> sites = g.canalSites(c), mine;
-    for (int i : sites) outlineTile(i, CAN_DIG, i == hov ? 110 : 50, i == hov ? 4 : 2);
+    bool locks = false;
+    for (int i : sites) locks = locks || g.tiles[i].hills;
+    for (int i : sites) outlineTile(i, g.tiles[i].hills ? CAN_LOCK : CAN_DIG, i == hov ? 110 : 50, i == hov ? 4 : 2);
     int place = c.buildKind == BK_NONE ? 0 : 1;
     auto mark = [&](int i, int n) {  // its place in the order of work
         mine.push_back(i);
@@ -128,7 +150,8 @@ void GameUI::renderCanal() {
     panel(bx, by, bw, 74);
     cv->text(bx + 16, by + 10, c.name + ": where should the canal go?", 18, C_TEXT, AL_LEFT, true);
     std::string line = mine.empty() && sites.empty() ? "There is nowhere left to dig within reach of this city."
-                       : mine.empty() ? "Click a blue tile to dig there. Click more tiles to go on after it."
+                       : mine.empty() ? locks ? "Click a blue tile for a canal, or an orange hill for a lock. Click more to go on after it."
+                                               : "Click a blue tile to dig there. Click more tiles to go on after it."
                                       : "Click more tiles to dig them next, or a numbered one to take it out.";
     cv->text(bx + 16, by + 42, line, 14, C_DIM);
     button(bx + bw - 126, by + 18, 110, 38, "Done", true, [this] { openCity(canalCity); }, "Back to the city (Esc)", rgb(50, 100, 60), 15);
@@ -139,8 +162,8 @@ void GameUI::renderCanal() {
     if (planned || g.canCanal(c, hov, true, &tip2)) {
         int cost = g.canalCost(hov), p = std::max(1, c.yields.prod);
         const Tile& t = g.tiles[hov];
-        tip = std::to_string(cost) + " production, about " + std::to_string(std::max(1, (cost + p - 1) / p)) + " turns";
-        tip2 = planned ? "Click to take it out" : t.hills ? "Hills: twice the work" : t.veg != V_NONE ? "The trees will be cleared" : t.feature == F_MARSH ? "The marsh will be drained" : "Click to dig here";
+        tip = std::string(t.hills ? "Lock: " : "Canal: ") + std::to_string(cost) + " production, about " + std::to_string(std::max(1, (cost + p - 1) / p)) + " turns";
+        tip2 = planned ? "Click to take it out" : t.hills ? "Lifts ships over the hills" : t.veg != V_NONE ? "The trees will be cleared" : t.feature == F_MARSH ? "The marsh will be drained" : "Click to dig here";
     } else {
         tip = "Not here";
     }
