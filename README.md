@@ -197,7 +197,7 @@ src/ui/          Interface, drawn through a small Canvas abstraction
 src/audio/       Portable software mixer
 src/platform/win32/   Windows window, input, GDI+ renderer and audio output
 assets/audio/    Music, sound effects, ambience and primate calls
-assets/sprites/  Painted unit sprites (Menu > Painted units), leader portraits and title scene, cut from art/sprites by tools/sprites.py
+assets/sprites/  Painted unit sprites (Menu > Painted units), leader portraits, title scene and opening splash, cut from art/sprites by tools/sprites.py
 tests/           Simulation tests, screenshot renderer, stress test
 ```
 
@@ -214,7 +214,7 @@ Pull requests are welcome - balance, new primates, AI, graphics, sound and ports
 
 ## Licence
 
-The code is [MIT](LICENSE). Music and sounds in `assets/audio` keep their sources' licences - CC BY-SA 3.0 ([0 A.D.](https://play0ad.com/) by Wildfire Games), public domain ([FreePD.com](https://freepd.com/)), CC BY 4.0 and CC0 (primate recordings from Wikimedia Commons and Freesound) - see [CREDITS](assets/audio/CREDITS.txt). The unit paintings in `art/sprites` and `assets/sprites` were generated with Google Gemini from the prompt in `art/sprites/PROMPT.txt`. The stb_vorbis decoder is public domain. Please follow the [code of conduct](CODE_OF_CONDUCT.md); report security issues as described in [SECURITY.md](SECURITY.md).
+The code is [MIT](LICENSE). Music and sounds in `assets/audio` keep their sources' licences - CC BY-SA 3.0 ([0 A.D.](https://play0ad.com/) by Wildfire Games), public domain ([FreePD.com](https://freepd.com/)), CC BY 4.0 and CC0 (primate recordings from Wikimedia Commons and Freesound) - see [CREDITS](assets/audio/CREDITS.txt). The unit paintings in `art/sprites` and `assets/sprites` were generated with Google Gemini from the prompt in `art/sprites/PROMPT.txt`. The Jash Gaming logo shown when the game opens belongs to Jash Gaming. The stb_vorbis decoder is public domain. Please follow the [code of conduct](CODE_OF_CONDUCT.md); report security issues as described in [SECURITY.md](SECURITY.md).
 
 ## Code signing policy
 

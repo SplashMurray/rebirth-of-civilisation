@@ -46,6 +46,9 @@ public:
     // The painted title scene, filling w x h pixels (its edges cut to suit the shape); empty if there is none
     const Image& title(int w, int h) { return scene(titleIm, titleMissing, "title.qoi", w, h); }
 
+    // The opening splash, a square d pixels across whose edges are black; empty if there is none
+    const Image& splash(int d) { return scene(splashIm, splashMissing, "splash.qoi", d, d); }
+
     static bool decodeQoi(const std::vector<uint8_t>& data, int& w, int& h, std::vector<uint8_t>& rgba);
 
 private:
@@ -58,5 +61,7 @@ private:
     bool titleMissing = false;
     Image groundsIm;
     bool groundsMissing = false;
+    Image splashIm;
+    bool splashMissing = false;
     const Image& scene(Image& im, bool& missing, const char* file, int w, int h);
 };

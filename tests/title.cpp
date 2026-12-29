@@ -6,9 +6,9 @@
 #include <cstdio>
 #include <filesystem>
 
-struct UiTest { static int run(); };
+struct UiTest { static int run(const std::string& sprites); };
 
-int UiTest::run() {
+int UiTest::run(const std::string& sprites) {
     initData();
     int bad = 0;
     auto check = [&](bool ok, const char* what) { if (!ok) { bad++; std::printf("FAIL: %s\n", what); } };
@@ -55,9 +55,33 @@ int UiTest::run() {
         fresh.mouseUp(W / 2, by + 58 * k + 20, MOUSE_LEFT);
         check(fresh.screen == GameUI::SCR_SETUP, "New Game or Tutorial does nothing");
     }
+    {   // the opening splash: shown first, gone after a click or by itself, and nothing under it can be clicked
+        for (int skip = 0; skip < 2; skip++) {
+            GameUI fresh;
+            fresh.saveDir = ui.saveDir;
+            check(fresh.sprites.open(sprites), "no sprites");
+            fresh.startSplash();
+            SvgCanvas c(W, H);
+            fresh.render(c);
+            check(fresh.splashOn() && fresh.hots.empty(), "the splash is not shown");
+            if (skip) { fresh.mouseDown(W / 2, by + 20, MOUSE_LEFT); fresh.mouseUp(W / 2, by + 20, MOUSE_LEFT); }
+            int ms = 0;
+            for (; fresh.splashT >= 0 && ms < 20000; ms += 33) fresh.tick(33);
+            check(skip ? ms < 1500 : ms > 3000 && ms < 6000, "the splash lasts too long or too short");
+            check(fresh.screen == GameUI::SCR_TITLE, "a click on the splash reached the title under it");
+            fresh.render(c);
+            check(!fresh.hots.empty(), "no title after the splash");
+        }
+        GameUI bare;  // without the picture: straight to the title
+        bare.saveDir = ui.saveDir;
+        bare.startSplash();
+        SvgCanvas c(W, H);
+        bare.render(c);
+        check(!bare.splashOn() && !bare.hots.empty(), "no title when the splash picture is missing");
+    }
     fs::remove_all(dir);
     std::printf(bad ? "%d problems\n" : "title ok\n", bad);
     return bad ? 1 : 0;
 }
 
-int main() { return UiTest::run(); }
+int main(int argc, char** argv) { return UiTest::run(argc > 1 ? argv[1] : "assets/sprites/"); }

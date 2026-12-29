@@ -75,6 +75,19 @@ PARTS = ["Hall", "Tower", "Wing", "Garden", "Court", "Wall"]
 GATE = [316, 297, 313, 320, 323, 323, 330, 320]   # where the gate begins on each wall, in pixels from its left end
 
 
+def splash():
+    """The opening splash: the logo from a tall picture, on a black square, its edges faded out so that it suits any window."""
+    im = np.asarray(Image.open(os.path.join(SRC, "splash.png")).convert("RGB")).astype(np.float32)[190:1630]
+    h, w = im.shape[:2]
+    ramp = lambda n, d: smooth(np.minimum(np.arange(n), np.arange(n)[::-1]).astype(np.float32), 0, d)
+    im = np.clip((im - 3) * 255 / 252, 0, 255) * ramp(w, 130)[None, :, None] * ramp(h, 130)[:, None, None]
+    out = np.zeros((h, h, 4), np.uint8)
+    out[..., 3] = 255
+    x = h // 2 - 470                                       # the middle of the logo in the middle of the square
+    out[:, x:x + w, :3] = np.round(im)
+    open(os.path.join(OUT, "splash.qoi"), "wb").write(qoi(out))
+
+
 def palace():
     """The parts of the palace: 3 x 2 on each sheet. The wall is made longer by repeating the stretch beside its gate."""
     lines, k = [], 0.62
@@ -216,6 +229,7 @@ def main():
             print(f"{name + ' ' + people:28s} {w}x{h}  cloth {100 * (un(pm) > .5).sum() / (pa > .5).sum():.0f}%  {len(data) // 1024} KB")
             previews.append(Image.fromarray(px[:, :w], "RGBA"))
     lines += palace()
+    splash()
     # the title scene: a whole picture, not cut
     scene = Image.open(os.path.join(SRC, "title.jpg")).convert("RGBA").resize((2560, 1440), Image.LANCZOS)
     open(os.path.join(OUT, "title.qoi"), "wb").write(qoi(np.asarray(scene)))
@@ -228,4 +242,7 @@ def main():
         sheet.save(sys.argv[1])
 
 
-main()
+if sys.argv[1:] == ["--splash"]:
+    splash()                                               # only the opening splash
+else:
+    main()

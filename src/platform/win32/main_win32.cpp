@@ -688,6 +688,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     g_ui->achievementsPath = dataDir() + "achievements.ini";
     g_ui->loadAchievements();
     g_ui->sprites.open(assetDir(L"sprites"));
+    g_ui->startSplash();
     g_canvas.reset(new GdiCanvas());
     loadSettings();
     g_appliedPct = g_ui->uiScalePct;

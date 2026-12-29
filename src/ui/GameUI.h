@@ -49,6 +49,8 @@ public:
 
     // ---- used by tests / screenshot tool
     enum Screen { SCR_TITLE, SCR_SETUP, SCR_GAME };
+    // The opening splash, when the program starts. A click or a key skips it. Not shown if its picture is missing.
+    void startSplash() { splashT = 0; }
     enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE, OV_SAVELOAD, OV_LAND };
     Screen screen = SCR_TITLE;
     Overlay overlay = OV_NONE;
@@ -266,6 +268,11 @@ private:
     void drawPortrait(int primate, int cx, int cy, int r, Color ring);
     void drawLeaderLarge(int civ, int x, int y, int w, int h);  // a big portrait in the middle of this space, if there is room
     void drawTitleScene();
+    bool renderSplash();
+    bool splashOn() const { return splashT >= 0 && splashT < SPLASH_END; }  // still covering the title
+    void skipSplash() { if (splashOn()) splashT = std::max(splashT, SPLASH_END - SPLASH_FADE); }
+    static const int SPLASH_FADE = 600, SPLASH_END = 4000;  // fade in, hold, fade out by END; the title then fades in
+    int splashT = -1;
     void drawFireball(int sx, int sy, int r, double k, int alpha = 255);
     void drawMushroom(int sx, int sy, int big, int rise, int ms, int alpha = 255);
     Color groundColor(int x, int y) const;

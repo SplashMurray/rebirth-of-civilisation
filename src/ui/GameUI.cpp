@@ -152,6 +152,7 @@ void GameUI::render(Canvas& c) {
     W = c.width();
     H = c.height();
     hots.clear();
+    if (splashOn() && renderSplash()) return;
     switch (screen) {
         case SCR_TITLE: renderTitle(); break;
         case SCR_SETUP: renderSetup(); break;
@@ -163,6 +164,29 @@ void GameUI::render(Canvas& c) {
     renderToast();
     if (!(screen == SCR_GAME && handover)) renderAchBanner();
     tooltip();
+    if (splashT >= SPLASH_END) cv->fillRectA(0, 0, W, H, rgb(0, 0, 0), std::clamp(255 - 255 * (splashT - SPLASH_END) / SPLASH_FADE, 0, 255));
+}
+
+// "Jash Gaming Presents": the studio's logo on black. False if there is no picture, and then the title comes straight away.
+bool GameUI::renderSplash() {
+    float ps = cv->pixelScale();
+    int d = std::min(W, H);
+    const Sprites::Image& logo = sprites.splash((int)std::ceil(d * ps));
+    if (logo.argb.empty()) { splashT = -1; return false; }
+    int x = (W - d) / 2, y = (H - d) / 2;
+    cv->fillRect(0, 0, W, H, rgb(0, 0, 0));
+    cv->image(~2ull, logo.argb.data(), logo.w, logo.h, x, y);
+    const char* words = "Jash Gaming Presents";
+    int size = std::max(18, d / 15), ty = y + d * 79 / 100;
+    int words_a = std::clamp((splashT - 500) * 255 / 700, 0, 255);  // the words follow the logo
+    if (words_a > 0) {
+        cv->glowEllipse(W / 2, ty + size / 2, cv->textWidth(words, size, true) * 6 / 10, size * 5 / 4, rgb(0, 0, 0), words_a * 200 / 255);
+        for (int k = 0; k < 4; k++) cv->textA(W / 2 + (k % 2 ? 2 : -2), ty + (k < 2 ? 2 : -2), words, size, rgb(30, 130, 255), AL_CENTER, true, words_a / 5);
+        cv->textA(W / 2, ty, words, size, rgb(232, 243, 255), AL_CENTER, true, words_a);
+    }
+    int dark = splashT < SPLASH_FADE ? 255 - 255 * splashT / SPLASH_FADE : splashT > SPLASH_END - SPLASH_FADE ? 255 - 255 * (SPLASH_END - splashT) / SPLASH_FADE : 0;
+    if (dark > 0) cv->fillRectA(0, 0, W, H, rgb(0, 0, 0), std::min(255, dark));
+    return true;
 }
 
 // A click or key press skips the nuclear war animation (after a moment, so the click that ended the
@@ -175,6 +199,11 @@ bool GameUI::tick(int ms) {
     updateSound(ms);
     animMs += ms;
     bool redraw = false;
+    if (splashT >= 0) {  // small steps, so that a slow first frame does not eat the fade
+        splashT += std::min(ms, 50);
+        if (splashT > SPLASH_END + SPLASH_FADE) splashT = -1;
+        redraw = true;
+    }
     if (toastMs > 0) { toastMs -= ms; redraw = true; }
     if (nukeT >= 0 && !handover) {  // (held while a hotseat screen is covered, so the next player sees it)
         nukeT += ms;
@@ -3574,6 +3603,7 @@ void GameUI::mouseUp(int x, int y, int button) {
     mouseX = x; mouseY = y;
     bool wasDrag = dragging && dragMoved;
     dragging = false;
+    if (splashOn()) { skipSplash(); return; }
     if (button == MOUSE_LEFT && wasDrag) return;
     if (screen == SCR_GAME && game && handover) {
         for (int i = (int)hots.size() - 1; i >= 0; i--)  // the handover screen's own buttons (save, menu)
@@ -3671,6 +3701,7 @@ void GameUI::charInput(unsigned ch) {
 
 void GameUI::key(int k, bool shift, bool ctrl) {
     (void)shift;
+    if (splashOn()) { skipSplash(); return; }
     if (overlay == OV_SAVELOAD) {  // the save and load screen takes the keyboard while open
         if (k == KEY_ESC) { overlay = (decltype(overlay))slBack; return; }
         if (slMode == 1 && k == KEY_BACK && !slName.empty()) { slName.pop_back(); slConfirm.clear(); return; }
