@@ -960,10 +960,18 @@ void GameUI::renderTileInfo() {
         const ResourceDef& rd = g_resources[t.res];
         static const char* KIND[] = {"Bonus resource", "Strategic resource", "Luxury resource", "Crop"};
         resLine = (int)lines.size();
-        lines.push_back({std::string(KIND[rd.kind]) + ": " + rd.name + (rd.hint.empty() ? "" : ". " + rd.hint), rgb(230, 190, 120)});
+        lines.push_back({std::string(KIND[rd.kind]) + ": " + rd.name + ". " + rd.hint, rgb(230, 190, 120)});
+        if (int need = g.neededImp(g.player, hoverX, hoverY); need != IMP_NONE && (t.owner < 0 || t.owner == g.player)) {
+            const ImprovementDef& im = g_improvements[need];
+            std::string gives;
+            auto add = [&](int v, const char* n) { if (v) gives += (gives.empty() ? " It adds " : ", ") + std::string("+") + std::to_string(v) + " " + n; };
+            add(rd.food, "food"); add(rd.prod, "production"); add(rd.gold, "gold");
+            lines.push_back({(t.owner == g.player ? "Not in use: needs " : "To use it: needs ") + (need == IMP_BOATS ? "" : need == IMP_OILWELL ? "an " : "a ") + im.name + (g.hasTech(g.player, im.techId) ? "" : " (" + im.tech + ")") + "." + gives,
+                             rgb(255, 160, 90)});
+        }
         if (rd.kind == RK_LUXURY)
             lines.push_back({g.hasResource(g.player, t.res) ? std::string("You already enjoy this luxury: another source adds nothing, but you can trade it")
-                                                            : std::string("Inside your borders: +1 happiness in every city"), rgb(140, 230, 120)});
+                                                            : std::string("Once in use: +1 happiness in every city"), rgb(140, 230, 120)});
     }
     if (t.owner >= 0) {
         std::string o = g.civs[t.owner].name;
@@ -1130,6 +1138,7 @@ void GameUI::renderUnitPanel() {
             if (idf.prod) tip += "+" + std::to_string(idf.prod) + " Production ";
             if (idf.gold) tip += "+" + std::to_string(idf.gold) + " Gold ";
             tip += "(" + std::to_string(g.workTurns(u, idf.turns)) + " turns)";
+            if (g.neededImp(u.owner, u.x, u.y) == im) tip += ". Opens the " + g_resources[g.at(u.x, u.y).res].name + " here for use.";
             acts.push_back({idf.name, u.moves > 0, [this, uid, im] { game->startBuild(game->units[uid], im); buildSound(im); afterUnitAction(); }, tip});
         }
         int tier = g.excavateTier(u);
@@ -1671,8 +1680,10 @@ void GameUI::renderCity() {
                 if (!worked) cv->fillCircleA(rx, y + 6, 10, rgb(22, 27, 35), 120);
                 const ResourceDef& rd = g_resources[res];
                 static const char* KIND[] = {"Bonus resource", "Strategic resource", "Luxury resource", "Crop"};
-                hot(rx - 9, y - 3, 19, 19, nullptr, rd.name + " (" + KIND[rd.kind] + ")" + (worked ? " - worked by this city" : " - not worked at the moment") +
-                    (rd.hint.empty() ? "" : ". " + rd.hint));
+                bool idle = !g.resourceTapped(ti % g.W, ti / g.W);
+                if (idle) drawIdleMark(rx + 6, y, 4);
+                hot(rx - 9, y - 3, 19, 19, nullptr, rd.name + " (" + KIND[rd.kind] + ")" + (idle ? " - not in use: send a Gatherer to improve it" : worked ? " - worked by this city" : " - not worked at the moment") +
+                    ". " + rd.hint);
                 rx += 23;
             }
             y += 20;
@@ -1777,13 +1788,13 @@ void GameUI::renderCity() {
         const UnitDef& d = g_units[u];
         if (!g.unitBelongsTo(g.player, (int)u) || !g.hasTech(g.player, d.techId) || g.hasNeeds(g.player, d.needs)) continue;
         rows.push_back({BK_UNIT, (int)u, d.name, "", d.name + ": " + d.desc + " Strength " + std::to_string(d.str) + ". Requires " + needsText(d.needs) +
-                       " inside your borders."});
+                       ": improve a source of it inside your borders."});
     }
     groupEnds.push_back(rows.size());
     for (size_t b = 0; b < g_buildings.size(); b++) {
         const BuildingDef& bd = g_buildings[b];
         if (bd.needs.empty() || c.has[b] || !g.hasTech(g.player, bd.techId) || g.hasNeeds(g.player, bd.needs)) continue;
-        rows.push_back({BK_BUILDING, (int)b, bd.name, "", bd.name + ": requires " + needsText(bd.needs) + " inside your borders."});
+        rows.push_back({BK_BUILDING, (int)b, bd.name, "", bd.name + ": requires " + needsText(bd.needs) + ": improve a source of it inside your borders."});
     }
     groupEnds.push_back(rows.size());
     for (int b : g.availableBuildings(c)) {
@@ -2994,9 +3005,13 @@ const char* GameUI::helpText() {
         "onto a ruin and press Excavate. Orange dots under a ruin are layers you can dig now. Ruins inside your borders also add Production and Science.\n"
         "FALLOUT  Radioactive tiles (yellow symbols) damage units and produce nothing. Fallout fades with time; Radiology lets Gatherers clean it.\n"
         "RESOURCES  Technologies reveal resources on the map: Copper (Digging), Tin (Bronze Working), Horses (Animal Taming), Iron (Smelting), "
-        "Coal (Steam Power), Oil (Combustion), Uranium (Radiology) and Gold Ore (Currency). Strategic resources inside your borders unlock units and "
+        "Coal (Steam Power), Oil (Petrochemistry), Uranium (Radiology) and Gold Ore (Currency). A resource gives nothing until a Gatherer builds the improvement "
+        "it needs, inside your borders: a Farm for Wheat, Rice and Maize; a Plantation for Wild Fruit, Cacao, Spices and Grapes; a Camp for Game, Furs and Honey; "
+        "a Pasture for Horses; Fishing Boats for Fish and Pearls (send the Gatherer out onto the water); a Quarry for Stone; an Oil Well for Oil; and a Mine for "
+        "metals, Coal, Salt, Gems and Uranium. An orange mark shows a resource of yours that lies idle. A city built on a resource uses it at once, and wandering "
+        "bands eat wild food as they find it. If the improvement is destroyed, the resource is lost until it is rebuilt. Strategic resources in use unlock units and "
         "buildings - Copper plus Tin for the Bronze Phalanx, Horses for riders, Iron (or salvaged Scrap Metal) for Iron Blades, Coal for Factories, "
-        "Oil for tanks. Wheat, Rice and Maize are crops: build a Farm on them for extra food. Build Pastures on Horses and Mines on minerals.\n"
+        "Oil for tanks. Farmed crops give extra food.\n"
         "GOLD  Your people only learn the value of money with the Currency technology. From then on cities earn Gold, used to buy items.\n"
         "CITIES  Your first cities are founded by bands; after that, cities train Elder Troops to found more. Click a city to choose what it builds. Cities grow with surplus food and claim land with culture.\n"
         "GREAT PRIMATES  Science, Production, Gold (and trade routes), Culture and battles won build up points towards Great Thinkers, "
@@ -3042,7 +3057,7 @@ const char* GameUI::helpText() {
         "HAPPINESS AND LUXURIES  Each city has a mood. Its first 5 citizens are content with nothing; every citizen beyond that is "
         "unhappy, as are the people of a large empire (1 more in every city per 4 cities beyond the first) and a people weary of war "
         "(fighting and losses build weariness; peace lets it fade). Luxuries make them happy: each kind you have - Honey, Cacao, Spices, "
-        "Grapes, Salt, Pearls, Furs, Gems or Gold Ore, inside your borders or lent to you in a deal - adds 1 happiness in every city, so "
+        "Grapes, Salt, Pearls, Furs, Gems or Gold Ore, improved inside your borders or lent to you in a deal - adds 1 happiness in every city, so "
         "a second source of the same luxury adds nothing: trade it for another. Totems, Shrines, Markets, Temples, Arenas, Hospitals, "
         "Stadiums and Broadcast Towers make their city happier, the Festival Grounds wonder cheers every city, and so do the Mutual Grooming "
         "and Public Festivals traditions and any natural wonder in a city's lands. A city grows only while it has at least 1 happiness to spare. With 3 "

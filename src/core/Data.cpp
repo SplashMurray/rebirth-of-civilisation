@@ -80,6 +80,17 @@ bool isMineral(int r) {
     return r == R_STONE || r == R_IRON || r == R_OIL || r == R_SCRAP || r == R_COPPER || r == R_TIN || r == R_COAL || r == R_URANIUM || r == R_GOLD ||
            r == R_SALT || r == R_GEMS;
 }
+int resourceImp(int r) {
+    switch (r) {
+        case R_FRUIT: case R_CACAO: case R_SPICES: case R_GRAPES: return IMP_PLANTATION;
+        case R_GAME: case R_FURS: case R_HONEY: return IMP_CAMP;
+        case R_FISH: case R_PEARLS: return IMP_BOATS;
+        case R_STONE: return IMP_QUARRY;
+        case R_OIL: return IMP_OILWELL;
+        case R_HORSES: return IMP_PASTURE;
+    }
+    return isCrop(r) ? IMP_FARM : isMineral(r) ? IMP_MINE : IMP_NONE;
+}
 std::string needsText(const std::vector<int>& needs) {
     std::string s;
     for (size_t i = 0; i < needs.size(); i++) s += (i ? (i + 1 == needs.size() ? " and " : ", ") : "") + g_resources[needs[i]].name;
@@ -147,28 +158,28 @@ void initData() {
         {"Wild Fruit", "Fr", 1, 0, 1, "", rgb(240, 200, 40), RK_BONUS, ""},
         {"Fish", "Fi", 2, 0, 1, "", rgb(150, 210, 240), RK_BONUS, ""},
         {"Game", "Gm", 1, 1, 0, "", rgb(160, 100, 60), RK_BONUS, ""},
-        {"Stone", "St", 0, 1, 0, "", rgb(170, 170, 170), RK_BONUS, "Mine: +2 Production"},
-        {"Iron", "Fe", 0, 2, 0, "Smelting", rgb(120, 130, 150), RK_STRATEGIC, "Mine: +2 Production"},
-        {"Horses", "Ho", 1, 1, 0, "Animal Taming", rgb(200, 150, 100), RK_STRATEGIC, "Pasture: +1 Food, +1 Production"},
-        {"Oil", "Oi", 0, 3, 1, "Petrochemistry", rgb(30, 30, 30), RK_STRATEGIC, "Mine: +2 Production"},
-        {"Scrap Metal", "Sm", 0, 1, 1, "Salvaging", rgb(190, 120, 70), RK_STRATEGIC, "Mine: +2 Production. Counts as Iron."},
-        {"Copper", "Cu", 0, 1, 1, "Digging", rgb(204, 112, 60), RK_STRATEGIC, "Mine: +2 Production"},
-        {"Tin", "Sn", 0, 1, 0, "Bronze Working", rgb(176, 186, 196), RK_STRATEGIC, "Mine: +2 Production"},
-        {"Coal", "Co", 0, 2, 0, "Steam Power", rgb(54, 50, 50), RK_STRATEGIC, "Mine: +2 Production"},
-        {"Uranium", "U", 0, 1, 1, "Radiology", rgb(120, 230, 80), RK_STRATEGIC, "Mine: +2 Production"},
-        {"Gold Ore", "Au", 0, 0, 3, "Currency", rgb(250, 214, 60), RK_LUXURY, "Mine: +2 Production"},
-        {"Wheat", "Wh", 1, 0, 0, "", rgb(232, 206, 120), RK_CROP, "Farm: +2 Food"},
-        {"Rice", "Ri", 1, 0, 0, "", rgb(236, 240, 220), RK_CROP, "Farm: +2 Food"},
-        {"Maize", "Mz", 1, 0, 0, "", rgb(248, 190, 40), RK_CROP, "Farm: +2 Food"},
+        {"Stone", "St", 0, 1, 0, "", rgb(170, 170, 170), RK_BONUS, ""},
+        {"Iron", "Fe", 0, 2, 0, "Smelting", rgb(120, 130, 150), RK_STRATEGIC, ""},
+        {"Horses", "Ho", 1, 1, 0, "Animal Taming", rgb(200, 150, 100), RK_STRATEGIC, ""},
+        {"Oil", "Oi", 0, 3, 1, "Petrochemistry", rgb(30, 30, 30), RK_STRATEGIC, ""},
+        {"Scrap Metal", "Sm", 0, 1, 1, "Salvaging", rgb(190, 120, 70), RK_STRATEGIC, ""},
+        {"Copper", "Cu", 0, 1, 1, "Digging", rgb(204, 112, 60), RK_STRATEGIC, ""},
+        {"Tin", "Sn", 0, 1, 0, "Bronze Working", rgb(176, 186, 196), RK_STRATEGIC, ""},
+        {"Coal", "Co", 0, 2, 0, "Steam Power", rgb(54, 50, 50), RK_STRATEGIC, ""},
+        {"Uranium", "U", 0, 1, 1, "Radiology", rgb(120, 230, 80), RK_STRATEGIC, ""},
+        {"Gold Ore", "Au", 0, 0, 3, "Currency", rgb(250, 214, 60), RK_LUXURY, ""},
+        {"Wheat", "Wh", 1, 0, 0, "", rgb(232, 206, 120), RK_CROP, ""},
+        {"Rice", "Ri", 1, 0, 0, "", rgb(236, 240, 220), RK_CROP, ""},
+        {"Maize", "Mz", 1, 0, 0, "", rgb(248, 190, 40), RK_CROP, ""},
         // luxuries: each kind you have makes every city happier
         {"Honey", "Hn", 1, 0, 1, "", rgb(240, 170, 30), RK_LUXURY, ""},
-        {"Cacao", "Ca", 0, 0, 2, "Foraging", rgb(120, 70, 40), RK_LUXURY, "Trading Post: +2 Gold"},
-        {"Spices", "Sp", 1, 0, 1, "Bartering", rgb(220, 90, 40), RK_LUXURY, "Trading Post: +2 Gold"},
-        {"Grapes", "Gp", 1, 0, 1, "Cultivation", rgb(140, 60, 150), RK_LUXURY, "Trading Post: +2 Gold"},
-        {"Salt", "Sa", 1, 0, 1, "Digging", rgb(236, 236, 236), RK_LUXURY, "Mine: +2 Production"},
+        {"Cacao", "Ca", 0, 0, 2, "Foraging", rgb(120, 70, 40), RK_LUXURY, ""},
+        {"Spices", "Sp", 1, 0, 1, "Bartering", rgb(220, 90, 40), RK_LUXURY, ""},
+        {"Grapes", "Gp", 1, 0, 1, "Cultivation", rgb(140, 60, 150), RK_LUXURY, ""},
+        {"Salt", "Sa", 1, 0, 1, "Digging", rgb(236, 236, 236), RK_LUXURY, ""},
         {"Pearls", "Pe", 1, 0, 2, "Rafts", rgb(250, 240, 250), RK_LUXURY, ""},
-        {"Furs", "Fu", 0, 1, 1, "Spearcraft", rgb(170, 120, 80), RK_LUXURY, "Lumber Camp or Trading Post"},
-        {"Gems", "Ge", 0, 0, 3, "Masonry", rgb(90, 220, 210), RK_LUXURY, "Mine: +2 Production"},
+        {"Furs", "Fu", 0, 1, 1, "Spearcraft", rgb(170, 120, 80), RK_LUXURY, ""},
+        {"Gems", "Ge", 0, 0, 3, "Masonry", rgb(90, 220, 210), RK_LUXURY, ""},
     };
 
     // name, tech, Gatherer turns, movement cost (in MP), trade bonus % per road tile
@@ -187,6 +198,11 @@ void initData() {
         {"Lumber Camp", 0, 1, 0, "Woodcraft", 5},
         {"Trading Post", 0, 0, 2, "Currency", 5},
         {"Pasture", 1, 1, 0, "Animal Taming", 4},
+        {"Plantation", 1, 0, 1, "Cultivation", 5},
+        {"Camp", 0, 1, 1, "Spearcraft", 4},
+        {"Fishing Boats", 1, 0, 1, "Rafts", 4},
+        {"Quarry", 0, 2, 0, "Digging", 5},
+        {"Oil Well", 0, 3, 0, "Petrochemistry", 5},
     };
 
     // minor tribes: name, adjective, home, elder, kind, colour
@@ -340,6 +356,13 @@ void initData() {
     }
     for (auto& r : g_resources) r.revealTechId = needTech(r.revealTech);
     for (auto& im : g_improvements) im.techId = needTech(im.tech);
+    for (size_t k = 1; k < g_resources.size(); k++) {
+        const ImprovementDef& im = g_improvements[resourceImp((int)k)];
+        std::string y;
+        auto add = [&](int v, const char* n) { if (v) y += (y.empty() ? "" : ", ") + std::string("+") + std::to_string(v) + " " + n; };
+        add(im.food, "Food"); add(im.prod, "Production"); add(im.gold, "Gold");
+        g_resources[k].hint = im.name + ": " + y + (k == R_SCRAP ? ". Counts as Iron." : "");
+    }
     for (auto& r : g_roads) r.techId = needTech(r.tech);
     for (int i = 0; i < RUIN_TIERS; i++) g_ruinTierTech[i] = needTech(RUIN_TIER_TECH[i]);
 

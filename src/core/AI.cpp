@@ -33,7 +33,7 @@ int Game::aiSiteScore(int c, int x, int y) const {
         Yields y0 = tileYields(c, p.x, p.y);
         int w = (dist(x, y, p.x, p.y) <= 1) ? 3 : 2;
         s += (y0.food * 3 + y0.prod * 2 + y0.gold + y0.sci * 2) * w / 2;
-        if (t.res) s += 2;
+        if (t.res) s += 4;
         if (t.res && g_resources[t.res].kind == RK_LUXURY && resourceVisible(c, p.x, p.y) && !hasResource(c, t.res)) s += 8;  // a new luxury
         if (t.fallout) s -= 2;
         if (t.ruin && warHappened) s += 3;
@@ -1495,9 +1495,8 @@ void Game::aiWorker(Unit& uref) {
     if (canDecon(U()) && at(U().x, U().y).owner == c) { startDecon(U()); return; }
     auto pickImp = [&](const std::vector<int>& opts) {
         const Tile& here = at(U().x, U().y);
-        int r = resourceVisible(c, U().x, U().y) ? (int)here.res : (int)R_NONE;
-        int pref = r == R_HORSES ? IMP_PASTURE : isCrop(r) ? IMP_FARM : isMineral(r) ? IMP_MINE : -1;
-        for (int o : opts) if (o == pref) return o;
+        int pref = resourceImp(here.res);
+        if (resourceVisible(c, U().x, U().y)) for (int o : opts) if (o == pref) return o;
         for (int want : {IMP_MINE, IMP_FARM, IMP_LUMBER, IMP_PASTURE, IMP_TRADEPOST})
             for (int o : opts) if (o == want) return o;
         return opts.empty() ? -1 : opts[0];
@@ -1506,8 +1505,10 @@ void Game::aiWorker(Unit& uref) {
     {
         std::vector<int> opts = buildOptions(U());
         const Tile& t = at(U().x, U().y);
-        if (!opts.empty() && t.imp == IMP_NONE && t.city >= 0) { startBuild(U(), pickImp(opts)); return; }
+        if (!opts.empty() && (t.imp == IMP_NONE || opts[0] == neededImp(c, U().x, U().y)) && t.city >= 0) { startBuild(U(), pickImp(opts)); return; }
     }
+    std::vector<int> noWay;  // places we cannot get to
+    for (int tries = 0; tries < 6; tries++) {
     bestD = 99; tx = -1;
     for (auto& ci : cities) {
         if (!ci.alive || ci.owner != c) continue;
@@ -1517,8 +1518,15 @@ void Game::aiWorker(Unit& uref) {
         for (int wi : cand) {
             int x = wi % W, y = wi / W;
             const Tile& t = at(x, y);
-            if (t.imp != IMP_NONE) continue;
+            int need = neededImp(c, x, y);
+            if (need != IMP_NONE && !hasTech(c, g_improvements[need].techId)) need = IMP_NONE;
+            if (t.imp != IMP_NONE && need == IMP_NONE) continue;
+            if (std::find(noWay.begin(), noWay.end(), wi) != noWay.end()) continue;
             int dd = dist(U().x, U().y, x, y);
+            if (need != IMP_NONE) {  // a resource lying idle comes first, above all one we do not have at all
+                int kind = g_resources[t.res].kind;
+                dd -= (kind == RK_LUXURY || kind == RK_STRATEGIC) && !hasResource(c, t.res) ? 12 : 5;
+            }
             if (dd >= bestD) continue;
             Unit probe = U();
             probe.x = x; probe.y = y;
@@ -1530,6 +1538,10 @@ void Game::aiWorker(Unit& uref) {
             if (taken) continue;
             bestD = dd; tx = x; ty = y;
         }
+    }
+    if (tx < 0 || (tx == U().x && ty == U().y) || !findPath(U(), tx, ty).empty()) break;
+    noWay.push_back(idx(tx, ty));
+    tx = -1;
     }
     if (tx >= 0) {
         if (tx == U().x && ty == U().y) { startBuild(U(), pickImp(buildOptions(U()))); return; }

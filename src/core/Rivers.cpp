@@ -399,7 +399,7 @@ void Game::volcanoTurn() {
             for (auto& p : ring(x, y, 1)) {
                 Tile& t = at(p.x, p.y);
                 if (p.x == x && p.y == y) continue;
-                if (t.imp != IMP_NONE && rng.chance(0.5)) { t.imp = IMP_NONE; wrecked++; }
+                if (t.imp != IMP_NONE && rng.chance(0.5)) { t.imp = IMP_NONE; wrecked++; markResourcesDirty(); }
                 if (t.veg != V_NONE && rng.chance(0.6)) { t.veg = V_NONE; burnt++; }
             }
             for (auto& u : units) {

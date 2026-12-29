@@ -53,8 +53,9 @@ struct ResourceDef {
 };
 bool isCrop(int r);
 bool isMineral(int r);
+int resourceImp(int r);                 // the one improvement that gives access to a resource (IMP_NONE for none)
 
-enum Improvement : uint8_t { IMP_NONE, IMP_FARM, IMP_MINE, IMP_LUMBER, IMP_TRADEPOST, IMP_PASTURE, IMP_COUNT };
+enum Improvement : uint8_t { IMP_NONE, IMP_FARM, IMP_MINE, IMP_LUMBER, IMP_TRADEPOST, IMP_PASTURE, IMP_PLANTATION, IMP_CAMP, IMP_BOATS, IMP_QUARRY, IMP_OILWELL, IMP_COUNT };
 struct ImprovementDef {
     std::string name;
     int food, prod, gold;

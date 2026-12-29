@@ -34,7 +34,7 @@
 * Canals: cities dig them tile by tile, opening short cuts for every ship and making inland cities into ports.
 * Navigable rivers: boats sail up and down them, river cities are inland ports, and waterfalls block the way.
 * Lakes, floodplains, marshes, oases, reefs, volcanoes and eight natural wonders.
-* Resources that appear only once your people understand them, each with its own icon and look on the map.
+* Resources that appear only once your people understand them, each with its own icon and look on the map - and that give nothing until your Gatherers build the right improvement: farms, plantations, camps, pastures, fishing boats, quarries, mines and oil wells.
 * The ruins of humanity, holding layers of scrap, books, machines and data that give up their secrets as your knowledge grows.
 
 ### A people that evolves

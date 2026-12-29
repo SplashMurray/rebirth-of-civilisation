@@ -174,7 +174,7 @@ int Game::resourceCount(int c, int r) const {
             for (int x = 0; x < W; x++) {
                 const Tile& t = at(x, y);
                 if (t.owner < 0 || t.res == R_NONE || t.owner >= (int)civs.size()) continue;
-                if (resourceVisible(t.owner, x, y)) resCache[t.owner][t.res]++;
+                if (resourceVisible(t.owner, x, y) && resourceTapped(x, y)) resCache[t.owner][t.res]++;
             }
         resDirty = false;
     }
@@ -321,7 +321,7 @@ void Game::grantTech(int c, int t, bool announce) {
                         RUIN_TIER_NAME[k] + " from human ruins.";
         for (auto& r : g_resources)
             if (r.revealTechId == t && !r.name.empty())
-                extra += "\n\nYour people can now recognise deposits of " + r.name + (r.kind == RK_STRATEGIC ? " (strategic resource)" : "") + ".";
+                extra += "\n\nYour people can now recognise deposits of " + r.name + (r.kind == RK_STRATEGIC ? " (strategic resource)" : "") + ". To use it, build this on it - " + r.hint + ".";
         if (g_techs[t].name == "Bronze Working")
             extra += "\n\nWith both Copper and Tin inside your borders you can train the Bronze Phalanx.";
         std::string body = g_techs[t].flavor;
@@ -655,6 +655,18 @@ bool Game::resourceVisible(int c, int x, int y) const {
     return c < 0 ? true : hasTech(c, g_resources[t.res].revealTechId);
 }
 
+bool Game::resourceTapped(int x, int y) const {
+    const Tile& t = at(x, y);
+    if (t.res == R_NONE) return false;
+    if (t.imp != IMP_NONE && t.imp == resourceImp(t.res)) return true;
+    if (t.city >= 0 && t.city < (int)cities.size() && cities[t.city].alive && cities[t.city].x == x && cities[t.city].y == y) return true;
+    return t.owner >= 0 && isMinor(t.owner);
+}
+
+int Game::neededImp(int c, int x, int y) const {
+    return resourceVisible(c, x, y) && !resourceTapped(x, y) ? resourceImp(at(x, y).res) : (int)IMP_NONE;
+}
+
 Yields Game::tileYields(int c, int x, int y) const {
     Yields y0;
     const Tile& t = at(x, y);
@@ -685,7 +697,7 @@ Yields Game::tileYields(int c, int x, int y) const {
     }
     const PrimateDef* pd = c >= 0 ? primate(c) : nullptr;
     if (pd && pd->snowMonkey && (t.terrain == T_TUNDRA || t.terrain == T_SNOW)) { y0.food++; y0.prod++; }
-    if (resourceVisible(c, x, y)) {
+    if (resourceVisible(c, x, y) && (c < 0 || resourceTapped(x, y))) {  // a resource gives nothing until it is improved (c < 0: what the land could give)
         const ResourceDef& r = g_resources[t.res];
         y0.food += r.food; y0.prod += r.prod; y0.gold += r.gold;
     }
@@ -695,7 +707,7 @@ Yields Game::tileYields(int c, int x, int y) const {
         if (c >= 0 && t.imp == IMP_FARM && hasTech(c, ID.tChemistry)) y0.food++;
         if (t.imp == IMP_FARM && isCrop(t.res)) y0.food++;  // farmed wheat, rice and maize
         if (t.imp == IMP_FARM && t.feature == F_FLOODPLAIN) y0.food++;  // irrigated by the floods
-        if (c >= 0 && t.imp == IMP_MINE && hasTech(c, ID.tIndustrial)) y0.prod++;
+        if (c >= 0 && (t.imp == IMP_MINE || t.imp == IMP_QUARRY) && hasTech(c, ID.tIndustrial)) y0.prod++;
     }
     if (t.ruin != RUIN_NONE && warHappened && c >= 0) {
         if (hasTech(c, ID.tSalvaging)) y0.prod += 1;
@@ -1889,8 +1901,15 @@ std::vector<int> Game::buildOptions(const Unit& u) const {
     std::vector<int> out;
     if (g_units[u.type].cls != UnitClass::Worker) return out;
     const Tile& t = at(u.x, u.y);
-    if (isWater(u.x, u.y) || t.mountain || t.site >= 0 || t.owner != u.owner || cityAt(u.x, u.y)) return out;
+    if (t.mountain || t.site >= 0 || t.owner != u.owner || cityAt(u.x, u.y)) return out;
     if (t.fallout >= 2 || t.feature == F_WONDER || t.feature == F_OASIS) return out;
+    // a known resource takes the one improvement that suits it, whatever grows there
+    int want = resourceVisible(u.owner, u.x, u.y) ? resourceImp(t.res) : (int)IMP_NONE;
+    if (want != IMP_NONE && hasTech(u.owner, g_improvements[want].techId)) {
+        if (t.imp != want) out.push_back(want);
+        return out;
+    }
+    if (isWater(u.x, u.y)) return out;
     for (int im = 1; im < IMP_COUNT; im++) {
         if (t.imp == im || !hasTech(u.owner, g_improvements[im].techId)) continue;
         bool ok = false;

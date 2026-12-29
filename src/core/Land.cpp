@@ -61,7 +61,7 @@ double Game::tileWorth(int c, int i) const {
     if (t.feature == F_WONDER) w += 100;
     if (resourceVisible(c, x, y) && t.res != R_SCRAP) {
         const ResourceDef& rd = g_resources[t.res];
-        int others = resourceCount(c, t.res) - (t.owner == c ? 1 : 0);
+        int others = resourceCount(c, t.res) - (t.owner == c && resourceTapped(x, y) ? 1 : 0);
         if (rd.kind == RK_STRATEGIC) {
             bool useful = false;
             for (auto& u : g_units) for (int need : u.needs) if (need == t.res && hasTech(c, u.techId)) useful = true;

@@ -33,6 +33,7 @@ int Game::forageFood(int c, int x, int y) const {
     if (t.owner >= 0 && t.owner != c) return 0;     // someone else's land
     if (!warHappened && t.site >= 0) return 0;      // the humans are still there
     int f = tileYields(c, x, y).food;
+    if (resourceVisible(c, x, y) && !resourceTapped(x, y) && t.fallout < 2) f += g_resources[t.res].food;  // wanderers take the wild food as they find it
     if (!isWater(x, y) && t.fallout < 2) f += 1;  // roots, insects, small game: wild land feeds a band better than a farmer
     if (t.veg == V_FOREST || t.veg == V_JUNGLE) f += 1 + (hasTech(c, ID.tForaging) ? 1 : 0);  // fruit, nuts, honey
     return std::max(0, f - (int)t.foraged);

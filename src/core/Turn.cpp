@@ -494,9 +494,10 @@ void Game::processUnitsEndOfTurn(int c) {
                     }
                 } else if (u.order == ORD_BUILD) {
                     t.imp = (uint8_t)u.buildImp;
-                    if (t.imp == IMP_FARM && t.veg == V_JUNGLE) t.veg = V_NONE;
-                    if (t.imp == IMP_FARM && t.feature == F_MARSH) t.feature = F_NONE;  // drained
-                    notify(c, g_improvements[u.buildImp].name + " completed.", u.x, u.y);
+                    markResourcesDirty();
+                    if (t.imp == IMP_FARM) t.veg = V_NONE;
+                    if ((t.imp == IMP_FARM || t.imp == IMP_MINE) && t.feature == F_MARSH) t.feature = F_NONE;  // drained
+                    notify(c, g_improvements[u.buildImp].name + " completed." + (resourceVisible(c, u.x, u.y) && resourceTapped(u.x, u.y) ? " We can now use the " + g_resources[t.res].name + " there." : std::string()), u.x, u.y);
                 } else {
                     if (t.fallout > 0) t.fallout--;
                     civs[c].falloutCleaned++;
@@ -657,6 +658,7 @@ void Game::triggerNuclearWar() {
             if (d <= 1 && !isWater(p.x, p.y) && !t.mountain) {
                 if (t.veg != V_NONE && rng.chance(0.8)) t.veg = V_NONE;
                 t.imp = IMP_NONE;
+                markResourcesDirty();
             }
         }
         if (s.type == RUIN_CITY)

@@ -244,6 +244,7 @@ void GameUI::drawTile(int x, int y, int sx, int sy, bool visible) {
             cv->fillCircle(PX(4), PY(4), 3, rgb(14, 14, 16));
             cv->fillCircle(PX(4), PY(4), 2, g_resources[t.res].color);
         }
+        if (hs >= 16 && t.owner == g.player && !g.resourceTapped(x, y)) drawIdleMark(PX(4) + std::max(8, u * 28 / 100) * 3 / 4, PY(4) - std::max(8, u * 28 / 100) * 3 / 4, std::max(4, u / 9));
     }
     if (t.fallout > 0 && hs >= 16) drawTrefoil(PX(3), PY(-4), std::max(4, u / 6 + t.fallout));
 }

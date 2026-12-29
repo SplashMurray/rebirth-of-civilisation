@@ -355,6 +355,7 @@ private:
     void drawFloodplain(int x, int y, int sx, int sy);
     void drawMarsh(int x, int y, int sx, int sy);
     void drawImprovement(int x, int y, int sx, int sy);
+    void drawIdleMark(int x, int y, int r);  // on a resource nobody has improved yet
     void drawVolcanoCone(int sx, int sy, bool great);
     void drawNatural(int x, int y, int sx, int sy);
     void drawNaturalLabels(int y0, int y1);

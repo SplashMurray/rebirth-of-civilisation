@@ -95,7 +95,7 @@ void GameUI::combatSound(const CombatFx& c) {
 }
 
 void GameUI::buildSound(int imp) {
-    sfx(imp == IMP_FARM || imp == IMP_PASTURE ? Sfx::Hoe : imp == IMP_MINE || imp == IMP_ROAD ? Sfx::Dig : Sfx::Wood, 0.7f);
+    sfx(imp == IMP_FARM || imp == IMP_PASTURE || imp == IMP_PLANTATION ? Sfx::Hoe : imp == IMP_MINE || imp == IMP_ROAD || imp == IMP_QUARRY || imp == IMP_OILWELL ? Sfx::Dig : Sfx::Wood, 0.7f);
 }
 
 // Called every tick: turn game events into sounds, choose the music, mix the ambience.

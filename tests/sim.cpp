@@ -101,7 +101,7 @@ static void landTests() {
         if (g.at(p.x, p.y).owner < 0) g.claimTile(g.cities[p.x < x ? ca : cb], p.x, p.y);
     int mine = g.idx(x - 1, y), gate = g.idx(x - 2, y), far = g.idx(x - 4, y);
     g.at(x - 1, y).res = R_COPPER;
-    g.at(x - 1, y).imp = 0;
+    g.at(x - 1, y).imp = IMP_MINE;
     for (int c : {a, b}) g.civs[c].techs[g_resources[R_COPPER].revealTechId < 0 ? 0 : g_resources[R_COPPER].revealTechId] = 1;
     g.markResourcesDirty();
     std::string why;
@@ -327,6 +327,75 @@ static void riverTests() {
     std::printf("river tests: %d river courses sailed\n", tested);
 }
 
+// Resources give nothing until a Gatherer builds the one improvement that suits them.
+static void resourceTests() {
+    Game g;
+    GameSettings s;
+    s.seed = 31;
+    s.mapSize = 1;
+    s.allAI = true;
+    g.newGame(s);
+    g.units.clear();
+    g.warHappened = true;  // scrap metal is what the humans left
+    const int c = FIRST_PRIMATE_CIV, X = 30, Y = g.H / 2;
+    for (int y = Y - 4; y <= Y + 4; y++) for (int x = X - 4; x <= X + 4; x++) { g.at(x, y) = Tile(); g.at(x, y).terrain = T_GRASS; }
+    int id = g.foundCity(c, X, Y);
+    for (auto& p : g.ring(X, Y, 3)) g.claimTile(g.cities[id], p.x, p.y);
+    for (auto& t : g.civs[c].techs) t = 1;
+    int x = X + 2, y = Y;
+    for (int r = 1; r < R_COUNT; r++) {
+        const ResourceDef& rd = g_resources[r];
+        int im = resourceImp(r);
+        CHECK(im != IMP_NONE && !rd.hint.empty(), "%s has no improvement", rd.name.c_str());
+        Tile& t = g.at(x, y);
+        t = Tile();
+        bool sea = im == IMP_BOATS;
+        t.terrain = sea ? T_COAST : T_GRASS;
+        if (r == R_FURS || r == R_COAL) t.veg = V_FOREST;  // the improvement goes there whatever grows on it
+        if (r == R_CACAO) t.veg = V_JUNGLE;
+        g.claimTile(g.cities[id], x, y);
+        g.markResourcesDirty();
+        int had = g.resourceCount(c, r);
+        Yields bare = g.tileYields(c, x, y);
+        t.res = (uint8_t)r;
+        g.markResourcesDirty();
+        Yields idle = g.tileYields(c, x, y);
+        CHECK(g.resourceCount(c, r) == had, "%s counts before it is improved", rd.name.c_str());
+        CHECK(idle.food == bare.food && idle.prod == bare.prod && idle.gold == bare.gold, "%s yields before it is improved", rd.name.c_str());
+        CHECK(g.neededImp(c, x, y) == im, "%s needs the wrong thing", rd.name.c_str());
+        g.units.clear();
+        g.spawnUnit(c, ID.uGatherer, x, y);
+        std::vector<int> o = g.buildOptions(g.units.back());
+        CHECK(o.size() == 1 && o[0] == im, "a Gatherer on %s should build only a %s", rd.name.c_str(), g_improvements[im].name.c_str());
+        t.imp = (uint8_t)im;
+        g.markResourcesDirty();
+        CHECK(g.resourceCount(c, r) == had + 1 && g.hasResource(c, r), "%s is improved but not in use", rd.name.c_str());
+        Yields used = g.tileYields(c, x, y);
+        CHECK(used.food + used.prod + used.gold > idle.food + idle.prod + idle.gold, "%s adds nothing", rd.name.c_str());
+        CHECK(g.buildOptions(g.units.back()).empty(), "nothing more to build on %s", rd.name.c_str());
+        t.imp = im == IMP_MINE ? IMP_FARM : IMP_MINE;  // the wrong one will not do
+        g.markResourcesDirty();
+        CHECK(g.resourceCount(c, r) == had, "%s in use with the wrong improvement", rd.name.c_str());
+    }
+    // the work itself, on the water; and a city uses what it stands on
+    Tile& f = g.at(x, y);
+    f = Tile();
+    f.terrain = T_COAST;
+    f.res = R_PEARLS;
+    g.claimTile(g.cities[id], x, y);
+    g.units.clear();
+    g.spawnUnit(c, ID.uGatherer, x, y);
+    int before = g.resourceCount(c, R_PEARLS);
+    g.startBuild(g.units.back(), IMP_BOATS);
+    for (int k = 0; k < 8 && g.units[0].order == ORD_BUILD; k++) g.processUnitsEndOfTurn(c);
+    CHECK(f.imp == IMP_BOATS && g.resourceCount(c, R_PEARLS) == before + 1, "fishing boats were not built");
+    before = g.resourceCount(c, R_IRON);
+    g.at(X, Y).res = R_IRON;
+    g.markResourcesDirty();
+    CHECK(g.resourceCount(c, R_IRON) == before + 1, "a city should use the resource under it");
+    std::printf("resource tests: %d resources\n", R_COUNT - 1);
+}
+
 // A city digs across an isthmus, one tile at a time, and ocean ships sail through.
 static void canalTests() {
     Game g;
@@ -429,6 +498,7 @@ int main(int argc, char** argv) {
     initData();
     riverTests();
     canalTests();
+    resourceTests();
     councilTests();
     landTests();
     storesTests();

@@ -171,7 +171,8 @@ GameUI::TutInfo GameUI::tutorialInfo() {
         case TS_GATHERER: {
             t.title = "Improving the land";
             t.text = "Gatherers build farms, mines, lumber camps, pastures and trading posts on the tiles your cities work, and roads between "
-                     "your cities. Select a Gatherer on a tile in your borders to see what it can build there.";
+                     "your cities. Resources give nothing until they are improved: an orange mark shows the ones lying idle. Select a Gatherer on a tile "
+                     "in your borders to see what it can build there.";
             t.canNext = true;
             t.done = false;
             for (auto& u : g.units) if (u.alive && u.owner == g.player && g_units[u.type].cls == UnitClass::Worker) t.done = true;

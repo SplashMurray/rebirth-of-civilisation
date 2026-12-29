@@ -111,6 +111,25 @@ std::vector<GameUI::Advice> GameUI::gatherAdvice() {
     }
     if (me.palaceFavours > 0)
         add(0, 78, "Our people wish to honour you with an addition to your palace.", [this] { overlay = OV_PALACE; palacePart = -1; }, "Palace");
+    if (workers > 0) {  // a resource in our lands that nobody uses: the dearest to us first
+        int bestI = -1, bestV = 0;
+        for (int i = 0; i < (int)g.tiles.size(); i++) {
+            const Tile& t = g.tiles[i];
+            if (t.owner != p || t.city < 0 || t.res == R_NONE || t.fallout >= 2) continue;
+            int need = g.neededImp(p, i % g.W, i / g.W);
+            if (need == IMP_NONE || !g.hasTech(p, g_improvements[need].techId)) continue;
+            bool busy = false;
+            for (auto& u : g.units) if (u.alive && u.owner == p && g_units[u.type].cls == UnitClass::Worker && ((u.x == i % g.W && u.y == i / g.W) || (u.order == ORD_GOTO && u.gx == i % g.W && u.gy == i / g.W))) busy = true;
+            if (busy) continue;
+            int k = g_resources[t.res].kind, v = k == RK_STRATEGIC || k == RK_LUXURY ? (g.hasResource(p, t.res) ? 30 : 64) : 26;
+            if (v > bestV) { bestV = v; bestI = i; }
+        }
+        if (bestI >= 0) {
+            const Tile& t = g.tiles[bestI];
+            add(0, bestV, "The " + g_resources[t.res].name + " near " + g.cities[t.city].name + " lies idle. A Gatherer must build this there before we can use it: " + g_improvements[resourceImp(t.res)].name + ".",
+                [this, bestI] { overlay = OV_NONE; centerOn(bestI % game->W, bestI / game->W); }, "Show me");
+        }
+    }
     if (!mine.empty() && workers == 0) add(0, 60, "We have no Gatherers. Train one to farm, mine and build roads.", showCity(mine[0]->id), "Open city");
     if (!mine.empty() && elders == 0 && (int)mine.size() < 4 + g.settings.mapSize * 2 && g.turn > 0) {
         bool building = false, can = false;

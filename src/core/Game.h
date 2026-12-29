@@ -630,6 +630,8 @@ public:
     // ---- tiles & cities
     Yields tileYields(int c, int x, int y) const;
     bool resourceVisible(int c, int x, int y) const;
+    bool resourceTapped(int x, int y) const;   // is the tile's resource in use: improved as it needs, or under a city (tribes live off the land)
+    int neededImp(int c, int x, int y) const;  // the improvement that would open this tile's known resource to c (IMP_NONE: nothing to do)
     void computeCity(City& city);
     int growthThreshold(int pop) const;
     int cityStrength(const City& city) const;

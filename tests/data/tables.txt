@@ -94,6 +94,11 @@ Mine
 Lumber Camp
 Trading Post
 Pasture
+Plantation
+Camp
+Fishing Boats
+Quarry
+Oil Well
 [naturals]
 Thundering Falls
 Elder Baobab

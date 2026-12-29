@@ -16,7 +16,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 46;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY; 44: Unit.lon*, Civ.circledTurn, firstCircled; 45: Radiology moved to the Industrial era; 46: Tile.canal
+const int SAVE_VERSION = 47;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY; 44: Unit.lon*, Civ.circledTurn, firstCircled; 45: Radiology moved to the Industrial era; 46: Tile.canal; 47: resources need their improvement (five new ones)
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -344,6 +344,23 @@ void Game::fixupAfterLoad(int version) {
         cv.policies.resize(g_policies.size(), 0);
         cv.traits.resize(g_traits.size(), 0);
         if (cv.palace.size() != PAL_COUNT) cv.palace.resize(PAL_COUNT, 0);
+    }
+    if (version < 47) {  // resources used to need nothing: give everyone the improvements they would have built
+        for (int i = 0; i < (int)tiles.size(); i++) {
+            Tile& t = tiles[i];
+            if (t.owner < FIRST_PRIMATE_CIV || t.owner >= (int)civs.size() || t.city < 0 || t.fallout >= 2 || t.mountain || t.site >= 0) continue;
+            int want = neededImp(t.owner, i % W, i / W);
+            if (want == IMP_NONE || !hasTech(t.owner, g_improvements[want].techId)) continue;
+            t.imp = (uint8_t)want;
+            if (want == IMP_FARM) t.veg = V_NONE;
+            if ((want == IMP_FARM || want == IMP_MINE) && t.feature == F_MARSH) t.feature = F_NONE;
+        }
+        for (auto& u : units) {  // work begun on something else there stops
+            if (!u.alive || u.order != ORD_BUILD || u.buildImp == IMP_ROAD) continue;
+            std::vector<int> o = buildOptions(u);
+            if (std::find(o.begin(), o.end(), u.buildImp) == o.end()) u.order = ORD_NONE;
+        }
+        markResourcesDirty();
     }
     if (version < 45) {  // Radiology moved from Reclamation to the end of the Industrial era: those who knew it early get another discovery for it
         int elec = techIndex("Electricity");

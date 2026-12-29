@@ -472,6 +472,14 @@ void GameUI::drawMarsh(int x, int y, int sx, int sy) {
 }
 
 // ------------------------------------------------------------ improvements: what the people made of the land
+void GameUI::drawIdleMark(int x, int y, int r) {
+    cv->fillCircle(x, y, r + 1, rgb(40, 22, 8));
+    cv->fillCircle(x, y, r, rgb(255, 150, 50));
+    int w = std::max(1, r / 3);
+    cv->line(x, y - r * 6 / 10, x, y + r / 8, rgb(40, 22, 8), w);
+    cv->fillRect(x - w / 2, y + r * 4 / 10, w, w, rgb(40, 22, 8));
+}
+
 void GameUI::drawImprovement(int x, int y, int sx, int sy) {
     Game& g = *game;
     const Tile& t = g.at(x, y);
@@ -596,6 +604,107 @@ void GameUI::drawImprovement(int x, int y, int sx, int sy) {
                 cv->fillRect(bx - bs, by - bs, bs * 2, bs * 2, rgb(150, 106, 58));
                 cv->rect(bx - bs, by - bs, bs * 2, bs * 2, rgb(90, 60, 30), 1);
             }
+            break;
+        }
+        case IMP_PLANTATION: {  // rows of round bushes heavy with fruit, a path and a drying hut
+            int bed[8] = {TX(-0.66), TY(0.16), TX(0.06), TY(-0.24), TX(0.66), TY(0.12), TX(-0.04), TY(0.54)};
+            cv->fillPolyA(bed, 4, rgb(136, 98, 58), 190);
+            cv->polylineA(bed, 4, rgb(94, 66, 38), lw, 220, true);
+            Color fruit = t.res != R_NONE ? g_resources[t.res].color : rgb(240, 200, 40);
+            for (int row = 0; row < 3; row++)
+                for (int k = 0; k < 4; k++) {
+                    double f = -0.36 + k * 0.24, s2 = row * 0.2;
+                    int bx = TX(f + s2 * 0.62 - 0.08), by = TY(0.12 - f * 0.45 + s2 * 0.9 - 0.12), br = std::max(2, hs / 11);
+                    cv->fillEllipseA(bx + br / 3, by + br * 2 / 3, br, br / 2, rgb(0, 0, 0), 70);
+                    cv->fillCircle(bx, by, br, rgb(52, 116, 46));
+                    cv->fillCircle(bx - br / 4, by - br / 4, br * 2 / 3, rgb(86, 158, 66));
+                    if (hs >= 24) { cv->fillCircle(bx + br / 3, by, std::max(1, br / 4), fruit); cv->fillCircle(bx - br / 2, by + br / 4, std::max(1, br / 4), fruit); }
+                }
+            break;
+        }
+        case IMP_CAMP: {  // two hide tents, a fire and a drying rack
+            for (int k = 0; k < 2; k++) {
+                int bx = TX(k ? 0.24 : -0.3), by = TY(k ? 0.34 : 0.22), hw = (int)(u * (k ? 0.19 : 0.23)), hh = (int)(u * (k ? 0.3 : 0.38));
+                cv->fillEllipseA(bx + hw / 4, by, hw * 5 / 4, hw / 3, rgb(0, 0, 0), 80);
+                int lit[6] = {bx - hw, by, bx, by - hh, bx + hw / 4, by + hw / 5}, dark[6] = {bx, by - hh, bx + hw, by, bx + hw / 4, by + hw / 5};
+                cv->fillPoly(lit, 3, rgb(206, 170, 118));
+                cv->fillPoly(dark, 3, rgb(142, 106, 68));
+                int door[6] = {bx - hw / 2, by + hw / 12, bx - hw / 5, by - hh / 2, bx - hw / 12, by + hw / 8};
+                cv->fillPoly(door, 3, rgb(58, 38, 24));
+                cv->line(bx, by - hh, bx - hw / 5, by - hh - hh / 5, rgb(96, 66, 38), lw);
+                cv->line(bx, by - hh, bx + hw / 5, by - hh - hh / 5, rgb(96, 66, 38), lw);
+            }
+            int fx = TX(-0.02), fy = TY(0.52), fr = std::max(2, hs / 12);
+            cv->glowEllipse(fx, fy, fr * 3, fr * 2, rgb(255, 170, 60), 110);
+            cv->line(fx - fr, fy + fr / 3, fx + fr, fy, rgb(90, 58, 32), std::max(1, fr / 2));
+            cv->line(fx - fr, fy, fx + fr, fy + fr / 3, rgb(110, 72, 40), std::max(1, fr / 2));
+            int fl[6] = {fx - fr / 2, fy, fx, fy - fr * 7 / 4, fx + fr / 2, fy}, fi[6] = {fx - fr / 4, fy, fx, fy - fr, fx + fr / 4, fy};
+            cv->fillPoly(fl, 3, rgb(244, 130, 36));
+            cv->fillPoly(fi, 3, rgb(255, 226, 120));
+            break;
+        }
+        case IMP_BOATS: {  // two small boats, one with a sail, and a net on its floats
+            for (int k = 0; k < 6; k++) {
+                double a = 3.14159 * (0.05 + k * 0.18);
+                cv->fillCircle(TX(0.16 + std::cos(a) * 0.42), TY(0.24 + std::sin(a) * 0.3), std::max(1, hs / 26), rgb(238, 214, 130));
+                if (k) {
+                    double b = 3.14159 * (0.05 + (k - 1) * 0.18);
+                    cv->lineA(TX(0.16 + std::cos(a) * 0.42), TY(0.24 + std::sin(a) * 0.3), TX(0.16 + std::cos(b) * 0.42), TY(0.24 + std::sin(b) * 0.3), rgb(230, 224, 200), 1, 170);
+                }
+            }
+            for (int k = 0; k < 2; k++) {
+                int bx = TX(k ? 0.26 : -0.34), by = TY(k ? 0.12 : 0.06), hl = (int)(u * (k ? 0.17 : 0.22)), hd = std::max(2, (int)(u * 0.08));
+                cv->fillEllipseA(bx, by + hd, hl * 5 / 4, hd * 2 / 3, rgb(226, 244, 250), 110);
+                int hull[8] = {bx - hl, by - hd / 3, bx + hl, by - hd / 3, bx + hl * 2 / 3, by + hd, bx - hl * 2 / 3, by + hd};
+                cv->fillPoly(hull, 4, rgb(128, 82, 44));
+                cv->line(bx - hl, by - hd / 3, bx + hl, by - hd / 3, rgb(196, 146, 88), lw);
+                int mast = (int)(u * (k ? 0.2 : 0.42));
+                if (k) { cv->line(bx, by - hd / 3, bx + hl, by - mast, rgb(150, 110, 64), lw); continue; }
+                cv->line(bx, by - hd / 3, bx, by - mast, rgb(96, 64, 36), lw);
+                int sail[6] = {bx + lw, by - mast, bx + lw, by - hd, bx + hl * 9 / 10, by - hd};
+                cv->fillPoly(sail, 3, rgb(240, 230, 204));
+            }
+            break;
+        }
+        case IMP_QUARRY: {  // stepped cuts into pale rock, dressed blocks and a hoist
+            for (int k = 0; k < 3; k++) {
+                double w = 0.6 - k * 0.17, dy = 0.18 + k * 0.07, hh = 0.3 - k * 0.09;
+                int p[8] = {TX(-0.12 - w), TY(dy), TX(-0.12), TY(dy - hh), TX(-0.12 + w), TY(dy), TX(-0.12), TY(dy + hh)};
+                cv->fillPoly(p, 4, k == 0 ? rgb(196, 190, 176) : k == 1 ? rgb(158, 150, 136) : rgb(112, 104, 94));
+                cv->polylineA(p, 4, rgb(86, 80, 72), 1, 180, true);
+            }
+            for (int k = 0; k < 3; k++) {
+                int b = std::max(2, (int)(u * 0.08)), bx = TX(0.42 + (k == 1 ? 0.17 : 0)) + (k == 2 ? b : 0), by = TY(0.42) - (k == 2 ? b * 2 : 0);
+                cv->fillRect(bx - b, by - b, b * 2, b * 2, rgb(214, 208, 194));
+                cv->fillRect(bx - b, by - b, b * 2, std::max(1, b / 2), rgb(238, 234, 222));
+                cv->rect(bx - b, by - b, b * 2, b * 2, rgb(110, 104, 94), 1);
+            }
+            int bx = TX(0.18), by = TY(0.22), top = TY(-0.36), arm = TX(-0.2);
+            cv->line(bx, by, bx, top, rgb(112, 76, 42), std::max(2, hs / 16));
+            cv->line(bx, top, arm, TY(-0.26), rgb(140, 98, 56), std::max(1, hs / 20));
+            cv->line(arm, TY(-0.26), arm, TY(0.08), rgb(60, 50, 40), 1);
+            break;
+        }
+        case IMP_OILWELL: {  // a lattice derrick, a pump and a dark pool
+            cv->fillEllipseA(TX(0.24), TY(0.46), (int)(u * 0.26), (int)(u * 0.1), rgb(16, 14, 18), 230);
+            cv->fillEllipseA(TX(0.18), TY(0.44), (int)(u * 0.09), (int)(u * 0.03), rgb(90, 96, 120), 150);
+            int bx = TX(-0.2), by = TY(0.36), hw = (int)(u * 0.2), tw = std::max(1, (int)(u * 0.045)), hh = (int)(u * 0.86);
+            cv->fillEllipseA(bx + hw / 3, by, hw * 3 / 2, hw / 3, rgb(0, 0, 0), 80);
+            Color steel = rgb(92, 84, 78), light = rgb(150, 138, 124);
+            cv->line(bx - hw, by, bx - tw, by - hh, light, std::max(1, hs / 22));
+            cv->line(bx + hw, by, bx + tw, by - hh, steel, std::max(1, hs / 22));
+            for (int k = 0; k < 4; k++) {
+                int y0 = by - hh * k / 4, y1 = by - hh * (k + 1) / 4, w0 = hw + (tw - hw) * k / 4, w1 = hw + (tw - hw) * (k + 1) / 4;
+                cv->line(bx - w0, y0, bx + w0, y0, steel, 1);
+                cv->line(bx - w0, y0, bx + w1, y1, steel, 1);
+                cv->line(bx + w0, y0, bx - w1, y1, steel, 1);
+            }
+            cv->fillRect(bx - tw * 2, by - hh - tw, tw * 4, std::max(2, tw), rgb(176, 60, 44));
+            int px = TX(0.34), py = TY(0.24), s = (int)(u * 0.16);
+            cv->line(px - s / 2, py, px, py - s, steel, lw);
+            cv->line(px + s / 2, py, px, py - s, steel, lw);
+            cv->line(px - s, py - s * 2 / 3, px + s, py - s * 4 / 3, rgb(176, 60, 44), std::max(2, hs / 18));
+            cv->fillCircle(px + s, py - s * 4 / 3, std::max(2, s / 4), rgb(176, 60, 44));
             break;
         }
         default: break;

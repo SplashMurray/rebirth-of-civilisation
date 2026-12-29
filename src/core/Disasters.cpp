@@ -120,7 +120,7 @@ bool Game::triggerDisaster(int c, int type) {
                 if (t.veg == V_NONE || isWater(p.x, p.y)) continue;
                 if (!(p.x == o.x && p.y == o.y) && !rng.chance(0.65)) continue;
                 t.veg = V_NONE;
-                if (t.imp == IMP_LUMBER) t.imp = IMP_NONE;
+                if (t.imp == IMP_LUMBER || t.imp == IMP_PLANTATION || t.imp == IMP_CAMP) { t.imp = IMP_NONE; markResourcesDirty(); }  // burnt
                 burned++;
                 for (auto& u : units) if (u.alive && u.x == p.x && u.y == p.y) hurt(u, 25);
             }
@@ -179,7 +179,7 @@ bool Game::triggerDisaster(int c, int type) {
             int lost = 0;
             for (auto& p : ring(ci.x, ci.y, 1)) {
                 Tile& t = at(p.x, p.y);
-                if (t.imp != IMP_NONE && rng.chance(0.5)) { t.imp = IMP_NONE; lost++; }
+                if (t.imp != IMP_NONE && rng.chance(0.5)) { t.imp = IMP_NONE; lost++; markResourcesDirty(); }
             }
             fx = ci.x; fy = ci.y;
             title = "Flood";
@@ -238,7 +238,7 @@ bool Game::triggerDisaster(int c, int type) {
             int lost = 0;
             for (auto& p : ring(ci.x, ci.y, 1)) {
                 Tile& t = at(p.x, p.y);
-                if (t.imp != IMP_NONE && rng.chance(0.4)) { t.imp = IMP_NONE; lost++; }
+                if (t.imp != IMP_NONE && rng.chance(0.4)) { t.imp = IMP_NONE; lost++; markResourcesDirty(); }
             }
             fx = ci.x; fy = ci.y;
             title = "Earthquake";
