@@ -966,7 +966,7 @@ void GameUI::renderTileInfo() {
             std::string gives;
             auto add = [&](int v, const char* n) { if (v) gives += (gives.empty() ? " It adds " : ", ") + std::string("+") + std::to_string(v) + " " + n; };
             add(rd.food, "food"); add(rd.prod, "production"); add(rd.gold, "gold");
-            lines.push_back({(t.owner == g.player ? "Not in use: needs " : "To use it: needs ") + (need == IMP_BOATS ? "" : need == IMP_OILWELL ? "an " : "a ") + im.name + (g.hasTech(g.player, im.techId) ? "" : " (" + im.tech + ")") + "." + gives,
+            lines.push_back({std::string(t.owner == g.player ? "Not in use: needs " : "To use it: needs ") + (need == IMP_BOATS ? "" : need == IMP_OILWELL ? "an " : "a ") + im.name + (g.hasTech(g.player, im.techId) ? "" : " (" + im.tech + ")") + "." + gives,
                              rgb(255, 160, 90)});
         }
         if (rd.kind == RK_LUXURY)
