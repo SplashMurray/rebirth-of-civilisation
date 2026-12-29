@@ -361,6 +361,12 @@ static void canalTests() {
     CHECK(g.canBuild(ci, BK_CANAL, at(20)) && g.canalCost(at(20)) > g.canalCost(at(21)), "hills with Steam Power, at more cost");
     techs[ID.tSteam] = 0;
     g.at(20, y).hills = false;
+    techs[ID.tCurrency] = 1;
+    Yields before = g.tileYields(c, 20, y);
+    g.at(20, y).canal = 1;
+    Yields after = g.tileYields(c, 20, y);
+    g.at(20, y).canal = 0;
+    CHECK(after.prod == before.prod + 1 && after.gold == before.gold + 1 && after.food == before.food, "a canal gives +1 production and +1 gold");
     g.at(21, y).veg = V_FOREST;
     int caravel = unitIndex("Caravel"), warband = unitIndex("Warband");
     g.spawnUnit(c, caravel, 19, y);

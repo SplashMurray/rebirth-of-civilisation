@@ -944,7 +944,7 @@ void GameUI::renderTileInfo() {
         if (g.isFalls(hoverX, hoverY)) rv = "Waterfall: boats cannot pass";
         lines.push_back({rv, rgb(130, 190, 240)});
     }
-    if (t.canal) lines.push_back({"Canal: ships of every kind can sail through; +1 gold", rgb(130, 190, 240)});
+    if (t.canal) lines.push_back({"Canal: ships of every kind can sail through; +1 production, +1 gold", rgb(130, 190, 240)});
     if (t.feature == F_WONDER && t.natural >= 0) lines.push_back({"Natural wonder: " + g_naturals[t.natural].desc, rgb(240, 214, 140)});
     else if (t.feature != F_NONE && !g_features[t.feature].desc.empty()) lines.push_back({g_features[t.feature].desc, rgb(170, 200, 150)});
     if (!g.isWater(hoverX, hoverY) && !t.mountain && g.freshWater(hoverX, hoverY) && g.canFoundAt(g.player, hoverX, hoverY))
@@ -1760,7 +1760,7 @@ void GameUI::renderCity() {
         int cheap = digs[0];
         for (int d : digs) if (g.canalCost(d) < g.canalCost(cheap)) cheap = d;
         rows.push_back({BK_CANAL, cheap, "Build Canal...", "", "Build Canal: choose a tile within 3 of the city to dig. Every kind of ship can sail through a canal, warships and "
-                        "transports too. It joins the sea, lakes, rivers, other canals and cities beside it, and makes an inland city a port. One tile at a time: +1 gold on each."});
+                        "transports too. It joins the sea, lakes, rivers, other canals and cities beside it, and makes an inland city a port. One tile at a time: +1 production and +1 gold on each."});
     }
     std::vector<size_t> groupEnds{rows.size()};
     for (int u : g.availableUnits(g.player)) {
@@ -2877,7 +2877,7 @@ const char* GameUI::helpText() {
         "Cities count as roads. Roads serve everyone - including invaders.\n"
         "CANALS  From Mechanics on, a city can dig a canal: choose Build Canal in its list, then the tile on the map. It is dug one tile at a time, within three "
         "tiles of the city and inside your borders, starting at water, a river, a city or another canal; click several tiles to queue them. Every ship can use "
-        "it, not only river boats, and a city it joins to the sea becomes a port. Hills need Steam Power and cost twice as much. In peacetime other peoples' "
+        "it, not only river boats, and a city it joins to the sea becomes a port. Each canal tile a city works gives +1 production and +1 gold. Hills need Steam Power and cost twice as much. In peacetime other peoples' "
         "warships need open borders to pass.\n"
         "RIVERS  Rivers run from the hills down to the sea and to lakes, and they are navigable. Dugout Canoes, War Galleys, Archer Galleys, "
         "Ironclads and River Gunboats (Steam Power, Coal) can sail up and down them; downstream, riding the current, costs two-thirds of a "

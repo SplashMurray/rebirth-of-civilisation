@@ -677,7 +677,7 @@ Yields Game::tileYields(int c, int x, int y) const {
         y0.food += fd.food; y0.prod = std::max(0, y0.prod + fd.prod); y0.gold += fd.gold;
     }
     if (hasRiver(x, y)) y0.gold += 1;  // river trade
-    if (t.canal) y0.gold += 1;     // tolls
+    if (t.canal) { y0.gold += 1; y0.prod += 1; }  // tolls, and heavy goods moved by barge
     if (!isWater(x, y)) {  // volcanic ash
         Pt nb[6];
         int n = neighbors(x, y, nb);
