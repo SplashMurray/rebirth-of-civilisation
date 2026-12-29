@@ -90,22 +90,22 @@ std::vector<int> Game::tradePath(int c, int from, int to, bool sea) const {
         if (cur == goal) break;
         if (steps[cur] >= range) continue;
         int cx = cur % W, cy = cur / W;
-        if (sea && cur != s && !isWater(cx, cy) && !hasRiver(cx, cy)) continue;  // a city is only a port at either end
+        if (sea && cur != s && !isWater(cx, cy) && !hasRiver(cx, cy) && !hasCanal(cx, cy)) continue;  // a city is only a port at either end
         Pt nb[6];
         int n = neighbors(cx, cy, nb);
         for (int k = 0; k < n; k++) {
             int ni = idx(nb[k].x, nb[k].y);
             const Tile& t = tiles[ni];
             int step;
-            if (sea) {  // by boat: along the coast, across lakes and up and down rivers
+            if (sea) {  // by boat: along the coast, across lakes, up and down rivers and along canals
                 if (!waterStep(cx, cy, nb[k].x, nb[k].y, nav, true)) continue;
-                if (!isWater(nb[k].x, nb[k].y) && ni != goal && !hasRiver(nb[k].x, nb[k].y)) continue;
+                if (!isWater(nb[k].x, nb[k].y) && ni != goal && !hasRiver(nb[k].x, nb[k].y) && !hasCanal(nb[k].x, nb[k].y)) continue;
                 step = !isWater(cx, cy) && downstream(cx, cy, nb[k].x, nb[k].y) ? MP * 2 / 3 : MP;
             } else {
                 if (isWater(nb[k].x, nb[k].y) || t.mountain) continue;
                 if (t.site >= 0 && !warHappened && ni != goal) continue;
                 int l = std::min(roadLevelAt(cx, cy), roadLevelAt(nb[k].x, nb[k].y));
-                bool ford = hasRiver(nb[k].x, nb[k].y) && !riverLink(cx, cy, nb[k].x, nb[k].y);
+                bool ford = (hasRiver(nb[k].x, nb[k].y) && !riverLink(cx, cy, nb[k].x, nb[k].y)) || (hasCanal(nb[k].x, nb[k].y) && !hasCanal(cx, cy));
                 step = l > 0 ? g_roads[l].cost
                              : MP + (t.hills ? MP / 2 : 0) + (t.veg != V_NONE || t.feature == F_MARSH ? MP / 2 : 0) + (ford ? MP / 2 : 0);
             }
@@ -205,7 +205,7 @@ RouteOption Game::routeOption(int c, int from, int to, bool sea) const {
         if (r.owner == c && r.from == from && r.to == to) return fail("A caravan already trades between these cities");
     if (sea) {
         if (!hasTech(c, ID.tRafts)) return fail("Needs Rafts");
-        if (!isPort(A.x, A.y) || !isPort(B.x, B.y)) return fail("Both cities must be on the coast, a lake or a river");
+        if (!isPort(A.x, A.y) || !isPort(B.x, B.y)) return fail("Both cities must be on the coast, a lake, a river or a canal to the sea");
     }
     o.path = tradePath(c, from, to, sea);
     if (o.path.empty()) return fail(sea ? "No sea route within reach" : "Too far overland (" + std::to_string(LAND_RANGE) + " tiles at most)");

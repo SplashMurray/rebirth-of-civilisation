@@ -33,21 +33,24 @@ bool Game::isFalls(int x, int y) const {
 }
 
 // Could a boat go from one tile to the next? Open water joins open water (the open ocean only for ships
-// that can cross it); a city is a port onto any water beside it; rivers join only along their course.
+// that can cross it); a city is a port onto any water beside it; rivers join only along their course;
+// a canal joins all the water it touches, and any ship can use it.
 bool Game::waterStep(int fx, int fy, int tx, int ty, bool ocean, bool river) const {
     bool fw = isWater(fx, fy), tw = isWater(tx, ty);
     if (tw) {
         if (at(tx, ty).terrain == T_OCEAN && !ocean) return false;
         if (fw) return true;
-        if (cityAt(fx, fy)) return true;
+        if (cityAt(fx, fy) || hasCanal(fx, fy)) return true;
         return river && riverLink(fx, fy, tx, ty);
     }
     if (isFalls(tx, ty)) return false;
-    if (fw && cityAt(tx, ty)) return true;
+    if (fw && (cityAt(tx, ty) || hasCanal(tx, ty))) return true;
+    if (hasCanal(fx, fy) && (hasCanal(tx, ty) || cityAt(tx, ty) || (river && hasRiver(tx, ty)))) return true;
+    if (hasCanal(tx, ty) && (cityAt(fx, fy) || hasRiver(fx, fy))) return true;
     return river && riverLink(fx, fy, tx, ty);
 }
 
-bool Game::isPort(int x, int y) const { return isCoastal(x, y) || hasRiver(x, y); }
+bool Game::isPort(int x, int y) const { return seaPort(x, y) || hasRiver(x, y); }
 
 bool Game::freshWater(int x, int y) const {
     const Tile& t = at(x, y);
@@ -65,7 +68,7 @@ bool Game::shipCanStand(const Unit& u, int x, int y) const {
     const UnitDef& d = g_units[u.type];
     if (isWater(x, y)) return at(x, y).terrain != T_OCEAN || d.ocean;
     if (const City* c = cityAt(x, y)) return c->owner == u.owner;
-    return d.river && hasRiver(x, y) && !isFalls(x, y);
+    return hasCanal(x, y) || (d.river && hasRiver(x, y) && !isFalls(x, y));
 }
 
 // ------------------------------------------------------------ generation

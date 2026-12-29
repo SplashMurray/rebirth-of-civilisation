@@ -524,11 +524,11 @@ void Game::aiCity(City& city) {
         kind = BK_UNIT;
         id = aiNeedsTransport(city);
     }
-    else if (isCoastal(city.x, city.y) && ships < aiShipWant(c, atWarAny) && afford(aiBestShip(c, ships % 2 == 1)) && rng.chance(sk >= 2 ? 0.8 : 0.5)) {
+    else if (seaPort(city.x, city.y) && ships < aiShipWant(c, atWarAny) && afford(aiBestShip(c, ships % 2 == 1)) && rng.chance(sk >= 2 ? 0.8 : 0.5)) {
         kind = BK_UNIT;
         id = aiBestShip(c, ships % 2 == 1);
     }
-    else if (!isCoastal(city.x, city.y) && hasRiver(city.x, city.y) && ships < aiShipWant(c, atWarAny) && afford(aiBestShip(c, ships % 2 == 1, true)) &&
+    else if (!seaPort(city.x, city.y) && hasRiver(city.x, city.y) && ships < aiShipWant(c, atWarAny) && afford(aiBestShip(c, ships % 2 == 1, true)) &&
              rng.chance(sk >= 2 ? 0.4 : 0.2)) {
         kind = BK_UNIT;  // a river boat to patrol the river
         id = aiBestShip(c, ships % 2 == 1, true);
@@ -552,6 +552,15 @@ void Game::aiCity(City& city) {
             if (siege < 1 + myCities / 3)
                 for (int u : availableUnits(c))
                     if (g_units[u].cls == UnitClass::Siege && (id < 0 || g_units[id].cls != UnitClass::Siege || g_units[u].rstr > g_units[id].rstr)) id = u;
+        }
+    }
+    if (id < 0 && !blocked && sk >= 1 && !atWarAny && !cv.minor && city.yields.prod >= 12 && hasTech(c, ID.tCanals) && rng.chance(0.15)) {
+        std::vector<int> plan = aiCanalPlan(city);
+        if (!plan.empty() && canBuild(city, BK_CANAL, plan[0])) {
+            kind = BK_CANAL;
+            id = plan[0];
+            city.queue.clear();
+            for (size_t k = 1; k < plan.size(); k++) { city.queue.push_back(BK_CANAL); city.queue.push_back(plan[k]); }
         }
     }
     if (id < 0) {

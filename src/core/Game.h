@@ -35,6 +35,7 @@ struct Tile {
     uint8_t riverSize = 0;  // RiverSize
     uint8_t feature = F_NONE;
     int8_t natural = -1;    // natural wonder (index into g_naturals) when feature == F_WONDER
+    uint8_t canal = 0;      // a canal, dug by a city (Canals.cpp): joined to all water, rivers, canals and cities beside it
 };
 
 // A natural wonder on the map and which species have found it.
@@ -112,7 +113,8 @@ struct PromotionDef {
 extern std::vector<PromotionDef> g_promotions;
 inline bool hasPromo(const Unit& u, int p) { return (u.promos >> p) & 1u; }
 
-enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2, BK_PROJECT = 3 };
+enum BuildKind { BK_NONE = 0, BK_UNIT = 1, BK_BUILDING = 2, BK_PROJECT = 3, BK_CANAL = 4 };  // BK_CANAL's id is the tile to dig
+const int CANAL_RANGE = 3;  // how far from the city it can dig
 // city projects: work that makes nothing new (append only: saved). From Prosperity on they never finish: a fifth of the
 // city's production becomes treasury, science, culture or faith every turn (isConversion)
 enum ProjectId { PRJ_REPAIR_WALLS = 0, PRJ_PROSPERITY = 1, PRJ_SCHOLARSHIP = 2, PRJ_FESTIVITIES = 3, PRJ_OFFERINGS = 4, PRJ_COUNT };
@@ -884,6 +886,17 @@ public:
     bool isPort(int x, int y) const;                           // on the coast, a lake or a navigable river
     bool freshWater(int x, int y) const;                       // on or beside a river, lake or oasis
     bool shipCanStand(const Unit& u, int x, int y) const;
+    // ---- canals (Canals.cpp)
+    bool hasCanal(int x, int y) const { return at(x, y).canal != 0; }
+    bool canalGround(int c, int x, int y, std::string* why = nullptr) const;
+    bool canCanal(const City& city, int tile, bool planned = false, std::string* why = nullptr) const;
+    bool canalPlanned(int c, int tile, int exceptCity) const;
+    std::vector<int> canalSites(const City& city) const;       // every tile this city could dig now, or queue
+    int canalCost(int tile) const;
+    bool canalToSea(int x, int y) const;
+    bool seaPort(int x, int y) const { return isCoastal(x, y) || canalToSea(x, y); }  // by the water, or joined to it by canal
+    void finishCanal(City& city, int tile);
+    std::vector<int> aiCanalPlan(const City& city) const;
     void generateRivers(const std::vector<double>& elev);
     void generateFeatures();
     void discoverNaturals(int c, int x, int y, int r);

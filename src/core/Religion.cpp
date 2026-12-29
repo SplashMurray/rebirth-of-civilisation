@@ -427,7 +427,7 @@ void Game::aiReligion(int c) {
             City* best = nullptr;
             for (auto& ci : cities)
                 if (ci.alive && ci.owner == c && faithBuyCost(ci) > 0 && cv.faith - faithBuyCost(ci) >= reserve &&
-                    (ci.buildKind == BK_BUILDING || (war && g_units[ci.buildId].military())) &&  // soldiers of the faith in wartime
+                    (ci.buildKind == BK_BUILDING || (war && ci.buildKind == BK_UNIT && g_units[ci.buildId].military())) &&  // soldiers of the faith in wartime
                     (!best || faithBuyCost(ci) > faithBuyCost(*best)))
                     best = &ci;
             if (!best || !buyWithFaith(*best)) break;

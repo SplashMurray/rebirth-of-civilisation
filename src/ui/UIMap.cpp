@@ -236,6 +236,7 @@ void GameUI::drawTile(int x, int y, int sx, int sy, bool visible) {
     if (t.feature == F_WONDER) drawNatural(x, y, sx, sy);
     if (t.site >= 0) drawHumanSite(x, y, sx, sy, true);
     drawImprovement(x, y, sx, sy);
+    if (!water) drawCanal(x, y, sx, sy);
     // resource
     if (g.resourceVisible(g.player, x, y) && hs >= 10) {
         if (hs >= 16) drawResourceIcon(t.res, PX(4), PY(4), std::max(8, u * 28 / 100));
@@ -946,7 +947,7 @@ void GameUI::renderMap() {
                             (uint64_t)t.fallout << 8 | (uint64_t)(uint8_t)t.owner << 12 | (uint64_t)t.res << 20 | (uint64_t)t.ruinDone << 28 |
                             (uint64_t)t.terrain << 36 | (uint64_t)t.hills << 40 | (uint64_t)t.mountain << 41 | (uint64_t)t.road << 42 |
                             (uint64_t)(t.city >= 0 && g.cities[t.city].x == x && g.cities[t.city].y == y) << 46);
-                        mix((uint64_t)t.feature | (uint64_t)t.river << 8 | (uint64_t)t.riverSize << 16 | (uint64_t)(uint8_t)t.natural << 24);
+                        mix((uint64_t)t.feature | (uint64_t)t.river << 8 | (uint64_t)t.riverSize << 16 | (uint64_t)(uint8_t)t.natural << 24 | (uint64_t)t.canal << 32);
                     }
                 uint64_t id = ((uint64_t)(uint32_t)ci << 32) | (uint32_t)cj;
                 int px = (int)(ci * CH - camPX), py = (int)(cj * CH - camPY);

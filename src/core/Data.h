@@ -307,7 +307,7 @@ struct DataIds {
     int uElder, uGatherer, uScout, uWarband, uTinkerer, uBand, uNuke, uCaravan;
     int uGreat[GK_COUNT + 1] = {};  // the Great Primates, and the Last Human
     int bPalace, bRebirth;
-    int tCurrency, tRafts, tNavigation, tRadiology, tSalvaging, tDeciphering, tReverse, tComputing, tRebirth, tFlight;
+    int tCurrency, tRafts, tNavigation, tRadiology, tSalvaging, tDeciphering, tReverse, tComputing, tRebirth, tFlight, tCanals, tSteam;
     int tCooking;
     int tForaging, tFission, tLaw, tBanking, tBartering;
     int tCultivation, tDigging, tWoodcraft, tIndustrial, tChemistry;

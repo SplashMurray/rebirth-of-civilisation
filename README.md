@@ -31,6 +31,7 @@
 
 ### A world worth exploring
 * Randomly generated hex maps in three sizes (4, 6 or 8 species), four map types - Continents, Pangaea, Archipelago and Fractal - and three sea levels.
+* Canals: cities dig them tile by tile, opening short cuts for every ship and making inland cities into ports.
 * Navigable rivers: boats sail up and down them, river cities are inland ports, and waterfalls block the way.
 * Lakes, floodplains, marshes, oases, reefs, volcanoes and eight natural wonders.
 * Resources that appear only once your people understand them, each with its own icon and look on the map.
@@ -182,6 +183,7 @@ src/core/        Rules engine (no platform code)
   MapGen.cpp       world generation and start positions
   Bands.cpp        roaming bands, foraging and settling
   Rivers.cpp       rivers, lakes, terrain features, natural wonders
+  Canals.cpp       canals: where they can go, digging them, and the computer's short cuts
   Happiness.cpp    moods, luxuries, war weariness
   Trade.cpp        caravans, trade routes, roads
   Diplomacy.cpp    opinions, treaties and deals

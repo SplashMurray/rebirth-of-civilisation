@@ -388,6 +388,9 @@ void Game::processCity(City& city) {
                     } else {
                         city.prod = cost;  // blocked: wait, but don't stockpile
                     }
+                } else if (city.buildKind == BK_CANAL) {
+                    finishCanal(city, city.buildId);
+                    done = true;
                 } else {
                     const BuildingDef& bd = g_buildings[city.buildId];
                     city.has[city.buildId] = 1;

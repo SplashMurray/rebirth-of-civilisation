@@ -817,6 +817,8 @@ void initData() {
     ID.tNavigation = techIndex("Navigation");
     ID.tFlight = techIndex("Flight");
     ID.tRadiology = techIndex("Radiology");
+    ID.tCanals = techIndex("Mechanics");
+    ID.tSteam = techIndex("Steam Power");
     ID.tSalvaging = techIndex("Salvaging");
     ID.tDeciphering = techIndex("Deciphering");
     ID.tReverse = techIndex("Reverse Engineering");

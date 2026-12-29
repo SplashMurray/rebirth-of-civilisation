@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(RebirthOfCivilisation VERSION 0.61.0 LANGUAGES C CXX)
+project(RebirthOfCivilisation VERSION 0.62.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -37,6 +37,7 @@ add_library(rebirth_game STATIC
   src/core/Diplomacy.cpp
   src/core/Trade.cpp
   src/core/Rivers.cpp
+  src/core/Canals.cpp
   src/core/Happiness.cpp
   src/core/Tribes.cpp
   src/core/Great.cpp
@@ -54,6 +55,7 @@ add_library(rebirth_game STATIC
   src/ui/UILand.cpp
   src/ui/UISaves.cpp
   src/ui/UIRivers.cpp
+  src/ui/UICanals.cpp
   src/ui/UIResources.cpp
   src/ui/UITutorial.cpp
   src/ui/UIAdvisors.cpp

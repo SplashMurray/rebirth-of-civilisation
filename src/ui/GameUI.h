@@ -51,7 +51,7 @@ public:
     enum Screen { SCR_TITLE, SCR_SETUP, SCR_GAME };
     // The opening splash, when the program starts. A click or a key skips it. Not shown if its picture is missing.
     void startSplash() { splashT = 0; }
-    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE, OV_SAVELOAD, OV_LAND };
+    enum Overlay { OV_NONE, OV_CITY, OV_TECH, OV_POLICY, OV_DIPLO, OV_MENU, OV_HELP, OV_LOG, OV_EVO, OV_ACHIEVEMENTS, OV_TRADE, OV_ROUTES, OV_TRIBES, OV_ADVISORS, OV_EMPIRE, OV_RELIGION, OV_COUNCIL, OV_TIMELINE, OV_PALACE, OV_SAVELOAD, OV_LAND, OV_CANAL };
     Screen screen = SCR_TITLE;
     Overlay overlay = OV_NONE;
     std::unique_ptr<Game> game;
@@ -150,6 +150,11 @@ private:
     Deal draft;          // the deal being negotiated on the trade screen
     void openLand();                  // choosing land for the draft on the map (OV_LAND, UILand.cpp)
     void renderLand();
+    void openCanal(int city, bool queue);  // choosing where a city digs (OV_CANAL, UICanals.cpp)
+    void renderCanal();
+    void pickCanal(int tile);
+    int canalCity = -1;
+    bool canalQueue = false;          // add to the queue instead of starting at once
     void toggleLand(int i);
     void outlineTile(int i, Color col, int alpha, int width);
     void openTrade(int c, int preset = -1);
@@ -340,6 +345,7 @@ private:
     std::string moodTip(const City& c) const;
     // ---- rivers, lakes, terrain features and natural wonders (UIRivers.cpp)
     void drawRiver(int x, int y, int sx, int sy);
+    void drawCanal(int x, int y, int sx, int sy);
     void drawFeature(int x, int y, int sx, int sy);
     // terrain art (UITerrain.cpp)
     void drawGroundTexture(int x, int y, int sx, int sy, Color base);

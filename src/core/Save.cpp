@@ -16,7 +16,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 45;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY; 44: Unit.lon*, Civ.circledTurn, firstCircled; 45: Radiology moved to the Industrial era
+const int SAVE_VERSION = 46;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY; 44: Unit.lon*, Civ.circledTurn, firstCircled; 45: Radiology moved to the Industrial era; 46: Tile.canal
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -126,6 +126,7 @@ void ioGame(Archive& a, Game& g) {
         a.io(t.terrain); a.io(t.veg); a.io(t.hills); a.io(t.mountain); a.io(t.res); a.io(t.imp);
         a.io(t.owner); a.io(t.city); a.io(t.ruin); a.io(t.ruinDone); a.io(t.site); a.io(t.fallout); a.io(t.foraged); a.io(t.road);
         a.io(t.river); a.io(t.riverOut); a.io(t.riverSize); a.io(t.feature); a.io(t.natural);
+        if (a.since(46)) a.io(t.canal);
     }
     long long ns = (long long)g.sites.size();
     a.num(ns);

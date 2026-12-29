@@ -327,6 +327,94 @@ static void riverTests() {
     std::printf("river tests: %d river courses sailed\n", tested);
 }
 
+// A city digs across an isthmus, one tile at a time, and ocean ships sail through.
+static void canalTests() {
+    Game g;
+    GameSettings s;
+    s.seed = 31;
+    s.mapSize = 1;
+    s.allAI = true;
+    g.newGame(s);
+    g.units.clear();
+    const int c = FIRST_PRIMATE_CIV, o = c + 1, y = g.H / 2;
+    for (int yy = y - 8; yy <= y + 8; yy++)  // a wall of land three tiles thick between two seas
+        for (int x = 0; x < g.W; x++) {
+            Tile t;
+            t.terrain = x >= 20 && x <= 22 ? T_GRASS : T_COAST;
+            g.at(x, yy) = t;
+        }
+    for (int yy : {y - 9, y + 9}) for (int x = 0; x < g.W; x++) { g.at(x, yy) = Tile(); g.at(x, yy).terrain = T_GRASS; g.at(x, yy).mountain = true; }
+    for (auto& cv : g.civs) { cv.war.assign(cv.war.size(), 0); cv.met.assign(cv.met.size(), 1); }
+    int id = g.foundCity(c, 21, y + 2);
+    for (auto& p : g.ring(21, y + 2, 3)) if (!g.isWater(p.x, p.y)) g.claimTile(g.cities[id], p.x, p.y);
+    City& ci = g.cities[id];
+    auto at = [&](int x) { return g.idx(x, y); };
+    auto& techs = g.civs[c].techs;
+    techs[ID.tCanals] = techs[ID.tSteam] = 0;
+    CHECK(g.canalSites(ci).empty() && !g.canBuild(ci, BK_CANAL, at(20)), "a canal before Mechanics");
+    techs[ID.tCanals] = 1;
+    CHECK(g.canBuild(ci, BK_CANAL, at(20)) && !g.canBuild(ci, BK_CANAL, at(21)), "a canal starts at the water");
+    CHECK(!g.canBuild(ci, BK_CANAL, g.idx(20, y - 5)), "a canal out of reach");
+    g.at(20, y).hills = true;
+    CHECK(!g.canBuild(ci, BK_CANAL, at(20)), "through hills without Steam Power");
+    techs[ID.tSteam] = 1;
+    CHECK(g.canBuild(ci, BK_CANAL, at(20)) && g.canalCost(at(20)) > g.canalCost(at(21)), "hills with Steam Power, at more cost");
+    techs[ID.tSteam] = 0;
+    g.at(20, y).hills = false;
+    g.at(21, y).veg = V_FOREST;
+    int caravel = unitIndex("Caravel"), warband = unitIndex("Warband");
+    g.spawnUnit(c, caravel, 19, y);
+    Unit ship = g.units.back();
+    CHECK(g.moveCost(ship, 19, y, 20, y) < 0, "a ship sailed over land");
+    ci.queue.clear();
+    ci.buildKind = BK_NONE;
+    g.enqueue(ci, BK_CANAL, at(20));
+    CHECK(g.canQueue(ci, BK_CANAL, at(21)) && !g.canQueue(ci, BK_CANAL, at(20)), "queueing the next tile of a canal");
+    g.enqueue(ci, BK_CANAL, at(21));
+    g.enqueue(ci, BK_CANAL, at(22));
+    int turns = 0;
+    for (; turns < 60 && !g.hasCanal(22, y); turns++) {
+        ci.prod += 40;
+        g.processCity(ci);
+        if (!g.hasCanal(20, y)) CHECK(!g.hasCanal(21, y), "dug out of order");
+    }
+    CHECK(g.hasCanal(20, y) && g.hasCanal(21, y) && g.hasCanal(22, y), "the canal was not finished");
+    CHECK(turns >= 5, "a canal in %d turns is too quick", turns);
+    CHECK(g.at(21, y).veg == V_NONE && ci.buildKind == BK_NONE && ci.queue.empty(), "after the canal");
+    g.units[ship.id].moves = 99;
+    auto path = g.findPath(g.units[ship.id], 23, y);
+    CHECK(path.size() == 4, "an ocean ship should go straight through (%d steps)", (int)path.size());
+    for (auto& p : path) CHECK(g.stepUnit(g.units[ship.id], p.x, p.y), "stuck in the canal");
+    CHECK(g.units[ship.id].x == 23, "the ship did not come out at the other end");
+    g.spawnUnit(o, caravel, 19, y);
+    g.civs[c].techs[ID.tLaw] = 1;
+    CHECK(g.moveCost(g.units.back(), 19, y, 20, y) < 0, "a foreign warship in our canal in peacetime");
+    g.civs[c].war[o] = g.civs[o].war[c] = 1;
+    CHECK(g.moveCost(g.units.back(), 19, y, 20, y) > 0, "war opens the canal");
+    g.civs[c].war[o] = g.civs[o].war[c] = 0;
+    CHECK(g.moveCost(g.units[ship.id], 20, y, 20, y - 1) < 0, "a ship left the canal onto land");
+    g.spawnUnit(c, warband, 21, y - 1);
+    int dx = g.dirTo(21, y - 1, 21, y) >= 0 ? 21 : 20;
+    CHECK(g.moveCost(g.units.back(), 21, y - 1, dx, y) == MP + MP / 2, "crossing a canal on foot");
+    // an inland place becomes a port
+    CHECK(!g.isCoastal(21, y + 2) && !g.seaPort(21, y + 2) && !g.canBuild(ci, BK_UNIT, caravel), "an inland city is no port");
+    for (auto& p : g.ring(21, y + 2, 1)) if (g.isCoastal(p.x, p.y) && !(p.x == 21 && p.y == y + 2)) { g.at(p.x, p.y).canal = 1; break; }
+    CHECK(g.seaPort(21, y + 2), "a canal should make the city a port");
+    techs[g_units[caravel].techId] = 1;
+    CHECK(g.canBuild(ci, BK_UNIT, caravel), "the port cannot build ships");
+    // the computer sees the short cut (the seas are otherwise a world apart)
+    for (int x = 20; x <= 22; x++) g.at(x, y).canal = 0;
+    for (auto& p : g.ring(21, y + 2, 3)) g.at(p.x, p.y).canal = 0;
+    CHECK(!g.aiCanalPlan(ci).empty() && g.aiCanalPlan(ci).size() <= 3, "the computer missed the isthmus");
+    g.at(20, y).canal = 1;
+    std::string f = "canal_test.roc";
+    CHECK(g.save(f), "saving");
+    Game h;
+    CHECK(h.load(f) && h.hasCanal(20, y) && !h.hasCanal(21, y), "canals lost in the save");
+    std::remove(f.c_str());
+    std::printf("canal tests: dug in %d turns\n", turns);
+}
+
 int main(int argc, char** argv) {
     int games = argc > 1 ? std::atoi(argv[1]) : 3;
     int size = argc > 2 ? std::atoi(argv[2]) : 1;
@@ -334,6 +422,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);  // keep output if anything crashes
     initData();
     riverTests();
+    canalTests();
     councilTests();
     landTests();
     storesTests();

@@ -563,7 +563,7 @@ void GameUI::renderGame() {
         renderBlueBox();
         return;
     }
-    if (overlay != OV_CITY && overlay != OV_LAND) {
+    if (overlay != OV_CITY && overlay != OV_LAND && overlay != OV_CANAL) {
         renderNotifications();
         renderUnitPanel();
         renderPromote();
@@ -571,9 +571,10 @@ void GameUI::renderGame() {
         renderTileInfo();
     }
     renderMinimap();
-    if (overlay != OV_LAND) renderEndTurn();
+    if (overlay != OV_LAND && overlay != OV_CANAL) renderEndTurn();
     switch (overlay) {
         case OV_LAND: renderLand(); break;
+        case OV_CANAL: renderCanal(); break;
         case OV_CITY: renderCity(); break;
         case OV_TECH: renderTech(); break;
         case OV_POLICY: renderPolicies(); break;
@@ -943,6 +944,7 @@ void GameUI::renderTileInfo() {
         if (g.isFalls(hoverX, hoverY)) rv = "Waterfall: boats cannot pass";
         lines.push_back({rv, rgb(130, 190, 240)});
     }
+    if (t.canal) lines.push_back({"Canal: ships of every kind can sail through; +1 gold", rgb(130, 190, 240)});
     if (t.feature == F_WONDER && t.natural >= 0) lines.push_back({"Natural wonder: " + g_naturals[t.natural].desc, rgb(240, 214, 140)});
     else if (t.feature != F_NONE && !g_features[t.feature].desc.empty()) lines.push_back({g_features[t.feature].desc, rgb(170, 200, 150)});
     if (!g.isWater(hoverX, hoverY) && !t.mountain && g.freshWater(hoverX, hoverY) && g.canFoundAt(g.player, hoverX, hoverY))
@@ -1753,6 +1755,13 @@ void GameUI::renderCity() {
             tip += " Under attack: can be started in " + std::to_string(wait) + (wait == 1 ? " turn" : " turns") + " if the city is not hit again.";
         rows.push_back({BK_PROJECT, PRJ_REPAIR_WALLS, "Repair Walls (" + std::to_string(c.walls) + "/" + std::to_string(g.wallMax(c)) + ")", "", tip});
     }
+    std::vector<int> digs = g.canalSites(c);
+    if (!digs.empty()) {
+        int cheap = digs[0];
+        for (int d : digs) if (g.canalCost(d) < g.canalCost(cheap)) cheap = d;
+        rows.push_back({BK_CANAL, cheap, "Build Canal...", "", "Build Canal: choose a tile within 3 of the city to dig. Every kind of ship can sail through a canal, warships and "
+                        "transports too. It joins the sea, lakes, rivers, other canals and cities beside it, and makes an inland city a port. One tile at a time: +1 gold on each."});
+    }
     std::vector<size_t> groupEnds{rows.size()};
     for (int u : g.availableUnits(g.player)) {
         if (!g.canBuild(c, BK_UNIT, u) && g_units[u].cls != UnitClass::Settler) continue;
@@ -1826,24 +1835,25 @@ void GameUI::renderCity() {
         int ry = listTop + (int)i * rh - listScroll;
         if (ry + rh < listTop || ry > listTop + listH) continue;
         const Row& r = rows[i];
-        bool cur = c.buildKind == r.kind && c.buildId == r.id;
-        bool ok = g.canBuild(c, r.kind, r.id);
+        bool dig = r.kind == BK_CANAL;
+        bool cur = c.buildKind == r.kind && (dig || c.buildId == r.id);
+        bool ok = dig || g.canBuild(c, r.kind, r.id);
         bool hv = over(px + 10, ry, pw - 20, rh - 2) && mouseY >= listTop && mouseY < listTop + listH;
         Color bg = cur ? rgb(80, 66, 30) : hv ? rgb(48, 58, 76) : (i % 2 ? rgb(30, 36, 46) : rgb(34, 40, 52));
         cv->fillRect(px + 10, ry, pw - 20, rh - 2, bg);
-        Color kc = r.kind == BK_PROJECT ? rgb(170, 160, 140) : r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
+        Color kc = dig ? rgb(90, 170, 230) : r.kind == BK_PROJECT ? rgb(170, 160, 140) : r.kind == BK_UNIT ? rgb(200, 120, 90) : g_buildings[r.id].wonder ? C_GOLD : rgb(120, 170, 220);
         cv->fillRect(px + 10, ry, 4, rh - 2, kc);
         int cost = g.cityBuildCost(c, r.kind, r.id);
         int turns = r.kind == BK_PROJECT && isConversion(r.id) ? 0 : r.kind == BK_PROJECT ? g.repairWait(c) + (g.wallMax(c) - c.walls + std::max(1, g.repairPerTurn(c, c.yields.prod)) - 1) / std::max(1, g.repairPerTurn(c, c.yields.prod))
                                          : std::max(1, (cost - c.prod + std::max(1, c.yields.prod) - 1) / std::max(1, c.yields.prod));
         cv->text(px + 22, ry + 7, r.name, 13, ok ? C_TEXT : C_DIM, AL_LEFT, true);
-        bool needLocked = r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
+        bool needLocked = !dig && r.kind != BK_PROJECT && (r.kind == BK_UNIT ? !g.hasNeeds(g.player, g_units[r.id].needs) : !g.hasNeeds(g.player, g_buildings[r.id].needs));
         bool stepLocked = !needLocked && r.kind == BK_BUILDING && !ok && g_buildings[r.id].prev >= 0 && !c.has[g_buildings[r.id].prev];
         bool canAdd = ok || (stepLocked && g.canQueue(c, r.kind, r.id));
         if (stepLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "after " + g_buildings[g_buildings[r.id].prev].name, 11, rgb(220, 130, 100));
         if (needLocked) cv->text(px + 30 + cv->textWidth(r.name, 13, true), ry + 8, "needs " + needsText(r.kind == BK_UNIT ? g_units[r.id].needs : g_buildings[r.id].needs), 11, rgb(220, 130, 100));
         if (r.kind == BK_PROJECT && isConversion(r.id)) cv->text(pw - 20, ry + 7, "every turn", 13, C_DIM, AL_RIGHT);
-        else cv->text(pw - 20, ry + 7, std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
+        else cv->text(pw - 20, ry + 7, (dig ? "from " : "") + std::to_string(cost) + "  (" + std::to_string(turns) + "t)", 13, C_DIM, AL_RIGHT);
         int queued = 0;  // its place in the queue, if it is there
         for (size_t q = 0; q + 1 < c.queue.size(); q += 2) if (c.queue[q] == r.kind && c.queue[q + 1] == r.id) { queued = (int)q / 2 + 1; break; }
         if (queued) cv->text(pw - 138, ry + 8, "#" + std::to_string(queued), 12, C_GOLD, AL_RIGHT, true);
@@ -1851,12 +1861,13 @@ void GameUI::renderCity() {
             int kind = r.kind, id = r.id;
             hot(px + 10, ry, pw - 20, rh - 2, canAdd ? std::function<void()>([this, kind, id] {
                 City& cc = game->cities[selCity];
+                if (kind == BK_CANAL) { openCanal(selCity, shiftHeld); return; }
                 if (shiftHeld || !game->canBuild(cc, kind, id)) game->enqueue(cc, kind, id);
                 else game->setProduction(cc, kind, id);
             }) : std::function<void()>(), r.tip + (ok || r.kind == BK_PROJECT || r.tip.find("Requires") != std::string::npos || r.tip.find("requires") != std::string::npos ? "" : " (city must be size 2)") +
-                                                (ok ? "\nClick to build now; Shift+click (or +) to add to the queue." : canAdd ? "\nClick to add it to the queue." : ""));
-            if (canAdd && c.buildKind != BK_NONE && !cur && r.kind != BK_PROJECT)
-                button(pw - 128, ry + 3, 24, rh - 8, "+", true, [this, kind, id] { City& cc = game->cities[selCity]; game->enqueue(cc, kind, id); },
+                                                (dig ? "\nClick to choose the tile; + to dig it after what the city is making now." : ok ? "\nClick to build now; Shift+click (or +) to add to the queue." : canAdd ? "\nClick to add it to the queue." : ""));
+            if (canAdd && c.buildKind != BK_NONE && (!cur || dig) && r.kind != BK_PROJECT)
+                button(pw - 128 - (dig ? 26 : 0), ry + 3, 24, rh - 8, "+", true, [this, kind, id] { if (kind == BK_CANAL) { openCanal(selCity, true); return; } City& cc = game->cities[selCity]; game->enqueue(cc, kind, id); },
                        "Add to the queue: built after what this city is making now", rgb(46, 66, 56), 13);
         }
     }
@@ -2864,6 +2875,10 @@ const char* GameUI::helpText() {
         "time: Worn Track, Dirt Road (Bartering), Cobblestone Road (Construction), Paved Road (Industrialisation) and Tarmac Road (Combustion). "
         "Moving between two road tiles costs two-thirds of the usual on a track, then a half, a third, a quarter and a sixth of a move. "
         "Cities count as roads. Roads serve everyone - including invaders.\n"
+        "CANALS  From Mechanics on, a city can dig a canal: choose Build Canal in its list, then the tile on the map. It is dug one tile at a time, within three "
+        "tiles of the city and inside your borders, starting at water, a river, a city or another canal; click several tiles to queue them. Every ship can use "
+        "it, not only river boats, and a city it joins to the sea becomes a port. Hills need Steam Power and cost twice as much. In peacetime other peoples' "
+        "warships need open borders to pass.\n"
         "RIVERS  Rivers run from the hills down to the sea and to lakes, and they are navigable. Dugout Canoes, War Galleys, Archer Galleys, "
         "Ironclads and River Gunboats (Steam Power, Coal) can sail up and down them; downstream, riding the current, costs two-thirds of a "
         "move. Ocean-going ships are too big for rivers. A city on a river is a port for river boats even far inland: it can build them and "
@@ -3587,7 +3602,7 @@ void GameUI::mouseMove(int x, int y) {
                 centerOn(std::clamp(tx, 0, game->W - 1), std::clamp(ty, 0, game->H - 1));
             } else if (overlay == OV_TECH) {
                 techScroll = (int)dragCamX - (x - dragSX);
-            } else if (overlay == OV_NONE || overlay == OV_CITY || overlay == OV_LAND) {
+            } else if (overlay == OV_NONE || overlay == OV_CITY || overlay == OV_LAND || overlay == OV_CANAL) {
                 camX = dragCamX - (x - dragSX);
                 camY = dragCamY - (y - dragSY);
                 clampCamera();
@@ -3643,6 +3658,11 @@ void GameUI::mouseUp(int x, int y, int button) {
         if (button == MOUSE_LEFT) overlay = OV_NONE;
         return;
     }
+    if (overlay == OV_CANAL) {
+        if (button == MOUSE_LEFT) pickCanal(game->idx(tx, ty));
+        else if (button == MOUSE_RIGHT) openCity(canalCity);
+        return;
+    }
     if (overlay == OV_LAND) {
         if (button == MOUSE_LEFT) toggleLand(game->idx(tx, ty));
         else if (button == MOUSE_RIGHT) overlay = OV_TRADE;
@@ -3671,7 +3691,7 @@ void GameUI::wheel(int x, int y, int delta) {
     }
     for (auto& h : hots) if (inside(h)) return;  // over some UI element
     if (screen != SCR_GAME || !game) return;
-    if (overlay != OV_NONE && overlay != OV_CITY && overlay != OV_LAND) return;
+    if (overlay != OV_NONE && overlay != OV_CITY && overlay != OV_LAND && overlay != OV_CANAL) return;
     int old = hs;
     hs = std::clamp(hs + delta * 4, minZoom(), 64);
     if (hs == old) return;
@@ -3765,6 +3785,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         else if (strikeCity >= 0) cancelStrike();
         else if (nukeMode || nukeArmX >= 0) { nukeMode = false; nukeArmX = nukeArmY = -1; }
         else if (overlay == OV_LAND) overlay = OV_TRADE;
+        else if (overlay == OV_CANAL) openCity(canalCity);
         else if (overlay != OV_NONE) overlay = OV_NONE;
         else overlay = OV_MENU;
         return;
@@ -3794,7 +3815,7 @@ void GameUI::key(int k, bool shift, bool ctrl) {
         case KEY_F11: fullscreen = !fullscreen; return;
         case KEY_F5: if (screen == SCR_GAME && game) quickSave(); return;
         case KEY_F9: quickLoad(); return;
-        case KEY_ENTER: if (overlay == OV_LAND) overlay = OV_TRADE; else endTurnNow(); return;
+        case KEY_ENTER: if (overlay == OV_LAND) overlay = OV_TRADE; else if (overlay == OV_CANAL) openCity(canalCity); else endTurnNow(); return;
         default: break;
     }
     if (overlay == OV_CITY && (k == 'T' || k == 'P' || k == 'D' || k == 'L' || k == 'V' || k == 'I' || k == 'A')) overlay = OV_NONE;

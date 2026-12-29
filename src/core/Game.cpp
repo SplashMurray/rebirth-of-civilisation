@@ -264,6 +264,8 @@ std::string Game::techUnlocks(int c, int t) const {
     for (auto& b : g_buildings) if (b.techId == t) add(b.name + (b.wonder ? " (Wonder)" : ""));
     for (auto& im : g_improvements) if (im.techId == t && !im.name.empty()) add(im.name);
     for (int r = ROAD_TRACK + 1; r < ROAD_LEVELS; r++) if (g_roads[r].techId == t) add(g_roads[r].name);
+    if (t == ID.tCanals) add("Canals (a city project)");
+    if (t == ID.tSteam) add("Canals through hills");
     for (auto& p : g_policies) if (p.techId == t) add(p.name + " (tradition)");
     return s;
 }
@@ -675,6 +677,7 @@ Yields Game::tileYields(int c, int x, int y) const {
         y0.food += fd.food; y0.prod = std::max(0, y0.prod + fd.prod); y0.gold += fd.gold;
     }
     if (hasRiver(x, y)) y0.gold += 1;  // river trade
+    if (t.canal) y0.gold += 1;     // tolls
     if (!isWater(x, y)) {  // volcanic ash
         Pt nb[6];
         int n = neighbors(x, y, nb);
@@ -941,6 +944,7 @@ std::string Game::buildName(int kind, int id) const {
     if (kind == BK_UNIT && id >= 0 && id < (int)g_units.size()) return g_units[id].name;
     if (kind == BK_BUILDING && id >= 0 && id < (int)g_buildings.size()) return g_buildings[id].name;
     if (kind == BK_PROJECT) return projectName(id);
+    if (kind == BK_CANAL) return "Canal";
     return "";
 }
 
@@ -1083,7 +1087,7 @@ bool Game::canBuild(const City& city, int kind, int id) const {
         if (!hasNeeds(c, g_units[id].needs)) return false;
         if (g_units[id].cls == UnitClass::Settler && city.pop < 2) return false;
         if (g_units[id].cls == UnitClass::Nuke && resolutionActive(RS_NONPROLIF)) return false;  // the World Council's treaty
-        if (g_units[id].naval() && !isCoastal(city.x, city.y) && !(g_units[id].river && hasRiver(city.x, city.y))) return false;
+        if (g_units[id].naval() && !seaPort(city.x, city.y) && !(g_units[id].river && hasRiver(city.x, city.y))) return false;
         if (g_units[id].cls == UnitClass::Trader) {  // only as many caravans as trade routes allowed
             int busy = tradeUsed(c);
             for (auto& oc : cities)
@@ -1102,14 +1106,16 @@ bool Game::canBuild(const City& city, int kind, int id) const {
         if (b.prev >= 0 && !city.has[b.prev] && !(city.buildKind == BK_BUILDING && city.buildId == id)) return false;
         if (b.wonder && wonderCity[id] >= 0) return false;
         if (!hasNeeds(c, b.needs)) return false;
-        if (b.site == 1 && !isCoastal(city.x, city.y)) return false;
-        if (b.site == 2 && !isCoastal(city.x, city.y) && !freshWater(city.x, city.y)) return false;
+        if (b.site == 1 && !seaPort(city.x, city.y)) return false;
+        if (b.site == 2 && !seaPort(city.x, city.y) && !freshWater(city.x, city.y)) return false;
         return true;
     }
+    if (kind == BK_CANAL) return canCanal(city, id);
     return false;
 }
 
 bool Game::canQueue(const City& city, int kind, int id) const {
+    if (kind == BK_CANAL) return canCanal(city, id, true);
     if (canBuild(city, kind, id)) return true;
     if (kind != BK_BUILDING || id < 0 || id >= (int)g_buildings.size() || city.buildKind == BK_NONE) return false;
     City then = city;
@@ -1132,6 +1138,7 @@ int Game::buildCost(int c, int kind, int id) const {
         if (d.cls == UnitClass::Settler) pct -= policyPct(c, PolicyEffect::SettlerCost);
         return std::max(5, sc(applyPct(d.cost, pct)));
     }
+    if (kind == BK_CANAL) return canalCost(id);
     if (kind == BK_PROJECT) return sc(40);  // the general figure; a city's own repair costs repairCost(city)
     if (kind == BK_BUILDING)
         return g_buildings[id].special == BSpecial::Victory ? researchCost(g_buildings[id].cost) : sc(g_buildings[id].cost);
@@ -1374,6 +1381,10 @@ int Game::moveCost(const Unit& u, int fx, int fy, int tx, int ty) const {
             if (ci && ci->owner != u.owner) return -1;
         }
         if (!waterStep(fx, fy, tx, ty, ud.ocean, ud.river)) return -1;
+        // whoever holds a canal decides whose warships use it in peacetime (one already inside can always go on)
+        if (t.canal && !at(fx, fy).canal && t.owner >= FIRST_PRIMATE_CIV && !civs[t.owner].minor && t.owner != u.owner && u.owner >= FIRST_PRIMATE_CIV &&
+            ud.military() && !civs[u.owner].war[t.owner] && !bordersOpenTo(t.owner, u.owner))
+            return -1;
         if (!isWater(fx, fy) && downstream(fx, fy, tx, ty)) return MP * 2 / 3;  // riding the current
         return MP;
     }
@@ -1396,7 +1407,7 @@ int Game::moveCost(const Unit& u, int fx, int fy, int tx, int ty) const {
     }
     if (t.feature == F_MARSH) cost++;
     cost *= MP;
-    if (hasRiver(tx, ty) && !riverLink(fx, fy, tx, ty)) cost += MP / 2;  // fording the river (a road over it is a bridge)
+    if ((hasRiver(tx, ty) && !riverLink(fx, fy, tx, ty)) || (t.canal && !at(fx, fy).canal)) cost += MP / 2;  // fording the river (a road over it is a bridge)
     // a road joining both tiles speeds the way: a worn track halves rough going, real roads ignore the terrain
     int road = std::min(roadLevelAt(fx, fy), roadLevelAt(tx, ty));
     if (road == ROAD_TRACK) cost = std::max(g_roads[ROAD_TRACK].cost, cost * 2 / 3);

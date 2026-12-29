@@ -11,7 +11,7 @@ int Game::aiShipWant(int c, bool warNow) const {
     int coastal = 0, river = 0;
     for (auto& ci : cities)
         if (ci.alive && ci.owner == c) {
-            if (isCoastal(ci.x, ci.y)) coastal++;
+            if (seaPort(ci.x, ci.y)) coastal++;
             else if (hasRiver(ci.x, ci.y)) river++;
         }
     coastal += river / 2;  // inland river ports want a boat or two as well
@@ -49,7 +49,7 @@ void Game::aiNaval(Unit& uref) {
     int sk = skillOf(c);
     if (U().moves <= 0) return;
     if (U().order == ORD_FORTIFY || U().order == ORD_SLEEP) U().order = ORD_NONE;
-    auto portFor = [&](const City& ci) { return isCoastal(ci.x, ci.y) || (d.river && hasRiver(ci.x, ci.y)); };  // where this boat can go
+    auto portFor = [&](const City& ci) { return seaPort(ci.x, ci.y) || (d.river && hasRiver(ci.x, ci.y)); };  // where this boat can go
     if (aiFerryJob(U())) {
         aiTransportShip(U());
         return;
