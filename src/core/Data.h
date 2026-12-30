@@ -213,6 +213,23 @@ static const int TECH_COLS = 18;  // columns of the technology tree
 
 // ---------------------------------------------------------------- traditions (policies)
 enum class PolicyEffect { Food, Prod, Sci, Culture, Gold, Combat, RuinBonus, SettlerCost, UnitCost, CityDefense, Borders, Heal, FlatSci, FlatCult, Happy, Weariness };
+// The levels of difficulty, easiest first. Rivals never get anything for free: on the lower levels they are held back
+// and the player is helped, and from Climber up only how well they play changes.
+struct LevelDef {
+    const char* name;
+    const char* tip;
+    int skillLo, skillHi;  // Civ::aiSkill: half the rivals play at one, half at the other
+    int rivalPct;          // rivals' production and science (and half as much for food), %
+    int playerPct;         // the same for human players
+    int playerCombat;      // human players' units and cities, %
+    int playerHappy;       // extra happiness in each of their cities
+    int warPct;            // how readily rivals plan war on human players, % of the usual
+};
+const int LEVEL_COUNT = 8;                     // the levels one can choose
+extern const LevelDef g_levels[LEVEL_COUNT + 1];  // and the retired Expert, for games begun on it
+const int LEVEL_DEFAULT = 5, LEVEL_EXPERT = LEVEL_COUNT;
+int levelFromOld(int difficulty);              // saves before version 48: 0 Easy, 1 Normal, 2 Hard, 3 Expert
+
 struct PolicyDef {
     std::string name, desc;
     PolicyEffect eff;

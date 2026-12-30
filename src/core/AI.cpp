@@ -244,6 +244,7 @@ void Game::aiDiplomacy(int c) {
         if (busy && cb != CB_RECLAIM) chance *= sk >= 2 ? 0.4 : 0.1;  // no piling on: one war at a time is trouble enough for anyone
         if (freshWar && cb != CB_RECLAIM) chance = 0;
         if (cv.goldPerTurn < 0) chance *= 0.3;  // an army the treasury cannot feed is in no state to march
+        if (human(o)) chance *= level().warPct / 100.0;  // the easier levels
         if (rng.chance(chance) && aiPrepareWar(c, o)) return;  // the army marches first (WarPrep.cpp)
     }
 }

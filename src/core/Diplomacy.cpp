@@ -315,6 +315,7 @@ double Game::peaceValue(int c, int o) const {
     if (pd && pd->name == "Bonobo") v += 60;
     if (civs[c].goldPerTurn < 0) v += 40;  // the war is emptying the treasury
     if (len < dur(4)) v -= 80;  // too soon
+    if (human(o) && level().warPct < 100) v += (100 - level().warPct) * 3;  // the easier levels: no hard feelings
     if (int idle = idleWar(c, o); idle > dur(10)) v += (idle - dur(10)) * 1000.0 / dur(100);  // nobody is fighting this war: why go on with it?
     return v;
 }

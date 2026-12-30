@@ -152,6 +152,7 @@ bool Game::proposePeace(int from, int to) {
     bool accept = len >= dur(8) && pt < pf * 1.5 && rng.chance(0.75);
     if (civs[to].primate >= 0 && g_primates[civs[to].primate].aggression <= 2 && len >= dur(4)) accept = true;
     if (!human(to) && to != player && skillOf(to) >= 1) accept = peaceValue(to, from) > 0 || (accept && peaceValue(to, from) > -60);
+    if (human(from) && !human(to) && level().warPct < 50) accept = true;  // the easiest levels
     if (accept) makePeace(from, to);
     return accept;
 }

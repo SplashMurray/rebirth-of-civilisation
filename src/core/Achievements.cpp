@@ -62,8 +62,8 @@ const std::vector<AchievementDef> g_achievements = {
     {"APEX_PRIMATE", "Apex Primate", "Win a Domination victory.", "Victory"},
     {"RENAISSANCE_APE", "Renaissance Ape", "Win a Cultural victory.", "Victory"},
     {"STILL_STANDING", "Still Standing", "Win on score when time runs out.", "Victory"},
-    {"OUTSMARTED", "Outsmarted", "Win on Hard or Expert.", "Victory"},
-    {"GRAND_MASTER", "Grand Master", "Win on Expert.", "Victory"},
+    {"OUTSMARTED", "Outsmarted", "Win on Silverback or Apex.", "Victory"},
+    {"GRAND_MASTER", "Grand Master", "Win on Apex, the hardest level.", "Victory"},
     {"MAKE_LOVE_NOT_WAR", "Make Love, Not War", "Win without ever declaring war or launching a nuke.", "Victory"},
     {"EVOLUTION_REVOLUTION", "Evolution Revolution", "Win before 60% of the turns have passed.", "Victory"},
     {"FULL_TROOP", "Full Troop", "Win with every primate.", "Victory"},
@@ -197,8 +197,8 @@ std::vector<std::string> checkAchievements(const Game& g, AchievementStore& st) 
         give("APEX_PRIMATE", v == "Domination");
         give("RENAISSANCE_APE", v == "Cultural");
         give("STILL_STANDING", v == "Score");
-        give("OUTSMARTED", g.settings.difficulty >= 2);
-        give("GRAND_MASTER", g.settings.difficulty >= 3);
+        give("OUTSMARTED", g.settings.difficulty >= 6);
+        give("GRAND_MASTER", g.settings.difficulty >= 7);
         give("MAKE_LOVE_NOT_WAR", cv.warsDeclared == 0 && cv.nukesLaunched == 0);
         give("EVOLUTION_REVOLUTION", g.turn <= g.maxTurns * 6 / 10);
         if (cv.primate >= 0) st.primatesWon.insert(cv.primate);

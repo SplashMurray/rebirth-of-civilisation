@@ -80,6 +80,24 @@ bool isMineral(int r) {
     return r == R_STONE || r == R_IRON || r == R_OIL || r == R_SCRAP || r == R_COPPER || r == R_TIN || r == R_COAL || r == R_URANIUM || r == R_GOLD ||
            r == R_SALT || r == R_GEMS;
 }
+const LevelDef g_levels[LEVEL_COUNT + 1] = {
+    {"Newborn", "Newborn: the gentlest start. No rival will plan a war on you, and they grow at about half speed. Your cities work and learn half as fast again, your fighters are much stronger and your people "
+                "are easily pleased. You would have to try hard to lose.", 0, 0, -45, 50, 50, 3, 0},
+    {"Youngster", "Youngster: rivals are slow and seldom look for a fight with you. You have a good head start in work, learning, battle and happiness.", 0, 0, -30, 30, 30, 2, 15},
+    {"Forager", "Forager: rivals are a little slow and rather timid, and you have a small helping hand.", 0, 0, -15, 15, 15, 1, 50},
+    {"Climber", "Climber: an even footing, with no help for anyone. Rivals play loosely - random research and traditions, few cities, timid and clumsy in war.", 0, 0, 0, 0, 0, 0, 100},
+    {"Pathfinder", "Pathfinder: half the rivals still play loosely; the other half have learned to play sensibly.", 0, 1, 0, 0, 0, 0, 100},
+    {"Elder", "Elder: the standard challenge. Rivals play sensibly, but without long-term plans.", 1, 1, 0, 0, 0, 0, 100},
+    {"Silverback", "Silverback: half the rivals plan ahead - the right research, more cities, and wars begun only when they can be won.", 1, 2, 0, 0, 0, 0, 100},
+    {"Apex", "Apex: the hardest. Every rival plans - they research what helps them most, choose traditions to suit, expand further, only start wars they can win, gather armies with siege "
+             "engines before attacking, and make peace when losing. Even here they get nothing for free: they simply play well.", 2, 2, 0, 0, 0, 0, 100},
+    {"Expert", "", 3, 3, 0, 0, 0, 0, 100},
+};
+int levelFromOld(int difficulty) {
+    static const int NOW[4] = {3, 5, 7, LEVEL_EXPERT};
+    return NOW[std::clamp(difficulty, 0, 3)];
+}
+
 int resourceImp(int r) {
     switch (r) {
         case R_FRUIT: case R_CACAO: case R_SPICES: case R_GRAPES: return IMP_PLANTATION;

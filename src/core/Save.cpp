@@ -16,7 +16,7 @@
 #include <sstream>
 
 namespace {
-const int SAVE_VERSION = 47;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY; 44: Unit.lon*, Civ.circledTurn, firstCircled; 45: Radiology moved to the Industrial era; 46: Tile.canal; 47: resources need their improvement (five new ones)
+const int SAVE_VERSION = 48;  // 41: Civ.slavesBought, slavesSold; 42: Civ.homeX, homeY; 43: Civ.warPrep*, lastClash, Unit.routeX, routeY; 44: Unit.lon*, Civ.circledTurn, firstCircled; 45: Radiology moved to the Industrial era; 46: Tile.canal; 47: resources need their improvement (five new ones); 48: settings.difficulty counts the eight new levels
 const int MIN_SAVE_VERSION = 40;  // the oldest saves this version can load (see the rules above)
 
 struct Archive {
@@ -345,6 +345,7 @@ void Game::fixupAfterLoad(int version) {
         cv.traits.resize(g_traits.size(), 0);
         if (cv.palace.size() != PAL_COUNT) cv.palace.resize(PAL_COUNT, 0);
     }
+    if (version < 48) settings.difficulty = levelFromOld(settings.difficulty);
     if (version < 47) {  // resources used to need nothing: give everyone the improvements they would have built
         for (int i = 0; i < (int)tiles.size(); i++) {
             Tile& t = tiles[i];

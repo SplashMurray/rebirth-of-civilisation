@@ -491,6 +491,33 @@ static void canalTests() {
     std::printf("canal tests: dug in %d turns\n", turns);
 }
 
+// The levels of difficulty: each no easier than the one before, and rivals never get anything for free.
+static void levelTests() {
+    for (int l = 0; l < LEVEL_COUNT; l++) {
+        const LevelDef& d = g_levels[l];
+        CHECK(d.rivalPct <= 0 && d.playerPct >= 0, "%s gives rivals something for free", d.name);
+        if (l) {
+            const LevelDef& b = g_levels[l - 1];
+            CHECK(d.rivalPct >= b.rivalPct && d.playerPct <= b.playerPct && d.playerCombat <= b.playerCombat && d.playerHappy <= b.playerHappy && d.warPct >= b.warPct &&
+                      d.skillLo + d.skillHi >= b.skillLo + b.skillHi, "%s is easier than %s", d.name, b.name);
+        }
+        Game g;
+        GameSettings s;
+        s.seed = 5;
+        s.mapSize = 0;
+        s.difficulty = l;
+        g.newGame(s);
+        int lo = 0, hi = 0;
+        for (int c = FIRST_PRIMATE_CIV; c < (int)g.civs.size(); c++) {
+            if (!g.isMajor(c)) continue;
+            CHECK(g.civs[c].yieldBonusPct == (g.human(c) ? d.playerPct : d.rivalPct), "yields on %s", d.name);
+            if (!g.human(c)) (g.civs[c].aiSkill == d.skillLo ? lo : hi)++;
+        }
+        CHECK(d.skillLo == d.skillHi ? hi == 0 : lo > 0 && hi > 0, "how rivals play on %s", d.name);
+    }
+    CHECK(g_levels[levelFromOld(0)].skillHi == 0 && g_levels[levelFromOld(1)].skillLo == 1 && g_levels[LEVEL_COUNT - 1].skillLo == 2 && levelFromOld(2) == LEVEL_COUNT - 1, "old levels");
+}
+
 int main(int argc, char** argv) {
     int games = argc > 1 ? std::atoi(argv[1]) : 3;
     int size = argc > 2 ? std::atoi(argv[2]) : 1;
@@ -500,6 +527,7 @@ int main(int argc, char** argv) {
     riverTests();
     canalTests();
     resourceTests();
+    levelTests();
     councilTests();
     landTests();
     storesTests();

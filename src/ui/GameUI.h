@@ -127,7 +127,7 @@ private:
     void renderHandover();
     void beginHandover();
     void endHandover();
-    int setupPrimate = 0, setupSize = 1, setupDiff = 1, setupSpeed = 1, setupMapType = 0, setupSea = 1;
+    int setupPrimate = 0, setupSize = 1, setupDiff = LEVEL_DEFAULT, setupSpeed = 1, setupMapType = 0, setupSea = 1;
     int setupRivals = -1, setupTribes = -1, setupVictories = 15;  // -1: as suits the map size
 
     // ---- map camera

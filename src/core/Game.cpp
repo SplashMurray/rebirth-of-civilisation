@@ -884,7 +884,7 @@ int Game::cityStrength(const City& city) const {
     for (size_t b = 0; b < g_buildings.size(); b++)
         if (city.has[b]) def += isWall((int)b) && city.walls <= 0 ? g_buildings[b].defense / 2 : g_buildings[b].defense;  // breached walls guard less
     int s = 60 + city.pop * 8 + def * 10 + bestUnit * 4;
-    return applyPct(s, policyPct(city.owner, PolicyEffect::CityDefense));
+    return applyPct(s, policyPct(city.owner, PolicyEffect::CityDefense) + (human(city.owner) ? level().playerCombat : 0));
 }
 
 // A city strikes as hard as the best archers its people could field, with a little more for the height of
@@ -1674,6 +1674,7 @@ int Game::unitStrength(const Unit& u, bool attacking, bool rangedAtk, int x, int
     if (const PrimateDef* pd = primate(u.owner)) pct += pd->combatPct;
     if (u.owner >= FIRST_PRIMATE_CIV) {
         pct += policyPct(u.owner, PolicyEffect::Combat);
+        if (human(u.owner)) pct += level().playerCombat;
         pct += civs[u.owner].fx.combat;
         if (ownsWonderSpecial(u.owner, BSpecial::CombatBonus)) pct += 10;
         if (founderHas(u.owner, BL_HOLY_WARRIORS) && nearFaithful(u.owner, x, y)) pct += 10;

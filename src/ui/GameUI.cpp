@@ -373,14 +373,6 @@ void GameUI::renderSetup() {
     }
     int oy = gy + 2 * (ch + gap) + 10;
     const char* sizes[] = {"Small (4 primates)", "Standard (6 primates)", "Large (8 primates)"};
-    const char* diffs[] = {"Easy", "Normal", "Hard", "Expert"};
-    static const char* DIFF_TIPS[4] = {
-        "Easy: rivals play loosely - random research and traditions, few cities, timid and clumsy in war.",
-        "Normal: rivals play sensibly but without long-term plans.",
-        "Hard: rivals plan - they research what helps them most, choose traditions to suit, expand further, "
-        "only start wars they can win, gather armies with siege engines before attacking, and make peace when losing.",
-        "Expert: as Hard, but sharper - bigger empires, tighter decisions, opportunistic wars and a determined race to Rebirth.\n"
-        "No difficulty gives the computer free yields or units: it simply plays better."};
     static const char* SIZE_TIPS[] = {"Small: 60 x 38 hexes, 4 species", "Standard: 74 x 46 hexes, 6 species", "Large: 84 x 54 hexes, 8 species"};
     int beginX = W - 260 - gx + 20, rowW = std::min(600, beginX - 16 - (gx + 110));
     int s3 = rowW / 3, s4 = rowW / 4;  // button pitch for 3 and 4 choices
@@ -404,9 +396,16 @@ void GameUI::renderSetup() {
         button(gx + 110 + i * s3, oy + 2 * RP, s3 - 10, BH, SEA_LEVEL_NAMES[i], true, [this, i] { setupSea = i; }, SEA_TIPS[i],
                setupSea == i ? rgb(110, 90, 40) : C_PANEL2, 14);
     cv->text(gx, oy + 3 * RP + 6, "Difficulty:", 16, C_TEXT, AL_LEFT, true);
-    for (int i = 0; i < 4; i++)
-        button(gx + 110 + i * s4, oy + 3 * RP, s4 - 8, BH, diffs[i], true, [this, i] { setupDiff = i; }, DIFF_TIPS[i],
-               setupDiff == i ? rgb(110, 90, 40) : C_PANEL2, 14);
+    for (int i = 0, step = rowW / LEVEL_COUNT; i < LEVEL_COUNT; i++) {  // easiest to hardest, as large as the names allow
+        static int fs = 0, fsW = 0;
+        if (fsW != step) for (fsW = step, fs = 14; fs > 9; fs--) {
+            int w = 0;
+            for (int k = 0; k < LEVEL_COUNT; k++) w = std::max(w, cv->textWidth(g_levels[k].name, fs, true));
+            if (w <= step - 10) break;
+        }
+        button(gx + 110 + i * step, oy + 3 * RP, step - 4, BH, g_levels[i].name, true, [this, i] { setupDiff = i; }, g_levels[i].tip,
+               setupDiff == i ? rgb(110, 90, 40) : C_PANEL2, fs);
+    }
     cv->text(gx, oy + 4 * RP + 6, "Game speed:", 16, C_TEXT, AL_LEFT, true);
     static const char* SPEED_TIPS[3] = {"Quick: 330 turns. Everything costs less; a shorter game.",
                                         "Standard: 500 turns, like Civilization VI's standard speed.",
@@ -2993,6 +2992,9 @@ const char* GameUI::helpText() {
         "NEW GAME OPTIONS  Besides map size, type, sea level, difficulty and speed you can choose how many rival species (up to 8 species "
         "in all) and minor tribes there are, and which victories count: Rebirth, Domination, Cultural, and the time limit (off: the game "
         "goes on as long as you like). The last species standing always wins.\n"
+        "DIFFICULTY  Eight levels, from Newborn to Apex. On Newborn, Youngster and Forager rivals grow more slowly and seldom or never plan war on you, and your people work, "
+        "learn, fight and smile more easily. Climber is an even footing against careless rivals; from there up only their skill grows: Pathfinder, Elder (the standard), "
+        "Silverback and Apex. No level gives rivals anything for free.\n"
         "THE PALACE  Your people honour you by adding to your palace: for your first city, each new era, each wonder, each new height of "
         "population and your first victories in battle. Open it from the Empire screen, click a part - the Great Hall, towers, wings, "
         "gardens, courtyard or outer wall - and build or rebuild it in the style of any era your people have reached. It is purely for show.\n"
@@ -4157,7 +4159,7 @@ std::string GameUI::moodTip(const City& c) const {
     for (int r : g.luxuriesOf(c.owner)) lux += (lux.empty() ? "" : ", ") + g_resources[r].name;
     std::string s = "Happy " + std::to_string(m.happy()) + line("luxuries", m.luxuries) + line("buildings", m.buildings) + line("wonders", m.wonders) +
                     line("natural wonders in its lands", m.naturals) + line("traditions", m.traditions) +
-                    line("festivals", m.festival) + line("its faith", m.faith) + line("chairing the World Council", m.council);
+                    line("festivals", m.festival) + line("its faith", m.faith) + line("chairing the World Council", m.council) + line("the level of difficulty", m.level);
     s += "\nUnhappy " + std::to_string(m.unhappy()) + line("citizens beyond the first 5", m.crowding) + line("size of your empire", m.empire) +
          line("war weariness", m.war) + line(c.rule == RULE_ENSLAVED ? "enslaved" : "occupied", m.conquest);
     s += "\nLuxuries: " + (lux.empty() ? std::string("none - find them, settle near them or trade for them") : lux) + ".";

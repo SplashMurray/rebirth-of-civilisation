@@ -483,7 +483,9 @@ void Game::newGame(const GameSettings& s) {
             cv.player = k <= (int)s.hotseat.size() && !s.allAI;
             if (cv.player && !s.hotseat.empty())
                 cv.playerName = k < (int)s.playerNames.size() && !s.playerNames[k].empty() ? s.playerNames[k] : "Player " + std::to_string(k + 1);
-            cv.aiSkill = std::clamp(s.difficulty, 0, 3);  // difficulty = how cleverly the AI plays, never free yields
+            const LevelDef& lv = level();
+            cv.aiSkill = (k + (int)(s.seed % 2)) % 2 ? lv.skillHi : lv.skillLo;
+            cv.yieldBonusPct = cv.player ? lv.playerPct : s.allAI ? 0 : lv.rivalPct;
         }
     }
     player = FIRST_PRIMATE_CIV;

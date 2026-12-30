@@ -170,9 +170,9 @@ static const int CONTENT_BASE = 5;  // citizens content with nothing at all
 
 // Where a city's happiness and unhappiness come from.
 struct MoodParts {
-    int luxuries = 0, buildings = 0, wonders = 0, naturals = 0, traditions = 0, festival = 0, faith = 0, council = 0;  // happiness
+    int luxuries = 0, buildings = 0, wonders = 0, naturals = 0, traditions = 0, festival = 0, faith = 0, council = 0, level = 0;  // happiness
     int crowding = 0, empire = 0, war = 0, conquest = 0;                                                              // unhappiness
-    int happy() const { return luxuries + buildings + wonders + naturals + traditions + festival + faith + council; }
+    int happy() const { return luxuries + buildings + wonders + naturals + traditions + festival + faith + council + level; }
     int unhappy() const { return crowding + empire + war + conquest; }
 };
 
@@ -211,8 +211,8 @@ struct Civ {
     int capital = -1;
     int ruinsExcavated = 0;
     int nameIdx = 0;
-    int yieldBonusPct = 0;  // unused: difficulty no longer gives the AI free yields
-    int aiSkill = 1;        // how well this civ is played by the AI: 0 Easy, 1 Normal, 2 Hard, 3 Expert
+    int yieldBonusPct = 0;  // from the level of difficulty (LevelDef): never above 0 for a rival, never below for a human
+    int aiSkill = 1;        // how well this civ is played by the AI: 0 loose, 1 sensible, 2 planning, 3 the retired Expert
     // evolution
     std::vector<uint8_t> traits;            // per trait: gained?
     int evoGoal = -1;                       // trait being evolved towards
@@ -416,7 +416,7 @@ struct Popup {
 struct GameSettings {
     int primate = 0;
     int mapSize = 1;     // 0 small, 1 standard, 2 large
-    int difficulty = 1;  // AI skill: 0 easy, 1 normal, 2 hard, 3 expert
+    int difficulty = LEVEL_DEFAULT;  // index into g_levels
     uint64_t seed = 1;
     bool allAI = false;  // simulation / test mode
     int speed = 1;       // 0 quick, 1 standard, 2 epic
@@ -1101,6 +1101,7 @@ public:
     bool aiMusterUnit(Unit& u);             // true if the unit has its part in the gathering
     void noteClash(int a, int b);
     int aiSiteScore(int c, int x, int y) const;
+    const LevelDef& level() const { return g_levels[settings.difficulty < 0 || settings.difficulty > LEVEL_COUNT ? LEVEL_DEFAULT : settings.difficulty]; }
     int skillOf(int c) const { return c >= FIRST_PRIMATE_CIV ? civs[c].aiSkill : 1; }
     double aiTechValue(int c, int t) const;
     bool aiOnRebirthPath(int t) const;

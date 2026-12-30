@@ -86,7 +86,7 @@ Shrines, Temples and Cathedrals produce Faith. Found a religion, choose its beli
 Four victories: **Rebirth** (science), **Domination**, **Cultural** and **Score**. Three game speeds (Quick, Standard, Epic), and a calendar counted in years *After the Fall* that slows as civilisation advances.
 
 ### Playing
-* **Four difficulty levels** that change how well the rivals play - never extra yields or units for the computer.
+* **Eight difficulty levels**, from Newborn, where you would have to try hard to lose, to Apex. The lowest three help you and slow the rivals; above them only how well the rivals play changes - never extra yields or units for the computer.
 * **Hotseat multiplayer** for up to four players at one computer, with player names, an optional turn clock and a summary of what happened since your last turn.
 * A guided **tutorial**, four **advisors**, an empire overview, filterable messages and tooltips throughout.
 * 53 achievements to earn.

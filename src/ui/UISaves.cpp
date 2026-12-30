@@ -17,7 +17,6 @@ const Color C_TEXT = {234, 238, 242};
 const Color C_DIM = {150, 160, 174};
 const Color C_GOLD = {240, 200, 70};
 const Color C_PANEL2 = {40, 48, 62};
-const char* DIFFS[] = {"Easy", "Normal", "Hard", "Expert"};
 const char* SIZES[] = {"Small", "Medium", "Large"};
 
 std::string fieldOf(const std::string& s, int k) {
@@ -63,7 +62,8 @@ void GameUI::scanSaves() {
         e.species = fieldOf(sum, 2);
         e.turn = std::atoi(fieldOf(sum, 3).c_str());
         e.date = fieldOf(sum, 4);
-        e.diff = std::clamp(std::atoi(fieldOf(sum, 5).c_str()), 0, 3);
+        e.diff = std::atoi(fieldOf(sum, 5).c_str());
+        e.diff = e.version < 48 ? levelFromOld(e.diff) : std::clamp(e.diff, 0, LEVEL_COUNT);
         e.size = std::clamp(std::atoi(fieldOf(sum, 6).c_str()), 0, 2);
         e.humans = std::max(1, std::atoi(fieldOf(sum, 7).c_str()));
         if (e.when == 0) {  // an old save without a summary: go by the file's age order only
@@ -188,7 +188,7 @@ void GameUI::renderSaveLoad() {
         cv->fillRoundRectGrad(px + 16, ry, pw - 32, rowH - 6, 6, lighten(bg, 0.08f), darken(bg, 0.85f));
         bool auto_ = e.name.rfind("Autosave", 0) == 0 || e.name == "Quicksave";
         cv->text(px + 30, ry + 8, e.name, 16, ok ? (auto_ ? rgb(200, 210, 225) : C_TEXT) : C_DIM, AL_LEFT, true);
-        std::string line = ok ? e.leader + " of the " + e.species + "  -  turn " + std::to_string(e.turn) + " (" + e.date + ")  -  " + DIFFS[e.diff] + ", " +
+        std::string line = ok ? e.leader + " of the " + e.species + "  -  turn " + std::to_string(e.turn) + " (" + e.date + ")  -  " + g_levels[e.diff].name + ", " +
                                     SIZES[e.size] + " map" + (e.humans > 1 ? ", " + std::to_string(e.humans) + " players" : "")
                               : std::string("Made by an older version of the game: it cannot be loaded");
         cv->text(px + 30, ry + 30, line, 13, ok ? C_DIM : rgb(200, 120, 100));
